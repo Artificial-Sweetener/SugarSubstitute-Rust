@@ -65,12 +65,17 @@ const STATUSES: Readonly<Record<string, QueueJobStatus>> = {
  * ComfyUI's job lists do not carry the workflow a job was queued from. The page that queues a job
  * records its workflow tab's name in the job's extra data, so the name of a waiting or running job
  * is read from ComfyUI's queue, and the name of a finished job from that job's own record, once
- * each. Reads that fail are reported and leave the last good snapshot in place.
+ * each. Nobody asks for these reads, so one that fails is only diagnosed, and the last good
+ * snapshot stays in place.
  */
 export class ComfyQueueJobSource {
   readonly #names = new Map<string, string | null>();
   readonly #listeners = new Set<(snapshot: QueueSnapshot) => void>();
-  readonly #onRefresh = (): void => void this.refresh();
+  readonly #onRefresh = (event: Event): void => {
+    // ComfyUI sends an empty status when its connection closes; `reconnected` follows once it is back.
+    if (event.type === 'status' && 'detail' in event && event.detail === null) return;
+    void this.refresh();
+  };
   readonly #eventApi: ComfyApiEvents;
   #jobs: readonly QueueJob[] = [];
   #preview: { readonly blob: Blob; readonly url: string } | null = null;
@@ -83,7 +88,7 @@ export class ComfyQueueJobSource {
   /** Project node names when the running workflow is present in the page. */
   constructor(
     private readonly api: ComfyQueueApi,
-    private readonly report: (error: unknown) => void,
+    private readonly diagnose: (error: unknown) => void,
     private readonly progress: Pick<
       WorkflowProgressStore,
       'readActive' | 'subscribe'
@@ -173,7 +178,7 @@ export class ComfyQueueJobSource {
         this.#publish();
       } while (this.#again);
     } catch (error: unknown) {
-      this.report(error);
+      this.diagnose(error);
     } finally {
       this.#reading = null;
     }
@@ -214,7 +219,7 @@ export class ComfyQueueJobSource {
           } catch (error: unknown) {
             // One unreadable record must not hide the queue; the job is named as ComfyUI names it.
             this.#names.set(id, null);
-            this.report(error);
+            this.diagnose(error);
           }
         }),
     );

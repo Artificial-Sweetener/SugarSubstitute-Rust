@@ -64,7 +64,8 @@ export interface GenerationQueueControllerOptions {
   /** Ask before something that cannot be undone; resolves true when the person agrees. */
   confirm(title: string, message: string, agree: string): Promise<boolean>;
   notify(severity: 'success' | 'warn' | 'error', title: string, message: string): void;
-  report(error: unknown): void;
+  /** Record a failure for diagnosis; whatever a person asked for is told through `notify`. */
+  diagnose(error: unknown): void;
   /** The workflow tab bar, where a finished job may be dropped to open it as a tab. */
   readonly tabBar?: WorkflowTabDropTarget;
 }
@@ -99,7 +100,7 @@ export class GenerationQueueController {
     this.#style = document.createElement('style');
     this.#style.textContent = generationQueueViewCss;
     document.head.append(this.#style);
-    this.#source = new ComfyQueueJobSource(options.api, options.report, options.progress, (id) =>
+    this.#source = new ComfyQueueJobSource(options.api, options.diagnose, options.progress, (id) =>
       options.activeWorkflowShown() ? this.#nodeName(id) : id,
     );
     this.#actions = options.actions;
@@ -118,7 +119,6 @@ export class GenerationQueueController {
       details: (job) => this.#dialogs.details(job, this.#source.snapshot.jobs),
       confirm: options.confirm,
       notify: options.notify,
-      report: options.report,
       run: (failure, action) => this.#run(failure, action),
     });
     const requests: GenerationQueueViewActions = {
@@ -170,9 +170,7 @@ export class GenerationQueueController {
     this.#stop = this.#source.subscribe(() => this.#render());
     this.#mountPanel();
     this.#render();
-    this.#run('Run progress bar setting not read', () =>
-      this.#actions.withholdUnaskedProgressBar(),
-    );
+    void this.#actions.withholdUnaskedProgressBar().catch(options.diagnose);
   }
 
   /** Observe the server state after a mutation from either queue surface. */
@@ -307,7 +305,7 @@ export class GenerationQueueController {
     void this.#actions
       .reorder([...order].reverse())
       .catch((error: unknown) => {
-        this.options.report(error);
+        this.options.diagnose(error);
         this.options.notify(
           'error',
           'Queue not reordered',
@@ -331,7 +329,7 @@ export class GenerationQueueController {
     void Promise.resolve()
       .then(action)
       .catch((error: unknown) => {
-        this.options.report(error);
+        this.options.diagnose(error);
         this.options.notify(
           'error',
           failure,

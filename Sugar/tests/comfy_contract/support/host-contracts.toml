@@ -2303,6 +2303,30 @@ steps = [
 ]
 
 [[contract]]
+id = "scene-press-order-at-front"
+evidence = { kind = "measured", states = [{ ran = "array", waiting = "array" }], outcomes = [{ ran = "array", waiting = "array" }] }
+test = "scenes sent to the front of the queue run in the order they are written"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"]
+assumption = "Comfy's Run at the front on a three-scene prompt runs the scenes in the order they are written on an idle queue. On a busy queue the three wait in that order ahead of the job that was already waiting."
+repair = "Compare the number Comfy gives each scene in /queue with its start time in /history. ComfyPromptQueueBridge sends the first scene at -1 and places the rest between its number and the next whole number, so check that /prompt still accepts a fractional number and that the queue still runs the lowest number first."
+
+[[contract]]
+id = "scene-press-survives-workflow-switch"
+evidence = { kind = "measured", states = [{ ran = "array", openNodes = "number" }], outcomes = [{ ran = "array", openNodes = "number" }] }
+test = "every scene of a press runs when another workflow opens while they are being sent"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/graph/ComfyGraphSerialization.ts"]
+assumption = "A blank workflow opened while the second scene is on its way takes the page over, and all three scenes of the press still run in order."
+repair = "Compare the scenes /prompt received with the ones the press named. A missing scene means the bridge read the live workflow again after the press, or that opening a workflow now ends Comfy's own queue loop."
+
+[[contract]]
+id = "native-clear-ends-scene-press"
+evidence = { kind = "measured", states = [{ sent = "array", waiting = "array" }], outcomes = [{ sent = "array", waiting = "array" }] }
+test = "clearing the queue while scenes are being sent leaves nothing of that press waiting"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts"]
+assumption = "Comfy's Clear Pending Tasks, given while the second scene of a press with batch count 2 is on its way, leaves no job of that press waiting and sends none after it."
+repair = "Check that the command still clears through api.clearItems('queue') and that app.queuePrompt still settles once its whole batch count was sent. Then compare the scenes sent after the clear with the ones left in /queue."
+
+[[contract]]
 id = "scene-press-shares-seed"
 evidence = { kind = "stateful", states = [{ presses = "array", conditions = "object" }], outcomes = [{ presses = "array", seeded = "boolean", pressSeeds = "number" }] }
 test = "every scene of one queued prompt shares the seed"

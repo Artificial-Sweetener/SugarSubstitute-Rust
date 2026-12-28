@@ -37,10 +37,13 @@ test.each([true, false])(
         order.push('transform');
         return { payload };
       },
-      executeDirect: async (_position, payload) => {
-        order.push('direct');
-        return payload;
-      },
+      captureDirect: async (payload) => ({
+        preparation: { payload },
+        send: async () => {
+          order.push('direct');
+          return payload;
+        },
+      }),
       shouldExecuteDirect: () => direct,
     });
     bridge.install();
@@ -60,7 +63,7 @@ test('rejects invalid direct execution before consuming a shared seed', async ()
       throw new Error('invalid nesting');
     },
     transform: async (payload) => ({ payload }),
-    executeDirect: async (_position, payload) => payload,
+    captureDirect: async (payload) => ({ preparation: { payload }, send: async () => payload }),
   });
   bridge.install();
   await expect(api.queuePrompt(0, {})).rejects.toThrow('invalid nesting');

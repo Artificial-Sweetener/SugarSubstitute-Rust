@@ -19,6 +19,7 @@ import type { PromptId, WorkflowSessionId } from '../domain/ExecutionIdentity.js
 import type {
   WorkflowSubmissionContext,
   WorkflowOrderedSubmission,
+  WorkflowSubmissionRefusal,
 } from '../domain/WorkflowSubmission.js';
 import type { WorkflowFinalEvent, ExecutionClock } from '../domain/WorkflowExecutionEvent.js';
 import type { WorkflowRun } from '../domain/WorkflowRun.js';
@@ -62,6 +63,7 @@ export class WorkflowExecutionIngestor {
   submitting(context: WorkflowSubmissionContext): WorkflowOrderedSubmission {
     if (this.#disposed) throw new Error('Workflow execution ingestion is disposed.');
     const submission = this.options.runs.reserve(context);
+    this.options.results.submitted(submission);
     this.options.generation?.publish({ type: 'submitted', submission });
     return submission;
   }
@@ -71,7 +73,7 @@ export class WorkflowExecutionIngestor {
     if (this.#disposed) return;
     const current = this.options.results.read(context.session.sessionId);
     if (!current || current.context.generation !== context.session.generation) {
-      this.rejected(context);
+      this.rejected(context, 'failed');
       this.options.runs.discard(promptId);
       if (this.#early.get(promptId)?.terminal) this.options.runs.retire(promptId);
       this.#removeEarly(promptId);
@@ -216,7 +218,8 @@ export class WorkflowExecutionIngestor {
   }
 
   /** Release submission-owned destinations when preparation or queue acceptance fails. */
-  rejected(submission: WorkflowOrderedSubmission): void {
+  rejected(submission: WorkflowOrderedSubmission, reason: WorkflowSubmissionRefusal): void {
+    this.options.results.refused(submission, reason);
     this.options.generation?.publish({ type: 'rejected', submission });
   }
 

@@ -26,8 +26,20 @@ import { CubeExecutionApiClient } from './CubeExecutionApiClient.js';
 import type { ComfyPromptQueueOptions } from '../../execution/infrastructure/ComfyPromptQueueBridge.js';
 import type { WorkflowPromptPreparation } from '../../execution/domain/WorkflowPreparation.js';
 
+/** One run of the workflow as it stood when captured, sent whenever its turn comes. */
+export interface CapturedCubeRun {
+  readonly preparation: WorkflowPromptPreparation;
+  send(position: number): Promise<unknown>;
+}
+
+/** The live workflow and the stack the page showed with it. */
+interface CapturedPage {
+  readonly stack: CubeStackView;
+  readonly workflow: unknown;
+}
+
 export interface CubeDirectExecutionServiceOptions {
-  prepareInputs?(payload: unknown): Promise<WorkflowPromptPreparation>;
+  prepareInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
   /** Give the serialized workflow the prompt texts of the scene its queued prompt renders. */
   sceneWorkflow?(payload: unknown, workflow: unknown): unknown;
   /** Resolve what the workflow's prompt texts name for this run, such as wildcards. */
@@ -41,7 +53,7 @@ export interface CubeDirectExecutionServiceOptions {
 }
 
 export interface CreateCubeDirectExecutionOptions {
-  prepareInputs?(payload: unknown): Promise<WorkflowPromptPreparation>;
+  prepareInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
   sceneWorkflow?(payload: unknown, workflow: unknown): unknown;
   /** Resolve what the workflow's prompt texts name for this run, such as wildcards. */
   resolveWorkflow?(payload: unknown, workflow: unknown): Promise<unknown>;
@@ -54,6 +66,9 @@ export interface CreateCubeDirectExecutionOptions {
 
 /** Own browser-side request projection without interpreting Cube graph semantics. */
 export class CubeDirectExecutionService {
+  /** What each submission runs; its scenes differ only in their prompt texts. */
+  readonly #pages = new WeakMap<object, CapturedPage>();
+
   constructor(private readonly options: CubeDirectExecutionServiceOptions) {}
 
   /** Return whether a queue payload belongs to native SugarCubes execution. */
@@ -64,18 +79,16 @@ export class CubeDirectExecutionService {
     return Array.isArray(nodes) && nodes.some(isPersistedCubeNode);
   }
 
-  /** Serialize live workflow state and delegate execution to SugarCubes once. */
-  async queue(
-    position: number,
+  /**
+   * Take one run from the live workflow and complete it. Everything the page can change is read
+   * before the first await; the prompts of one submission share one reading of the workflow.
+   */
+  async capture(
     comfyPayload: unknown,
     queueOptions: ComfyPromptQueueOptions = {},
-    preparedInput?: (preparation: WorkflowPromptPreparation) => void,
-  ): Promise<unknown> {
-    const graph = this.options.getGraph();
-    if (!graph) throw new TypeError('The active Comfy graph is unavailable.');
-    const serialize = requireComfyGraphSerializer(graph);
-    const stack = this.options.getStack() ?? { order: [], proximity_connections: [] };
-    const serialized = enrichWorkflowPayload(serialize(), graph);
+    submission: object = {},
+  ): Promise<CapturedCubeRun> {
+    const { stack, workflow: serialized } = this.#page(submission);
     const scene = this.options.sceneWorkflow
       ? this.options.sceneWorkflow(comfyPayload, serialized)
       : serialized;
@@ -83,14 +96,43 @@ export class CubeDirectExecutionService {
       ? await this.options.resolveWorkflow(comfyPayload, scene)
       : scene;
     const preparation = this.options.prepareInputs
-      ? await this.options.prepareInputs({ workflow: authored })
+      ? await this.options.prepareInputs({ workflow: authored }, submission)
       : { payload: { workflow: authored } };
     const prepared = preparation.payload;
     if (!isRecord(prepared) || !isRecord(prepared.workflow))
       throw new Error('Canvas input preparation returned an invalid workflow.');
     const workflow = prepared.workflow;
-    preparedInput?.(preparation);
     const payload = isRecord(comfyPayload) ? comfyPayload : {};
+    return {
+      preparation,
+      send: (position) =>
+        this.#send(position, workflow, stack, payload, queueOptions, preparation.preparedInputs),
+    };
+  }
+
+  /** Read the live workflow and its stack once per submission. */
+  #page(submission: object): CapturedPage {
+    const existing = this.#pages.get(submission);
+    if (existing) return existing;
+    const graph = this.options.getGraph();
+    if (!graph) throw new TypeError('The active Comfy graph is unavailable.');
+    const serialize = requireComfyGraphSerializer(graph);
+    // Serializing can settle the proximity links on show, so the stack is read before it.
+    const stack = this.options.getStack() ?? { order: [], proximity_connections: [] };
+    const page = { stack, workflow: enrichWorkflowPayload(serialize(), graph) };
+    this.#pages.set(submission, page);
+    return page;
+  }
+
+  /** Hand one captured run to SugarCubes at its place in the queue. */
+  async #send(
+    position: number,
+    workflow: Record<string, unknown>,
+    stack: CubeStackView,
+    payload: Record<string, unknown>,
+    queueOptions: ComfyPromptQueueOptions,
+    preparedInputs: WorkflowPromptPreparation['preparedInputs'],
+  ): Promise<unknown> {
     const extraData = buildExtraData(workflow, payload, queueOptions, this.options.hostApi);
     // Output saving numbers images by the stack the page shows.
     extraData.sugarcubes_stack = stack;
@@ -101,9 +143,7 @@ export class CubeDirectExecutionService {
       proximityConnections: stack.proximity_connections.length,
     });
     return await this.options.client.queue({
-      ...(preparation.preparedInputs?.length
-        ? { prepared_inputs: preparation.preparedInputs }
-        : {}),
+      ...(preparedInputs?.length ? { prepared_inputs: preparedInputs } : {}),
       schema_version: 1,
       workflow,
       proximity_connections: [...stack.proximity_connections],

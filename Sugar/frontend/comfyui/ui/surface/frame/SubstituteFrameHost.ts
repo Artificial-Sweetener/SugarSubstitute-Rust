@@ -76,9 +76,13 @@ export interface SubstituteFrameHostOptions {
   /** Give the shown workflow a job's seeds; returns how many seed fields took one. */
   /** Remember the workflow on screen; the returned call gives it a job's seeds, or null once it left. */
   jobSeedAdoption(): (seeds: readonly QueueJobSeed[]) => number | null;
+  /** End the presses of Run still handing prompts over; settles once none is on its way. */
+  stopSending(): Promise<void>;
   /** Ask before something that cannot be undone; resolves true when the person agrees. */
   confirm(title: string, message: string, agree: string): Promise<boolean>;
   report(error: unknown): void;
+  /** Record a failure a person can do nothing about, or was already told of in its own words. */
+  diagnose(error: unknown): void;
 }
 
 /** Keep one frame lifetime independent of graph rendering, workflow contents and Rust chrome. */
@@ -413,11 +417,13 @@ export class SubstituteFrameHost {
       this.#view.element,
       this.options.app,
       this.options.report,
+      this.options.diagnose,
       this.options.jobSeedAdoption,
       this.options.confirm,
       tabDrop,
       this.options.progress,
       () => this.options.progress.read(this.options.sessions.presentation()).visible,
+      () => this.options.stopSending(),
     );
     this.#sidebarClose = new SidebarPanelClose(this.options.document, () => {
       const open = sidebar.active();

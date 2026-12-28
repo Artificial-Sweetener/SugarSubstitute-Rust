@@ -44,17 +44,23 @@ const STATUSES = {
  * ComfyUI's job lists do not carry the workflow a job was queued from. The page that queues a job
  * records its workflow tab's name in the job's extra data, so the name of a waiting or running job
  * is read from ComfyUI's queue, and the name of a finished job from that job's own record, once
- * each. Reads that fail are reported and leave the last good snapshot in place.
+ * each. Nobody asks for these reads, so one that fails is only diagnosed, and the last good
+ * snapshot stays in place.
  */
 export class ComfyQueueJobSource {
     api;
-    report;
+    diagnose;
     progress;
     nodeName;
     urls;
     #names = new Map();
     #listeners = new Set();
-    #onRefresh = () => void this.refresh();
+    #onRefresh = (event) => {
+        // ComfyUI sends an empty status when its connection closes; `reconnected` follows once it is back.
+        if (event.type === 'status' && 'detail' in event && event.detail === null)
+            return;
+        void this.refresh();
+    };
     #eventApi;
     #jobs = [];
     #preview = null;
@@ -64,9 +70,9 @@ export class ComfyQueueJobSource {
     #started = false;
     #listed = false;
     /** Project node names when the running workflow is present in the page. */
-    constructor(api, report, progress = null, nodeName = () => null, urls = URL) {
+    constructor(api, diagnose, progress = null, nodeName = () => null, urls = URL) {
         this.api = api;
-        this.report = report;
+        this.diagnose = diagnose;
         this.progress = progress;
         this.nodeName = nodeName;
         this.urls = urls;
@@ -150,7 +156,7 @@ export class ComfyQueueJobSource {
             } while (this.#again);
         }
         catch (error) {
-            this.report(error);
+            this.diagnose(error);
         }
         finally {
             this.#reading = null;
@@ -188,7 +194,7 @@ export class ComfyQueueJobSource {
             catch (error) {
                 // One unreadable record must not hide the queue; the job is named as ComfyUI names it.
                 this.#names.set(id, null);
-                this.report(error);
+                this.diagnose(error);
             }
         }));
         // Forget jobs ComfyUI no longer lists, so the cache cannot grow without bound.

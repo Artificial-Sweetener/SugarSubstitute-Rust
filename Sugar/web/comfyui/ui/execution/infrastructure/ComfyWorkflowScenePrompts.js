@@ -44,28 +44,28 @@ export class ComfyWorkflowScenePrompts {
     app;
     contexts;
     notice;
+    presses;
     nextId;
     #only = null;
     /** Read the live app whose root graph constructs the prompts being queued. */
-    constructor(app, contexts, notice, nextId = randomUuid) {
+    constructor(app, contexts, notice, presses, nextId = randomUuid) {
         this.app = app;
         this.contexts = contexts;
         this.notice = notice;
+        this.presses = presses;
         this.nextId = nextId;
     }
-    /** Queue only one scene of its scene run through Comfy's own queue. */
+    /** Queue only one scene of its scene run, in a press of ComfyUI's own queue. */
     async queueScene(scene) {
-        const app = this.app();
-        if (typeof app?.queuePrompt !== 'function')
-            return 'unavailable';
-        this.#only = scene;
-        try {
-            await app.queuePrompt(0, 1);
-        }
-        finally {
-            this.#only = null;
-        }
-        return 'queued';
+        return await this.presses.alone(async (press) => {
+            this.#only = scene;
+            try {
+                await press();
+            }
+            finally {
+                this.#only = null;
+            }
+        });
     }
     /** Give a serialized workflow queued for one scene prompt that scene's prompt texts. */
     workflow(payload, workflow) {

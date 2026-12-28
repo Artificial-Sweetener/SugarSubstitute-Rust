@@ -37,7 +37,7 @@ export interface CanvasCatalogEntry {
   readonly preview: WorkflowPreview | null;
   /** The scene this entry represents in the every-scene overview. */
   readonly scene?: string;
-  readonly sceneEmptyReason?: WorkflowSceneResult['emptyReason'];
+  readonly sceneEmptyReason?: Exclude<WorkflowSceneResult['emptyReason'], 'unqueued'>;
 }
 
 export interface CanvasCatalogSnapshot {

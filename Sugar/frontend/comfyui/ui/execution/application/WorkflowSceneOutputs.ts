@@ -18,11 +18,12 @@ import type { OutputSourceId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowRun } from '../domain/WorkflowRun.js';
 import type { WorkflowSceneMember, WorkflowSceneRun } from '../domain/WorkflowScene.js';
 import type { WorkflowSessionContext } from '../domain/WorkflowSession.js';
+import type { WorkflowSubmissionRefusal } from '../domain/WorkflowSubmission.js';
 import {
   restoredWorkflowOutput,
   type RetainedWorkflowOutput,
 } from './WorkflowResultRestoration.js';
-import type { WorkflowSceneResults } from '../domain/WorkflowResultSession.js';
+import type { WorkflowSceneResult, WorkflowSceneResults } from '../domain/WorkflowResultSession.js';
 import type { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
 
 interface SceneOutputs {
@@ -33,15 +34,33 @@ interface SceneOutputs {
   order: number;
 }
 
+/** What became of a scene that was submitted: on its way, a job, or neither. */
+type SceneSubmission = 'sending' | 'accepted' | WorkflowSubmissionRefusal;
+
 /** Preserve accepted-scene handoff while a newer ordinary run still awaits its first final. */
 export class WorkflowSceneOutputs {
   #scenes: SceneOutputs | null = null;
+  /** The scenes each scene run submitted, oldest run first; a run can submit fewer than it names. */
+  readonly #submitted = new Map<string, Map<string, SceneSubmission>>();
+
+  /** Count a scene as on its way from the press that submitted it. */
+  submitted(member: WorkflowSceneMember): void {
+    const scenes = this.#submitted.get(member.run.id) ?? new Map<string, SceneSubmission>();
+    scenes.set(member.key, 'sending');
+    this.#submitted.set(member.run.id, scenes);
+  }
+
+  /** Remember why a submitted scene became no job. */
+  refused(member: WorkflowSceneMember, reason: WorkflowSubmissionRefusal): void {
+    this.#submitted.get(member.run.id)?.set(member.key, reason);
+  }
 
   /** Follow only a current accepted scene run; a pending ordinary run retains existing scene pixels. */
   follow(run: WorkflowRun, frontier: number): void {
     const member = run.scene;
     if (!member || run.order < Math.max(frontier, this.#scenes?.order ?? 0)) return;
-    if (this.#scenes?.run.id !== member.run.id)
+    if (this.#scenes?.run.id !== member.run.id) {
+      this.#forgetBefore(member.run.id);
       this.#scenes = {
         run: member.run,
         outputs: new Map(),
@@ -49,7 +68,7 @@ export class WorkflowSceneOutputs {
         running: member.key,
         order: run.order,
       };
-    else {
+    } else {
       this.#scenes.running = member.key;
       this.#scenes.order = run.order;
     }
@@ -57,6 +76,7 @@ export class WorkflowSceneOutputs {
 
   /** Remember the outcome only for the displayed group, including jobs removed while queued. */
   observeStatus(run: WorkflowRun): void {
+    if (run.scene) this.#submitted.get(run.scene.run.id)?.set(run.scene.key, 'accepted');
     const scenes = this.#scenes;
     if (!scenes || run.scene?.run.id !== scenes.run.id) return;
     const key = run.scene.key;
@@ -133,7 +153,7 @@ export class WorkflowSceneOutputs {
         ...scene,
         emptyReason: pending.has(scene.key)
           ? ('pending' as const)
-          : (scenes.failures.get(scene.key) ?? ('missing' as const)),
+          : (scenes.failures.get(scene.key) ?? this.#withoutJob(scenes.run.id, scene.key)),
         outputs: Object.freeze(
           [...(scenes.outputs.get(scene.key)?.values() ?? [])]
             .map(({ output }) => output)
@@ -162,6 +182,25 @@ export class WorkflowSceneOutputs {
       running: scenes.running,
       scenes: Object.freeze(next),
     });
+  }
+
+  /** Explain an empty scene no job accounts for. Restored runs name only scenes that had one. */
+  #withoutJob(run: string, scene: string): WorkflowSceneResult['emptyReason'] {
+    const submitted = this.#submitted.get(run);
+    if (!submitted) return 'missing';
+    const submission = submitted.get(scene);
+    if (!submission) return 'unqueued';
+    if (submission === 'sending') return 'pending';
+    return submission === 'accepted' ? 'missing' : submission;
+  }
+
+  /** Release the runs submitted before the one that takes the display over. */
+  #forgetBefore(run: string): void {
+    if (!this.#submitted.has(run)) return;
+    for (const id of this.#submitted.keys()) {
+      if (id === run) return;
+      this.#submitted.delete(id);
+    }
   }
 }
 

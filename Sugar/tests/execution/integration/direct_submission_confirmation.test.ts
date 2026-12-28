@@ -130,6 +130,11 @@ function direct(server: DirectQueueServer) {
   };
 }
 
+/** Take one run from the page and send it, as the queue bridge does. */
+async function run(service: ReturnType<typeof direct>['service']): Promise<unknown> {
+  return await (await service.capture({})).send(0);
+}
+
 type Outcome = { readonly value: unknown } | { readonly error: unknown };
 
 /** Let every bounded wait of a submission pass, then report how it ended. */
@@ -157,7 +162,7 @@ afterEach(() => {
 
 test('an answered run is sent once under the id the page named', async () => {
   const server = new DirectQueueServer();
-  const outcome = await settle(direct(server).service.queue(0, {}));
+  const outcome = await settle(run(direct(server).service));
   expect(server.posts).toHaveLength(1);
   expect(namedId(server)).toEqual(expect.stringMatching(/^[0-9a-f-]{36}$/));
   expect(outcome).toMatchObject({ value: { accepted: true, prompt_id: namedId(server) } });
@@ -170,7 +175,7 @@ test.each<Reply>(['lost', 'unreadable', 'gateway'])(
   async (reply) => {
     const server = new DirectQueueServer();
     server.reply = reply;
-    const outcome = await settle(direct(server).service.queue(0, {}));
+    const outcome = await settle(run(direct(server).service));
     expect(server.posts).toHaveLength(1);
     expect(server.waiting).toEqual([namedId(server)]);
     expect(outcome).toMatchObject({ value: { accepted: true, prompt_id: namedId(server) } });
@@ -180,7 +185,7 @@ test.each<Reply>(['lost', 'unreadable', 'gateway'])(
 test('a run that already finished is accepted from the history when its reply is lost', async () => {
   const server = new DirectQueueServer();
   server.reply = 'lost';
-  const submission = direct(server).service.queue(0, {});
+  const submission = run(direct(server).service);
   await Promise.resolve();
   const id = server.waiting[0];
   if (!id) throw new Error('The run did not reach the server before its reply was lost.');
@@ -194,7 +199,7 @@ test('a run that enters the queue after its reply is lost is still found', async
   const server = new DirectQueueServer();
   server.reply = 'lost';
   server.entersAfterReads = 2;
-  const outcome = await settle(direct(server).service.queue(0, {}));
+  const outcome = await settle(run(direct(server).service));
   expect(server.posts).toHaveLength(1);
   expect(outcome).toMatchObject({ value: { accepted: true, prompt_id: namedId(server) } });
   expect(server.waiting).toEqual([namedId(server)]);
@@ -204,7 +209,7 @@ test('a lost reply for a run ComfyUI never queued ends unconfirmed after a bound
   const server = new DirectQueueServer();
   server.reply = 'lost';
   server.entersAfterReads = Number.MAX_SAFE_INTEGER;
-  const outcome = await settle(direct(server).service.queue(0, {}));
+  const outcome = await settle(run(direct(server).service));
   expect(server.posts).toHaveLength(1);
   expect(outcome).toMatchObject({
     error: { name: 'CubeExecutionUnconfirmedError', promptId: namedId(server) },
@@ -221,7 +226,7 @@ test('a lost reply for a run ComfyUI never queued ends unconfirmed after a bound
 test('a lost reply from a server that cannot be read ends unconfirmed at once', async () => {
   const server = new DirectQueueServer();
   server.reply = 'lost';
-  const submission = direct(server).service.queue(0, {});
+  const submission = run(direct(server).service);
   server.reachable = false;
   const outcome = await settle(submission);
   expect(server.posts).toHaveLength(1);
@@ -232,7 +237,7 @@ test('a lost reply from a server that cannot be read ends unconfirmed at once', 
 test('a refusal keeps its diagnostics and reads nothing', async () => {
   const server = new DirectQueueServer();
   server.reply = 'refused';
-  const outcome = await settle(direct(server).service.queue(0, {}));
+  const outcome = await settle(run(direct(server).service));
   expect(server.posts).toHaveLength(1);
   expect(server.reads).toEqual([]);
   expect(server.waiting).toEqual([]);
@@ -249,10 +254,10 @@ test('overlapping runs settle under their own ids', async () => {
   const server = new DirectQueueServer();
   const { service } = direct(server);
   server.reply = 'lost';
-  const lost = service.queue(0, {});
+  const lost = run(service);
   await Promise.resolve();
   server.reply = 'answered';
-  const answered = service.queue(0, {});
+  const answered = run(service);
   const [first, second] = await Promise.all([settle(lost), settle(answered)]);
   expect(server.posts).toHaveLength(2);
   expect(namedId(server, 0)).not.toEqual(namedId(server, 1));
@@ -291,8 +296,13 @@ test('an earlier extension sees one accepted prompt for a run whose reply was lo
   const bridge = new ComfyPromptQueueBridge({
     api: host,
     transform: async (payload) => ({ payload }),
-    executeDirect: (position, payload, options, submit, prepared) =>
-      transport.queue(payload, () => service.queue(position, payload, options, prepared), submit),
+    captureDirect: async (payload, options, submission) => {
+      const captured = await service.capture(payload, options, submission);
+      return {
+        preparation: captured.preparation,
+        send: (position, submit) => transport.queue(payload, () => captured.send(position), submit),
+      };
+    },
   });
   bridge.install();
   const outcome = await settle(

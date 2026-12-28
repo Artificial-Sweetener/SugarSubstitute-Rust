@@ -2,12 +2,25 @@ import { restoredWorkflowOutput, } from './WorkflowResultRestoration.js';
 /** Preserve accepted-scene handoff while a newer ordinary run still awaits its first final. */
 export class WorkflowSceneOutputs {
     #scenes = null;
+    /** The scenes each scene run submitted, oldest run first; a run can submit fewer than it names. */
+    #submitted = new Map();
+    /** Count a scene as on its way from the press that submitted it. */
+    submitted(member) {
+        const scenes = this.#submitted.get(member.run.id) ?? new Map();
+        scenes.set(member.key, 'sending');
+        this.#submitted.set(member.run.id, scenes);
+    }
+    /** Remember why a submitted scene became no job. */
+    refused(member, reason) {
+        this.#submitted.get(member.run.id)?.set(member.key, reason);
+    }
     /** Follow only a current accepted scene run; a pending ordinary run retains existing scene pixels. */
     follow(run, frontier) {
         const member = run.scene;
         if (!member || run.order < Math.max(frontier, this.#scenes?.order ?? 0))
             return;
-        if (this.#scenes?.run.id !== member.run.id)
+        if (this.#scenes?.run.id !== member.run.id) {
+            this.#forgetBefore(member.run.id);
             this.#scenes = {
                 run: member.run,
                 outputs: new Map(),
@@ -15,6 +28,7 @@ export class WorkflowSceneOutputs {
                 running: member.key,
                 order: run.order,
             };
+        }
         else {
             this.#scenes.running = member.key;
             this.#scenes.order = run.order;
@@ -22,6 +36,8 @@ export class WorkflowSceneOutputs {
     }
     /** Remember the outcome only for the displayed group, including jobs removed while queued. */
     observeStatus(run) {
+        if (run.scene)
+            this.#submitted.get(run.scene.run.id)?.set(run.scene.key, 'accepted');
         const scenes = this.#scenes;
         if (!scenes || run.scene?.run.id !== scenes.run.id)
             return;
@@ -85,7 +101,7 @@ export class WorkflowSceneOutputs {
             ...scene,
             emptyReason: pending.has(scene.key)
                 ? 'pending'
-                : (scenes.failures.get(scene.key) ?? 'missing'),
+                : (scenes.failures.get(scene.key) ?? this.#withoutJob(scenes.run.id, scene.key)),
             outputs: Object.freeze([...(scenes.outputs.get(scene.key)?.values() ?? [])]
                 .map(({ output }) => output)
                 .sort((a, b) => a.source.order - b.source.order)),
@@ -107,6 +123,28 @@ export class WorkflowSceneOutputs {
             running: scenes.running,
             scenes: Object.freeze(next),
         });
+    }
+    /** Explain an empty scene no job accounts for. Restored runs name only scenes that had one. */
+    #withoutJob(run, scene) {
+        const submitted = this.#submitted.get(run);
+        if (!submitted)
+            return 'missing';
+        const submission = submitted.get(scene);
+        if (!submission)
+            return 'unqueued';
+        if (submission === 'sending')
+            return 'pending';
+        return submission === 'accepted' ? 'missing' : submission;
+    }
+    /** Release the runs submitted before the one that takes the display over. */
+    #forgetBefore(run) {
+        if (!this.#submitted.has(run))
+            return;
+        for (const id of this.#submitted.keys()) {
+            if (id === run)
+                return;
+            this.#submitted.delete(id);
+        }
     }
 }
 /** A newer ordinary final hands over the display; an accepted ordinary job keeps the scene group. */

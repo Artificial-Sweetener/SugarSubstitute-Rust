@@ -43,13 +43,17 @@ export class ComfyQueueActions {
     app;
     changed;
     leave;
+    stopSending;
     constructor(api, app, changed, 
     /** Slide the pinned queue out, then run `then`; it goes at once when nothing is shown. */
-    leave = (then) => then()) {
+    leave = (then) => then(), 
+    /** End the presses still handing prompts over; settles once none is on its way. */
+    stopSending = () => Promise.resolve()) {
         this.api = api;
         this.app = app;
         this.changed = changed;
         this.leave = leave;
+        this.stopSending = stopSending;
     }
     /** Stop one job that is waiting or running. */
     async cancel(jobId) {
@@ -76,8 +80,9 @@ export class ComfyQueueActions {
         await this.#post(COMFY_PROMPT_HISTORY, { delete: [jobId] });
         await this.changed();
     }
-    /** Drop every job that is still waiting. */
+    /** Drop every job that is still waiting, and those a press has not sent yet. */
     async clearWaiting() {
+        await this.stopSending();
         await this.#post(COMFY_PROMPT_QUEUE, { clear: true });
         await this.changed();
     }

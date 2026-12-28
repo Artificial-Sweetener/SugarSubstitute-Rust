@@ -121,8 +121,8 @@ test('jobs carry the workflow name their page recorded, read once per job', asyn
     },
     '/jobs/done': { workflow: { extra_data: SAVING(' Portrait ') } },
   });
-  const report = jest.fn();
-  const source = new ComfyQueueJobSource(host.api, report, new WorkflowProgressStore(() => null));
+  const diagnose = jest.fn();
+  const source = new ComfyQueueJobSource(host.api, diagnose, new WorkflowProgressStore(() => null));
   const seen: QueueSnapshot[] = [];
   const stop = source.subscribe((snapshot) => seen.push(snapshot));
   await settle();
@@ -145,8 +145,8 @@ test('jobs carry the workflow name their page recorded, read once per job', asyn
     previewUrl: '/api/view?filename=a+b.png&type=output&subfolder=x',
   });
   expect(jobs[3]?.error).toBe('Out of memory');
-  // Two jobs had no readable record: both were reported, and neither hid the queue.
-  expect(report).toHaveBeenCalledTimes(2);
+  // Two jobs had no readable record: both were diagnosed, and neither hid the queue.
+  expect(diagnose).toHaveBeenCalledTimes(2);
 
   host.asked.length = 0;
   host.raise('status');
@@ -300,14 +300,14 @@ test('a job listing read before the job started never drops the picture it sent 
   stop();
 });
 
-test('a failed read is reported and the last good queue stays', async () => {
+test('a failed read is diagnosed and the last good queue stays', async () => {
   const host = comfy({
     [ACTIVE]: { jobs: [{ id: 'wait', status: 'pending' }] },
     [HISTORY]: { jobs: [] },
     '/queue': { queue_running: [], queue_pending: [[1, 'wait', {}, SAVING('Demo')]] },
   });
-  const report = jest.fn();
-  const source = new ComfyQueueJobSource(host.api, report, new WorkflowProgressStore(() => null));
+  const diagnose = jest.fn();
+  const source = new ComfyQueueJobSource(host.api, diagnose, new WorkflowProgressStore(() => null));
   const stop = source.subscribe(() => undefined);
   await settle();
   expect(source.snapshot.jobs).toHaveLength(1);
@@ -315,7 +315,25 @@ test('a failed read is reported and the last good queue stays', async () => {
   Reflect.deleteProperty(host.routes, HISTORY);
   host.raise('status');
   await settle();
-  expect(report).toHaveBeenCalledTimes(1);
+  expect(diagnose).toHaveBeenCalledTimes(1);
   expect(source.snapshot.jobs.map((job) => job.workflowName)).toEqual(['Demo']);
+  stop();
+});
+
+test('the empty status ComfyUI sends when its connection closes asks nothing of it', async () => {
+  const host = comfy({ [ACTIVE]: { jobs: [] }, [HISTORY]: { jobs: [] } });
+  const diagnose = jest.fn();
+  const source = new ComfyQueueJobSource(host.api, diagnose, new WorkflowProgressStore(() => null));
+  const stop = source.subscribe(() => undefined);
+  await settle();
+  const asked = host.asked.length;
+
+  host.raise('status', null);
+  await settle();
+  expect(host.asked).toHaveLength(asked);
+  host.raise('status', { exec_info: { queue_remaining: 0 } });
+  await settle();
+  expect(host.asked.length).toBeGreaterThan(asked);
+  expect(diagnose).not.toHaveBeenCalled();
   stop();
 });

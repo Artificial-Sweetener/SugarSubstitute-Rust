@@ -17,6 +17,7 @@
 
 import { jest } from '@jest/globals';
 import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
+import { ComfyQueuePresses } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.js';
 import { ComfyWorkflowScenePrompts } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.js';
 import { WorkflowSubmissionContexts } from '../../../frontend/comfyui/ui/execution/application/WorkflowSubmissionContexts.js';
 import { workflowSessionId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
@@ -48,6 +49,7 @@ function fixture(text: string) {
     () => app,
     contexts,
     notice,
+    new ComfyQueuePresses(() => app),
     () => 'run-1',
   );
   const queued: unknown[] = [];
@@ -131,6 +133,7 @@ test('prompts inside a Cube split by scene, with roles from the sampler inputs t
     () => ({ graph: { _nodes: [cube] } as unknown as ComfyGraph }),
     contexts,
     { pushToast: jest.fn() },
+    new ComfyQueuePresses(),
     () => 'run-cube',
   );
   const payload = {
@@ -185,6 +188,7 @@ test('scenes expand on a plain-HTTP origin, where crypto.randomUUID does not exi
     () => ({ graph: { _nodes: [cube] } as unknown as ComfyGraph }),
     contexts,
     { pushToast: jest.fn() },
+    new ComfyQueuePresses(),
   );
   const payload = {
     output: {

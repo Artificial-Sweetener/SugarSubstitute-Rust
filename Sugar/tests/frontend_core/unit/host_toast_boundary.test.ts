@@ -17,6 +17,7 @@
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
 import { ComfyAdapter } from '../../../frontend/comfyui/ui/core/ComfyAdapter.js';
 import type { HostToast, HostWindow } from '../../../frontend/comfyui/ui/core/ComfyAdapter.js';
+import { CubeHostFeedback } from '../../../frontend/comfyui/ui/core/CubeHostFeedback.js';
 import { ToastService } from '../../../frontend/comfyui/ui/core/ToastService.js';
 import type { ComfyApplication } from '../../../frontend/comfyui/ui/types/graph.js';
 
@@ -30,6 +31,21 @@ afterEach(() => {
 });
 
 describe('Comfy host toast boundary', () => {
+  test('a reported failure keeps its cause in the log and shows its title and message', () => {
+    const push = jest.fn();
+    const error = jest.fn();
+    const feedback = new CubeHostFeedback({
+      toast: { push } as unknown as ToastService,
+      logger: { error },
+    });
+    const cause = new Error('The view closed.');
+
+    feedback.failure('SugarCubes output canvas failed', 'Output canvas unavailable')(cause);
+
+    expect(error).toHaveBeenCalledWith('SugarCubes output canvas failed', { error: cause });
+    expect(push).toHaveBeenCalledWith('error', 'Output canvas unavailable', 'The view closed.');
+  });
+
   test('delivers once through the public extension manager and preserves its receiver', () => {
     const calls: ToastMessage[] = [];
     const modernToast = {

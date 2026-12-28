@@ -43,7 +43,6 @@ export interface GenerationQueueMenuHost {
   details(job: QueueJob): void;
   confirm(title: string, message: string, agree: string): Promise<boolean>;
   notify(severity: 'success' | 'warn' | 'error', title: string, message: string): void;
-  report(error: unknown): void;
   /** Carry out one request, telling the person plainly when ComfyUI refuses it. */
   run(failure: string, action: () => Promise<void> | void): void;
 }
@@ -285,6 +284,6 @@ export class GenerationQueueMenus {
   }
 
   #copy(text: string): void {
-    void new SystemClipboard(this.host.document).writeText(text).catch(this.host.report);
+    this.host.run('Text not copied', () => new SystemClipboard(this.host.document).writeText(text));
   }
 }

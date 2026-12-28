@@ -59,8 +59,7 @@ test('serializes embedded workflow state and sends the stack the page shows', as
     getStack: () => cubeStackView(['cube-a', 'cube-b'], acceptedMatches),
   });
 
-  await service.queue(
-    7,
+  const run = await service.capture(
     {
       extra_data: { caller: 'test' },
     },
@@ -69,6 +68,7 @@ test('serializes embedded workflow state and sends the stack the page shows', as
       previewMethod: 'latent2rgb',
     },
   );
+  await run.send(7);
 
   expect(queue).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -108,6 +108,37 @@ test('serializes embedded workflow state and sends the stack the page shows', as
       }),
     }),
   );
+});
+
+test('the prompts of one submission run one reading of the page, whatever it shows by then', async () => {
+  const queue = jest.fn(async () => ({ accepted: true }));
+  let title = 'pressed';
+  const serialize = jest.fn(() => ({ nodes: [], extra: { title } }));
+  const graph = { _nodes: [], _subgraphs: new Map(), serialize } as unknown as ComfyGraph;
+  const service = new CubeDirectExecutionService({
+    client: { queue } as unknown as CubeExecutionApiClient,
+    getGraph: () => graph,
+    getStack: () => null,
+  });
+  const submission = {};
+  const first = await service.capture({}, {}, submission);
+  title = 'opened since';
+  const second = await service.capture({}, {}, submission);
+  await first.send(0);
+  await second.send(-1);
+  await (await service.capture({}, {}, {})).send(0);
+  const sent = (extra: string, front: boolean) => [
+    expect.objectContaining({
+      workflow: expect.objectContaining({ extra: { title: extra } }),
+      queue: expect.objectContaining({ front }),
+    }),
+  ];
+  expect(queue.mock.calls).toEqual([
+    sent('pressed', false),
+    sent('pressed', true),
+    sent('opened since', false),
+  ]);
+  expect(serialize).toHaveBeenCalledTimes(2);
 });
 
 test('claims only persisted Cube workflows and leaves Substitute requests untouched', () => {
@@ -150,7 +181,7 @@ test('forwards frozen prepared mask assets through the normal direct execution r
     getStack: () => null,
     prepareInputs: async (payload) => ({ payload, preparedInputs: [asset] }),
   });
-  await service.queue(0, {});
+  await (await service.capture({})).send(0);
   expect(queue).toHaveBeenCalledTimes(1);
   expect(queue).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -181,11 +212,11 @@ test('direct queue falls back to payload identity and preserves caller metadata 
     getStack: () => null,
   });
   const extra = { auth_token_comfy_org: 'fixture-token', api_key_comfy_org: 'fixture-key' };
-  await service.queue(
-    0,
+  const run = await service.capture(
     { client_id: ' caller ', extra_data: extra },
     { previewMethod: 'default' },
   );
+  await run.send(0);
   expect(queue).toHaveBeenCalledWith(
     expect.objectContaining({
       queue: expect.objectContaining({ client_id: 'caller' }),
@@ -197,7 +228,7 @@ test('direct queue falls back to payload identity and preserves caller metadata 
       extra_data: expect.not.objectContaining({ preview_method: expect.anything() }),
     }),
   );
-  await service.queue(0, {});
+  await (await service.capture({})).send(0);
   expect(queue).toHaveBeenLastCalledWith(
     expect.objectContaining({ queue: expect.objectContaining({ client_id: null }) }),
   );

@@ -17,12 +17,21 @@
 /** Route host feedback through one owner. */
 export class CubeHostFeedback {
     #toast;
+    #logger;
     constructor(options) {
         this.#toast = options.toast;
+        this.#logger = options.logger;
     }
     /** Return a stable display message for an unknown failure. */
     readErrorMessage(error) {
         return error instanceof Error ? error.message : String(error);
+    }
+    /** Report one kind of failure: the log keeps its cause, the person sees its title and message. */
+    failure(logged, title) {
+        return (error) => {
+            this.#logger.error(logged, { error });
+            this.pushToast('error', title, this.readErrorMessage(error));
+        };
     }
     /** Push one host-facing toast through the configured feedback service. */
     pushToast(severity, summary, detail) {

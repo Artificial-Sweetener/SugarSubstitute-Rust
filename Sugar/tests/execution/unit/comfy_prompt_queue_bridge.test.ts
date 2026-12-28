@@ -34,7 +34,7 @@ test('transforms prompts and restores only its own queue wrapper', async () => {
   const options = { partialExecutionTargets: ['sink'] };
   await api.queuePrompt(2, { output: {} }, options);
 
-  expect(transform).toHaveBeenCalledWith({ output: {} });
+  expect(transform).toHaveBeenCalledWith({ output: {} }, expect.any(Object));
   expect(queuePrompt).toHaveBeenCalledWith(2, { output: { transformed: {} } }, options);
 
   bridge.dispose();
@@ -51,7 +51,7 @@ test('rejects invalid nesting before transformation or host queue mutation', asy
       throw new Error('Remove the nested SugarCube wrapper.');
     },
     transform,
-    executeDirect: async () => ({}),
+    captureDirect: async (payload) => ({ preparation: { payload }, send: async () => ({}) }),
     shouldExecuteDirect: () => true,
   });
   bridge.install();
@@ -69,12 +69,13 @@ test('queues directly when SugarCubes owns the request and preserves legacy fall
     async (_position: number, payload: unknown, _options?: unknown) => payload,
   );
   const transform = jest.fn(async (payload: unknown) => ({ payload }));
-  const executeDirect = jest.fn(async () => ({ prompt_id: 'direct' }));
+  const send = jest.fn(async () => ({ prompt_id: 'direct' }));
+  const captureDirect = jest.fn(async (payload: unknown) => ({ preparation: { payload }, send }));
   const api = { queuePrompt };
   const bridge = new ComfyPromptQueueBridge({
     api,
     transform,
-    executeDirect,
+    captureDirect,
     shouldExecuteDirect: (payload) => payload !== 'substitute',
   });
   bridge.install();
@@ -85,15 +86,11 @@ test('queues directly when SugarCubes owns the request and preserves legacy fall
   });
   await api.queuePrompt(0, 'substitute');
 
-  expect(executeDirect).toHaveBeenCalledTimes(1);
-  expect(executeDirect).toHaveBeenCalledWith(
-    0,
-    { output: {} },
-    options,
-    expect.any(Function),
-    expect.any(Function),
-  );
-  expect(transform).toHaveBeenCalledWith('substitute');
+  expect(captureDirect).toHaveBeenCalledTimes(1);
+  expect(captureDirect).toHaveBeenCalledWith({ output: {} }, options, expect.any(Object));
+  expect(send).toHaveBeenCalledTimes(1);
+  expect(send).toHaveBeenCalledWith(0, expect.any(Function));
+  expect(transform).toHaveBeenCalledWith('substitute', expect.any(Object));
   expect(queuePrompt).toHaveBeenCalledWith(0, 'substitute', undefined);
   bridge.dispose();
 });
@@ -130,7 +127,7 @@ test('preserves ordinary callback order, host receiver, options and response ide
       expect(payload).toBe(prepared);
       return { payload: transformed };
     },
-    executeDirect: async () => {
+    captureDirect: async () => {
       throw new Error('Ordinary submissions must use the host queue.');
     },
     shouldExecuteDirect: (payload) => {
@@ -170,18 +167,24 @@ test('direct submission decides on original input and preflights before preparat
     transform: async () => {
       throw new Error('Direct submissions must bypass transformation.');
     },
-    executeDirect: async (position, payload, forwardedOptions) => {
-      calls.push('direct');
-      expect(position).toBe(3);
+    captureDirect: async (payload, forwardedOptions) => {
+      calls.push('capture');
       expect(payload).toBe(prepared);
       expect(forwardedOptions).toBe(options);
-      return response;
+      return {
+        preparation: { payload },
+        send: async (position) => {
+          calls.push('direct');
+          expect(position).toBe(3);
+          return response;
+        },
+      };
     },
   });
   bridge.install();
 
   expect(await api.queuePrompt?.(3, input, options)).toBe(response);
-  expect(calls).toEqual(['decision', 'preflight', 'prepare', 'direct']);
+  expect(calls).toEqual(['decision', 'preflight', 'prepare', 'capture', 'direct']);
   expect(queuePrompt).not.toHaveBeenCalled();
   bridge.dispose();
 });
@@ -209,10 +212,13 @@ test.each(['prepare', 'transform', 'host', 'direct'] as const)(
         if (failureStage === 'transform') throw failure;
         return { payload };
       },
-      executeDirect: async () => {
-        calls.push('direct');
-        throw failure;
-      },
+      captureDirect: async (payload) => ({
+        preparation: { payload },
+        send: async () => {
+          calls.push('direct');
+          throw failure;
+        },
+      }),
       shouldExecuteDirect: () => failureStage === 'direct',
     });
     bridge.install();
@@ -312,12 +318,9 @@ function pendingTransformation(): { promise: Promise<unknown>; resolve(value: un
   };
 }
 
-test.each([
-  { position: 0, sent: ['a'], stages: ['accepted a', 'rejected b'] },
-  { position: -1, sent: ['c'], stages: ['accepted c', 'rejected b'] },
-])(
-  'a refused scene stops its batch at position $position, and each scene accepted before it was sent once',
-  async ({ position, sent, stages }) => {
+test.each([0, -1])(
+  'a refused scene stops its batch at position %s, and each scene accepted before it was sent once',
+  async (position) => {
     const scene = (payload: unknown): string => (payload as { scene: string }).scene;
     const failure = new Error('Scene refused');
     const accepted: string[] = [];
@@ -348,8 +351,8 @@ test.each([
       api.queuePrompt(position, { scenes: [{ scene: 'a' }, { scene: 'b' }, { scene: 'c' }] }),
     ).rejects.toBe(failure);
 
-    expect(accepted).toEqual(sent);
-    expect(observed).toEqual(stages);
+    expect(accepted).toEqual(['a']);
+    expect(observed).toEqual(['accepted a', 'rejected b', 'cancelled c']);
     expect(queuePrompt).toHaveBeenCalledTimes(2);
     bridge.dispose();
   },

@@ -205,6 +205,7 @@ function fixture() {
   };
   const report = jest.fn();
   const host = new SubstituteFrameHost({
+    stopSending: async () => undefined,
     draggedFiles: new DraggedFiles(),
     backend: {
       canReload: false,
@@ -232,6 +233,7 @@ function fixture() {
       subscribe: () => () => undefined,
     }),
     report,
+    diagnose: () => undefined,
     openOverrides: () => undefined,
     setOverridesInline: () => undefined,
     jobSeedAdoption: () => () => 0,

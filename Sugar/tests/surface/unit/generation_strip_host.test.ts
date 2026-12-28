@@ -53,6 +53,7 @@ function fixture() {
     removeEventListener: jest.fn(),
   };
   const app = { extensionManager: { queueSettings, command: { execute } }, api };
+  const stopped = jest.fn<() => Promise<void>>().mockResolvedValue(undefined);
   return {
     native,
     run,
@@ -64,7 +65,17 @@ function fixture() {
     app,
     api,
     calls,
-    actions: new ComfyQueueActions(api, app, () => undefined),
+    actions: new ComfyQueueActions(
+      api,
+      app,
+      () => undefined,
+      undefined,
+      async () => {
+        calls.push('stop sending');
+        await stopped();
+      },
+    ),
+    stopped,
   };
 }
 
@@ -111,7 +122,7 @@ test('skip interrupts only; cancel stops the loop, keeps the mode and clears pen
   // Continuous stays chosen; only its running loop stops.
   expect(host.queueSettings.mode).toBe('instant-idle');
   expect(adapter.read().mode).toBe('continuous');
-  expect(host.calls).toEqual(['/queue', 'interrupt']);
+  expect(host.calls).toEqual(['stop sending', '/queue', 'interrupt']);
   expect(host.api.fetchApi).toHaveBeenCalledWith(
     '/queue',
     expect.objectContaining({
@@ -182,7 +193,7 @@ test('batch validation clamps finite counts and rejects invalid values', () => {
   expect(() => adapter.setBatch(Number.NaN)).toThrow();
 });
 
-test('cancel fences already admitted batch submissions before clearing and interrupts once', async () => {
+test('cancel ends what a press is still sending before it clears the queue, and interrupts once', async () => {
   const host = fixture();
   let release: () => void = () => undefined;
   const admission = new Promise<void>((resolve) => {
@@ -191,6 +202,7 @@ test('cancel fences already admitted batch submissions before clearing and inter
   host.execute.mockImplementation(async (id) => {
     if (id === 'Comfy.QueuePrompt') await admission;
   });
+  host.stopped.mockReturnValue(admission);
   const adapter = new ComfyGenerationAdapter(document, host.app, host.actions);
   const submitting = adapter.generate();
   expect(adapter.read().cancelEnabled).toBe(true);
@@ -198,10 +210,11 @@ test('cancel fences already admitted batch submissions before clearing and inter
   expect(adapter.read().generateEnabled).toBe(false);
   await adapter.generate();
   expect(host.execute.mock.calls).toEqual([['Comfy.QueuePrompt']]);
+  expect(host.calls).toEqual(['stop sending']);
   release();
   await Promise.all([submitting, canceling]);
   expect(host.execute.mock.calls).toEqual([['Comfy.QueuePrompt']]);
-  expect(host.calls).toEqual(['/queue', 'interrupt']);
+  expect(host.calls).toEqual(['stop sending', '/queue', 'interrupt']);
 });
 
 test('host action failures propagate and release the admission barrier', async () => {

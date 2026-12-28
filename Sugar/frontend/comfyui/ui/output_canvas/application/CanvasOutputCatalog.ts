@@ -47,8 +47,8 @@ export function canvasOutputCatalog(
  * Project one scene of the current scene run, or every scene when `scene` is null.
  *
  * A chosen scene shows its own latest outputs and, while it is the running scene, the live
- * preview. Every scene retains one position for its representative image, live preview or pending
- * result. Results without several scenes project as they do without scenes.
+ * preview. Every queued scene retains one position for its representative image, live preview or
+ * pending result. Results without several scenes project as they do without scenes.
  */
 export function canvasSceneCatalog(
   result: WorkflowResultSession,
@@ -84,6 +84,7 @@ export function canvasSceneCatalog(
   }
   const entries: CanvasCatalogEntry[] = [];
   for (const entry of run.scenes) {
+    if (entry.emptyReason === 'unqueued') continue;
     const outputs = new Map(entry.outputs.map((output) => [output.source.id, output]));
     const presentedRun = latestRun(entry.outputs, 0);
     const representative = ordered

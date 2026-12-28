@@ -213,6 +213,6 @@ export class GenerationQueueMenus {
             this.host.inspect(job);
     }
     #copy(text) {
-        void new SystemClipboard(this.host.document).writeText(text).catch(this.host.report);
+        this.host.run('Text not copied', () => new SystemClipboard(this.host.document).writeText(text));
     }
 }

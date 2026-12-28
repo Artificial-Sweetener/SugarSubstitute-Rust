@@ -1056,6 +1056,9 @@
     "host adapter member api.addEventListener": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
     ],
+    "host adapter member api.clearItems": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
     "host adapter member api.fetchApi": [
       "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
     ],
@@ -1482,6 +1485,9 @@
     "host media handler route /view": [
       "serve-managed-images-through-native-media-routes"
     ],
+    "host member app.queuePrompt": [
+      "follow-each-press-of-comfy-s-run"
+    ],
     "host member app.refreshComboInNodes": [
       "native-model-choice-refresh"
     ],
@@ -1523,6 +1529,9 @@
     ],
     "host member graph.removeLink": [
       "own-the-native-proximity-graph-subscription"
+    ],
+    "host member installation.app.queuePrompt": [
+      "follow-each-press-of-comfy-s-run"
     ],
     "host member model_detection.convert_diffusers_mmdit": [
       "detect-checkpoint-architectures-using-comfy-model-detection"
@@ -3735,6 +3744,9 @@
     "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": [
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts": [
+      "follow-each-press-of-comfy-s-run"
+    ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
       "follow-native-job-execution-progress-and-preview"
     ],
@@ -4781,6 +4793,10 @@
     "native-clear-cube-selection": [
       "register-the-sugarcubes-ui-lifecycle"
     ],
+    "native-clear-ends-scene-press": [
+      "follow-each-press-of-comfy-s-run",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
     "native-clear-waiting-jobs": [
       "address-the-native-prompt-queue-and-its",
       "keep-the-pinned-native-queue-and-its",
@@ -5757,11 +5773,17 @@
     "saved-workflow-definition-removal": [
       "read-and-mutate-comfy-workflow-definition-envelopes"
     ],
+    "scene-press-order-at-front": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
     "scene-press-shares-seed": [
       "capture-native-workflow-from-selected-graph",
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "scene-press-shares-unseeded-draw": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-press-survives-workflow-switch": [
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "selected-project-workflow": [
@@ -6849,11 +6871,15 @@
     "frontend/comfyui/ui/execution/application/WorkflowPromptTexts.ts": [
       "read-and-write-comfy-s-positional-widget"
     ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": [
+      "follow-each-press-of-comfy-s-run"
+    ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts": [
       "address-native-user-files-and-preserve-each",
+      "follow-each-press-of-comfy-s-run",
       "follow-native-job-execution-progress-and-preview",
       "search-for-a-dropped-images-run-through-the-run-images-route",
       "send-sugarcubes-requests-through-the-native-api-client-fetch"
@@ -13905,6 +13931,47 @@
         "contracts": [
           "installed-embedded-system-accent",
           "native-palette-transitions"
+        ]
+      },
+      "aliases": []
+    },
+    "follow-each-press-of-comfy-s-run": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts"
+      ],
+      "interaction": "Follow each press of Comfy's Run until its last prompt was sent",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "native-clear-ends-scene-press"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts",
+      "forms": [
+        "host member app.queuePrompt",
+        "host member installation.app.queuePrompt"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/execution/unit/comfy_queue_presses.test.ts::a stop ends the presses made so far and holds the next one until they are through",
+          "tests/execution/unit/comfy_queue_presses.test.ts::a second stop also ends a press that was still waiting for the first",
+          "tests/execution/unit/comfy_queue_presses.test.ts::a press that must be alone waits for the others and is given up by a stop",
+          "tests/execution/unit/comfy_queue_presses.test.ts::a press on its own is unavailable while the app has no queue",
+          "tests/execution/unit/comfy_queue_presses.test.ts::disposal gives the app its own queue back and leaves a later wrapper in place",
+          "tests/comfy_contract/integration/scene-queue.live.ts::clearing the queue while scenes are being sent leaves nothing of that press waiting"
+        ],
+        "contracts": [
+          "native-clear-ends-scene-press"
         ]
       },
       "aliases": []
@@ -26837,16 +26904,29 @@
         "required": [
           "browser-queue-observer-chain",
           "scene-press-shares-seed",
-          "scene-press-shares-unseeded-draw"
+          "scene-press-shares-unseeded-draw",
+          "scene-press-order-at-front",
+          "scene-press-survives-workflow-switch",
+          "native-clear-ends-scene-press"
         ]
       },
       "safety": "reversible",
       "owner": "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts",
       "forms": [
+        "host adapter member api.clearItems",
         "host adapter member api.queuePrompt"
       ],
       "proof": {
         "fixtures": [
+          "tests/comfy_contract/integration/scene-queue.live.ts::scenes sent to the front of the queue run in the order they are written",
+          "tests/comfy_contract/integration/scene-queue.live.ts::every scene of a press runs when another workflow opens while they are being sent",
+          "tests/comfy_contract/integration/scene-queue.live.ts::clearing the queue while scenes are being sent leaves nothing of that press waiting",
+          "tests/execution/integration/scene_submission.test.ts::runs every scene in order at the end of the queue",
+          "tests/execution/integration/scene_submission.test.ts::runs every scene in order at the front of an idle queue",
+          "tests/execution/integration/scene_submission.test.ts::runs every scene in order at the front of a busy queue, ahead of what waits",
+          "tests/execution/integration/scene_submission.test.ts::runs every scene when another workflow is opened while they are sent",
+          "tests/execution/integration/scene_submission.test.ts::queues one chosen scene once while all of them are being sent",
+          "tests/execution/integration/scene_submission.test.ts::ComfyUI's Clear also drops the scenes that were not sent yet",
           "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::transforms prompts and restores only its own queue wrapper",
           "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::preserves ordinary callback order, host receiver, options and response identity",
           "tests/execution/unit/comfy_prompt_queue_bridge.test.ts::an already started submission completes through the captured host after disposal",
@@ -26858,8 +26938,11 @@
         ],
         "contracts": [
           "browser-queue-observer-chain",
+          "native-clear-ends-scene-press",
+          "scene-press-order-at-front",
           "scene-press-shares-seed",
-          "scene-press-shares-unseeded-draw"
+          "scene-press-shares-unseeded-draw",
+          "scene-press-survives-workflow-switch"
         ]
       },
       "aliases": []

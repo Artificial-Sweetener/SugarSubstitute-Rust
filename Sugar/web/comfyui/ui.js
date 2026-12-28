@@ -95,7 +95,7 @@ const appRef = adapter.getApp();
 const windowRef = adapter.getWindow();
 const documentRef = adapter.getDocument();
 const logger = adapter.getConsole() ?? console;
-const hostFeedback = new CubeHostFeedback({ toast: ui.toast });
+const hostFeedback = new CubeHostFeedback({ toast: ui.toast, logger });
 const cubeRuntimeLifecycle = new ComfyCubeRuntimeLifecycle(createCubeRuntime);
 const { workflowExecution, workflowFields, canvasInputs, editorDimensions, prompts, workspace: createWorkflowWorkspace, } = createWorkflowCanvasComposition({
     api,
@@ -105,19 +105,15 @@ const { workflowExecution, workflowFields, canvasInputs, editorDimensions, promp
     document: documentRef ?? document,
     getLiteGraph: () => adapter.getLiteGraph?.(),
     stackControls: () => workflowWorkspace.masonry.stackControls(),
+    stopSending: () => promptQueueBridge.stopSending(),
     getCubeOrder: () => cubeRuntimeLifecycle.current()?.chain.order() ?? null,
     getCardState: () => cubeRuntimeLifecycle.current()?.cardState ?? null,
     getConnections: (graph) => proximityWorkflowConnections(overlayManager.proximity, graph),
     logger,
     memory: ui.memory,
-    reportPresentationError: (error) => {
-        logger.error('SugarCubes presentation failed', { error });
-        pushToastMessage('error', 'Interface unavailable', readErrorMessage(error));
-    },
-    reportRelationError: (error) => {
-        logger.error('SugarCubes workflow relations failed', { error });
-        pushToastMessage('error', 'Shared field unavailable', readErrorMessage(error));
-    },
+    diagnosePresentationError: (error) => logger.warn('SugarCubes presentation request failed', { error }),
+    reportPresentationError: hostFeedback.failure('SugarCubes presentation failed', 'Interface unavailable'),
+    reportRelationError: hostFeedback.failure('SugarCubes workflow relations failed', 'Shared field unavailable'),
 });
 const { appearance, relations, frame, setupPresentation } = workflowFields;
 const cubePicker = createComfyCubePickerIntegration({
@@ -150,7 +146,7 @@ const { queue: promptQueueBridge, prepareAnalysisPrompt } = createCubeHostExecut
     getCubes: () => cubeRuntimeLifecycle.current()?.nodes.list() ?? [],
     getStack: () => cubeRuntimeLifecycle.current()?.chain.view() ?? null,
     applyProximity: (payload) => overlayManager.proximity.applyProximityToPrompt(payload),
-    prepareCanvasInputs: (payload) => canvasInputs.preparation.prepare(payload),
+    prepareCanvasInputs: (payload, submission) => canvasInputs.preparation.prepare(payload, submission),
     prepareRelations: (payload, submission) => {
         try {
             workflowExecution.assertCurrentPrompt(payload);
@@ -276,10 +272,7 @@ const extensionSetupLifecycle = new CubeExtensionSetupLifecycle({
 });
 const workflowWorkspace = createWorkflowWorkspace({
     saving: hostSettingsController.outputSaving,
-    report: (error) => {
-        logger.error('SugarCubes output canvas failed', { error });
-        pushToastMessage('error', 'Output canvas unavailable', readErrorMessage(error));
-    },
+    report: hostFeedback.failure('SugarCubes output canvas failed', 'Output canvas unavailable'),
     reportSession: desktopSessionFailureReporter(logger, pushToastMessage, readErrorMessage),
 }, {
     stack: createCubeStackCommands({
@@ -291,10 +284,7 @@ const workflowWorkspace = createWorkflowWorkspace({
         dialogs: ui.dialogs,
         getRuntime: () => cubeRuntimeLifecycle.current(),
         resolveSource: (metadata) => ui.workflowLibraryPresentation.resolveSource(metadata),
-        reportError: (error) => {
-            logger.error('SugarCubes stack action failed.', { error });
-            pushToastMessage('error', 'Cube stack unavailable', readErrorMessage(error));
-        },
+        reportError: hostFeedback.failure('SugarCubes stack action failed.', 'Cube stack unavailable'),
     }),
     getCubes: () => cubeRuntimeLifecycle.current()?.nodes.list() ?? [],
     getCardState: () => cubeRuntimeLifecycle.current()?.cardState ?? null,
@@ -307,10 +297,7 @@ const workflowWorkspace = createWorkflowWorkspace({
         return runtime.getNativeRenderer();
     },
     notifyRendererFallback: () => pushToastMessage('info', 'Switched to graph view', 'Masonry requires Nodes 2.0.'),
-    reportError: (error) => {
-        logger.error('SugarCubes workflow masonry failed', { error });
-        pushToastMessage('error', 'Masonry unavailable', readErrorMessage(error));
-    },
+    reportError: hostFeedback.failure('SugarCubes workflow masonry failed', 'Masonry unavailable'),
 });
 const workflowHistory = new ComfyCanvasHistoryAdapter(appRef, documentRef ?? document, relations.commitNativeTransaction, workflowWorkspace.changeTracker);
 /** Compose theme-independent native scroll input once for the host document. */
@@ -333,15 +320,10 @@ const graphConfigurationLifecycle = new CubeGraphConfigurationLifecycle({
 });
 const modelUpdates = new ModelUpdateClient((path, options) => api.fetchApi(path, options));
 const modelDetectors = new ModelDetectorClient((path, options) => api.fetchApi(path, options));
-/** Route one kind of model failure through the established SugarCubes feedback owner. */
-const reportModelFailure = (failure, title) => (error) => {
-    logger.error(failure, { error });
-    pushToastMessage('error', title, readErrorMessage(error));
-};
 const modelUpdateLifecycle = new ModelUpdateLifecycle(window, modelUpdates, modelBackgroundReporter(logger, 'model update lifecycle'));
-const modelUpdateSettings = new ModelUpdateSettings(modelUpdates, reportModelFailure('SugarCubes model update failed', 'Model updates unavailable'));
-const modelProviderSettings = new ModelProviderSettings(new ModelProviderPreferenceClient((path, options) => api.fetchApi(path, options)), reportModelFailure('SugarCubes model provider settings failed', 'Model provider settings'));
-const modelProviderCacheSettings = new ModelProviderCacheSettings(new ModelProviderCacheClient((path, options) => api.fetchApi(path, options)), reportModelFailure('SugarCubes model cache settings failed', 'Model cache'));
+const modelUpdateSettings = new ModelUpdateSettings(modelUpdates, hostFeedback.failure('SugarCubes model update failed', 'Model updates unavailable'));
+const modelProviderSettings = new ModelProviderSettings(new ModelProviderPreferenceClient((path, options) => api.fetchApi(path, options)), hostFeedback.failure('SugarCubes model provider settings failed', 'Model provider settings'));
+const modelProviderCacheSettings = new ModelProviderCacheSettings(new ModelProviderCacheClient((path, options) => api.fetchApi(path, options)), hostFeedback.failure('SugarCubes model cache settings failed', 'Model cache'));
 const modelPickers = new ModelPickerHost({
     app: appRef,
     document: documentRef ?? document,
@@ -363,10 +345,7 @@ const modelLibrarySettings = new ModelLibrarySettings({
     app: appRef,
     catalog: modelCatalog,
     roots: new ModelRootClient((path, options) => api.fetchApi(path, options)),
-    reportError: (error) => {
-        logger.error('SugarCubes model library settings failed', { error });
-        pushToastMessage('error', 'Model library unavailable', readErrorMessage(error));
-    },
+    reportError: hostFeedback.failure('SugarCubes model library settings failed', 'Model library unavailable'),
 });
 const projects = createProjects({
     app: appRef,

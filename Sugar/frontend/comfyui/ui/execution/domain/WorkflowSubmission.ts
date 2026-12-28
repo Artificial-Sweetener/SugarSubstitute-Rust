@@ -40,6 +40,9 @@ export interface WorkflowOrderedSubmission extends WorkflowSubmissionContext {
   readonly order: number;
 }
 
+/** Why a submission became no job: it could not be queued, or it was stopped before it was sent. */
+export type WorkflowSubmissionRefusal = 'failed' | 'cancelled';
+
 /** Copy ownership metadata so neither callers nor host mutations can change accepted routing. */
 export function freezeWorkflowSubmissionContext(
   context: WorkflowSubmissionContext,

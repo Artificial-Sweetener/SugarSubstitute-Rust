@@ -19,8 +19,8 @@ import { jest } from '@jest/globals';
 import {
   ComfyPromptQueueBridge,
   type ComfyPromptQueueApi,
-  type PromptQueueObservation,
 } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
+import type { PromptQueueObservation } from '../../../frontend/comfyui/ui/execution/infrastructure/ObservedPrompt.js';
 
 /** Create independently inspectable callbacks for one submission. */
 function observation(): PromptQueueObservation {

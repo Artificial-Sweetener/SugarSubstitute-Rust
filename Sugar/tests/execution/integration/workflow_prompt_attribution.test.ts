@@ -78,7 +78,13 @@ test.each([
       api,
       transform: async () => ({ payload: await transformation.promise }),
       ...(direct
-        ? { executeDirect: async () => await response.promise, shouldExecuteDirect: () => true }
+        ? {
+            captureDirect: async (payload: unknown) => ({
+              preparation: { payload },
+              send: async () => await response.promise,
+            }),
+            shouldExecuteDirect: () => true,
+          }
         : {}),
       observer: new ComfyPromptSubmissionObserver({
         contexts,
@@ -221,10 +227,10 @@ test.each([false, true])(
       transform: async () => ({ payload: prepared, canvas: { resolve } }),
       ...(direct
         ? {
-            executeDirect: async (_position, _payload, _options, _submit, preparedInput) => {
-              preparedInput({ payload: prepared, canvas: { resolve } });
-              return { prompt_id: 'queued', execution_prompt: canonical };
-            },
+            captureDirect: async () => ({
+              preparation: { payload: prepared, canvas: { resolve } },
+              send: async () => ({ prompt_id: 'queued', execution_prompt: canonical }),
+            }),
           }
         : {}),
       observer: new ComfyPromptSubmissionObserver({

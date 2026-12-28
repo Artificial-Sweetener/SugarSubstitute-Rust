@@ -73,8 +73,10 @@ test('direct Cube runs traverse earlier queue observers exactly once without sen
   const bridge = new ComfyPromptQueueBridge({
     api: f.api,
     transform: async (payload) => ({ payload }),
-    executeDirect: (_position, payload, _forwarded, submit) =>
-      f.transport.queue(payload, () => execute(), submit),
+    captureDirect: async (payload) => ({
+      preparation: { payload },
+      send: (_position, submit) => f.transport.queue(payload, () => execute(), submit),
+    }),
   });
   bridge.install();
   expect(await f.api.queuePrompt?.(-1, input, options)).toEqual({
@@ -216,8 +218,11 @@ test('queue wrappers installed after composition are captured at queue installat
   const bridge = new ComfyPromptQueueBridge({
     api: f.api,
     transform: async (payload) => ({ payload }),
-    executeDirect: (_position, payload, _options, submit) =>
-      f.transport.queue(payload, async () => ({ prompt_id: 'late-wrapper' }), submit),
+    captureDirect: async (payload) => ({
+      preparation: { payload },
+      send: (_position, submit) =>
+        f.transport.queue(payload, async () => ({ prompt_id: 'late-wrapper' }), submit),
+    }),
   });
   bridge.install();
   await f.api.queuePrompt(0, { output: {}, workflow: {} });

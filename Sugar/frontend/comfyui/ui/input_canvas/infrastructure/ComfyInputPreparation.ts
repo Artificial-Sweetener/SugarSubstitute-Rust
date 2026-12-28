@@ -17,19 +17,45 @@
 import {
   preparedSourceFile,
   type InputSourcePreparation,
+  type PreparedInputSources,
 } from '../application/InputSourcePreparation.js';
 import type { CanvasSourceEntry } from '../application/CanvasSourceCapture.js';
 import type { ComfyInputSourceDefaults } from './ComfyInputSourceDefaults.js';
 import type { ComfyInputLoaders } from './ComfyInputLoaders.js';
-import { inputWorkflowProjection } from './InputWorkflowProjection.js';
+import { inputWorkflowProjection, type InputWorkflowTarget } from './InputWorkflowProjection.js';
 import type { ComfyInputReturnPreparation } from './ComfyInputReturnPreparation.js';
-import type { WorkflowPromptPreparation } from '../../execution/domain/WorkflowPreparation.js';
-import type { ComfyMaskInputPreparation } from './ComfyMaskInputPreparation.js';
+import type {
+  WorkflowCanvasPreparation,
+  WorkflowPromptPreparation,
+} from '../../execution/domain/WorkflowPreparation.js';
+import type { ComfyMaskInputPreparation, PreparedMaskInputs } from './ComfyMaskInputPreparation.js';
 import type { PreparedInputPromptClient } from './PreparedInputPromptClient.js';
 import { isRecord } from '../../types/common.js';
 
-/** Prepare detached execution inputs and immutable return placement for both queue routes. */
+/** The input files and return placement of one set of authored sources. */
+interface PreparedInputs {
+  readonly sources: PreparedInputSources;
+  readonly masks: PreparedMaskInputs;
+  readonly canvas: WorkflowCanvasPreparation | undefined;
+}
+
+/** What the prompts of one submission share. */
+interface SubmissionInputs {
+  /** The mask loaders paired with image loaders when the submission began. */
+  readonly pairs: ReadonlyMap<string, string>;
+  /** Inputs already captured, by the authored sources they came from. */
+  readonly prepared: Map<string, Promise<PreparedInputs>>;
+}
+
+/**
+ * Prepare detached execution inputs and immutable return placement for both queue routes.
+ *
+ * The scenes of one submission read the same images and masks. Each distinct set is captured and
+ * uploaded once for all of them, so every scene runs on the pixels of the moment it was pressed.
+ */
 export class ComfyInputPreparation {
+  readonly #submissions = new WeakMap<object, SubmissionInputs>();
+
   /** Share the exact catalog and capture owner used by masonry bindings. */
   constructor(
     private readonly loaders: ComfyInputLoaders,
@@ -39,46 +65,21 @@ export class ComfyInputPreparation {
     private readonly maskInputs: ComfyMaskInputPreparation,
     private readonly promptInputs: Pick<PreparedInputPromptClient, 'prepare'>,
   ) {}
+
   /** Pin entry identity, order and channel before any asynchronous native capture or upload. */
-  async prepare(payload: unknown): Promise<WorkflowPromptPreparation> {
-    const pairs = this.maskInputs.pairs();
+  async prepare(payload: unknown, submission: object = {}): Promise<WorkflowPromptPreparation> {
+    const shared = this.#shared(submission);
     const projection = await inputWorkflowProjection(
       payload,
       this.loaders,
       (properties, loader, files) => this.defaults.resolve(properties, loader, files),
     );
-    const entries: CanvasSourceEntry[] = projection.targets.flatMap((target) =>
-      target.binding.entries.flatMap((entry) =>
-        entry.source.kind === 'canvas'
-          ? [
-              {
-                key: JSON.stringify([target.key, entry.id]),
-                source: entry.source,
-                representation:
-                  target.loader.kind === 'image' ? ('image' as const) : ('raw' as const),
-              },
-            ]
-          : [],
-      ),
-    );
     if (!projection.targets.length) return { payload };
-    const ports = this.loaders.assetPorts();
-    const origin = await this.returns.origin(projection.targets);
-    const sources = await this.sources.prepare(entries);
-    const masks = await this.maskInputs.prepare(
-      projection.targets,
-      sources,
-      pairs,
-      ports,
-      origin?.document ?? null,
-    );
-    const canvas = await this.returns.prepare(
-      projection.targets,
-      sources,
-      ports,
-      origin,
-      masks.returnInputs,
-    );
+    const authored = JSON.stringify(projection.targets);
+    const existing = shared.prepared.get(authored);
+    const preparing = existing ?? this.#capture(projection.targets, shared.pairs);
+    if (!existing) shared.prepared.set(authored, preparing);
+    const { sources, masks, canvas } = await preparing;
     for (const target of projection.targets)
       target.apply(
         target.binding.entries.map((entry) => {
@@ -97,5 +98,47 @@ export class ComfyInputPreparation {
         ? { preparedInputs: masks.replacements }
         : {}),
     };
+  }
+
+  /** Read the loader pairs at the submission's first prompt and keep them for the rest. */
+  #shared(submission: object): SubmissionInputs {
+    const existing = this.#submissions.get(submission);
+    if (existing) return existing;
+    const shared = { pairs: this.maskInputs.pairs(), prepared: new Map() };
+    this.#submissions.set(submission, shared);
+    return shared;
+  }
+
+  /** Capture and upload what the targets' sources hold now. */
+  async #capture(
+    targets: readonly InputWorkflowTarget[],
+    pairs: ReadonlyMap<string, string>,
+  ): Promise<PreparedInputs> {
+    const entries: CanvasSourceEntry[] = targets.flatMap((target) =>
+      target.binding.entries.flatMap((entry) =>
+        entry.source.kind === 'canvas'
+          ? [
+              {
+                key: JSON.stringify([target.key, entry.id]),
+                source: entry.source,
+                representation:
+                  target.loader.kind === 'image' ? ('image' as const) : ('raw' as const),
+              },
+            ]
+          : [],
+      ),
+    );
+    const ports = this.loaders.assetPorts();
+    const origin = await this.returns.origin(targets);
+    const sources = await this.sources.prepare(entries);
+    const masks = await this.maskInputs.prepare(
+      targets,
+      sources,
+      pairs,
+      ports,
+      origin?.document ?? null,
+    );
+    const canvas = await this.returns.prepare(targets, sources, ports, origin, masks.returnInputs);
+    return { sources, masks, canvas };
   }
 }

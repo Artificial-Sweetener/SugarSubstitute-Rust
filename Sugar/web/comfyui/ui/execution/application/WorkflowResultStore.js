@@ -81,6 +81,22 @@ export class WorkflowResultStore {
     #previous(session, run, sourceId) {
         return run.scene ? session.scenes.read(run.scene, sourceId) : session.outputs.get(sourceId);
     }
+    /** Expect a submitted scene's image from the press on, before ComfyUI has its job. */
+    submitted({ session: context, scene }) {
+        if (scene)
+            this.#session(context)?.scenes.submitted(scene);
+    }
+    /** Publish why a submitted scene became no job, so its place stops waiting for an image. */
+    refused({ session: context, scene }, reason) {
+        const session = this.#session(context);
+        if (!session || !scene)
+            return;
+        session.scenes.refused(scene, reason);
+        const previous = session.snapshot;
+        const scenes = session.scenes.snapshot(previous.scenes, session.timeline);
+        if (scenes !== previous.scenes)
+            this.#publish(session, { ...previous, scenes });
+    }
     /**
      * Publish a known run's status as the workflow's timeline places it.
      *

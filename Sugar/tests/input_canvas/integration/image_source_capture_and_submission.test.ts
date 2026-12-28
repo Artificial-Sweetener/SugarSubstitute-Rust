@@ -268,7 +268,7 @@ test('preserves ordered image sources through Cube execution using the same prep
     getStack: () => null,
     prepareInputs: (payload) => f.preparation.prepare(payload),
   });
-  await service.queue(0, {});
+  await (await service.capture({})).send(0);
   expect(queue).toHaveBeenCalledWith(
     expect.objectContaining({
       workflow: expect.objectContaining({

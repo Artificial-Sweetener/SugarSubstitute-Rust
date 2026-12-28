@@ -27,18 +27,25 @@ export function createCubeHostExecution(options) {
     const transport = new ComfyDirectPromptTransport({ api: options.api });
     const queue = new ComfyPromptQueueBridge({
         api: options.api,
+        presses: options.execution.presses,
         observer: options.execution.submissionObserver,
         preflight: options.preflight,
         expand: (payload) => scenes.expand(payload),
         prepare: options.prepareRelations,
-        transform: async (payload) => {
+        transform: async (payload, submission) => {
             // Scenes are already materialized, so each scene's own text is what gets resolved.
             const candidate = await wildcards.prompt(await pipeline.transform(payload));
             return options.prepareCanvasInputs
-                ? await options.prepareCanvasInputs(candidate)
+                ? await options.prepareCanvasInputs(candidate, submission)
                 : { payload: candidate };
         },
-        executeDirect: (position, payload, queueOptions, submit, prepared) => transport.queue(payload, () => direct.queue(position, payload, queueOptions, prepared), submit),
+        captureDirect: async (payload, queueOptions, submission) => {
+            const run = await direct.capture(payload, queueOptions, submission);
+            return {
+                preparation: run.preparation,
+                send: (position, submit) => transport.queue(payload, () => run.send(position), submit),
+            };
+        },
         shouldExecuteDirect: (payload) => direct.owns(payload),
     });
     return {

@@ -22,10 +22,9 @@ import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
 
-/** The live Comfy app: its graph constructs prompts and its queue runs one scene. */
+/** The live Comfy app, whose graph constructs prompts. */
 export interface ComfySceneApp {
   readonly graph?: ComfyGraph | null;
-  queuePrompt?(number: number, batchCount?: number): unknown;
 }
 
 /** The product's notification owner, which tells the user why a run was not queued. */
@@ -40,6 +39,7 @@ import {
   type WorkflowScenePrompt,
 } from '../application/WorkflowScenePlan.js';
 import { workflowWithPromptTexts } from '../application/WorkflowPromptTexts.js';
+import type { ComfyQueuePresses, LonePress } from './ComfyQueuePresses.js';
 
 /**
  * Mark a scene prompt with its scene texts. Preparation steps copy prompts by spreading them,
@@ -71,20 +71,20 @@ export class ComfyWorkflowScenePrompts {
     private readonly app: () => ComfySceneApp | null | undefined,
     private readonly contexts: WorkflowSubmissionContexts,
     private readonly notice: SceneQueueNotice,
+    private readonly presses: Pick<ComfyQueuePresses, 'alone'>,
     private readonly nextId: () => string = randomUuid,
   ) {}
 
-  /** Queue only one scene of its scene run through Comfy's own queue. */
-  async queueScene(scene: string): Promise<'queued' | 'unavailable'> {
-    const app = this.app();
-    if (typeof app?.queuePrompt !== 'function') return 'unavailable';
-    this.#only = scene;
-    try {
-      await app.queuePrompt(0, 1);
-    } finally {
-      this.#only = null;
-    }
-    return 'queued';
+  /** Queue only one scene of its scene run, in a press of ComfyUI's own queue. */
+  async queueScene(scene: string): Promise<LonePress> {
+    return await this.presses.alone(async (press) => {
+      this.#only = scene;
+      try {
+        await press();
+      } finally {
+        this.#only = null;
+      }
+    });
   }
 
   /** Give a serialized workflow queued for one scene prompt that scene's prompt texts. */

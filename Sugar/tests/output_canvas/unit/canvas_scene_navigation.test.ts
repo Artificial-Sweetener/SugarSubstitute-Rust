@@ -95,6 +95,26 @@ test('every scene together shows one representative image per scene', () => {
   });
 });
 
+test('a scene that was not queued has no place in the overview and stays unavailable', () => {
+  const result = sceneResult(['morning', 'dusk']);
+  const run = result.scenes!;
+  const scenes = run.scenes.map((scene) =>
+    scene.key === 'morning' ? { ...scene, emptyReason: 'unqueued' as const } : scene,
+  );
+  const catalog = canvasSceneCatalog(
+    { ...result, scenes: { ...run, scenes } },
+    canvasSources(),
+    null,
+    null,
+  );
+  expect(catalog.entries.map((entry) => entry.scene)).toEqual(['night', 'dusk']);
+  expect(catalog.scenes?.map((scene) => [scene.key, scene.available])).toEqual([
+    ['morning', false],
+    ['night', true],
+    ['dusk', false],
+  ]);
+});
+
 test('a chosen scene shows only its own outputs as sources', () => {
   const catalog = canvasSceneCatalog(sceneResult(), canvasSources(), null, 'night');
   expect(catalog.sceneOverview).toBe(false);

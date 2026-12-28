@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the shared execution lifetime while keeping host registration and cube queue policy thin. */
 import { ComfyUserFiles } from '../../core/user_files/ComfyUserFileTransport.js';
+import { ComfyQueuePresses } from './ComfyQueuePresses.js';
 import { ComfyWorkflowScenePrompts } from './ComfyWorkflowScenePrompts.js';
 import { WildcardLibrary } from '../../wildcards/application/WildcardLibrary.js';
 import { ComfyWildcardFiles, } from '../../wildcards/infrastructure/ComfyWildcardFiles.js';
@@ -59,6 +60,8 @@ export class ComfyWorkflowExecutionRuntime {
     previews;
     outputs;
     submissionObserver;
+    /** The presses of ComfyUI's Run whose prompts the queue bridge sends. */
+    presses = new ComfyQueuePresses(() => this.options.app);
     /** Split constructed prompts into one prompt per authored prompt scene. */
     scenes;
     /** The user's wildcard folder: its files, its catalog for editors and its candidates. */
@@ -119,13 +122,13 @@ export class ComfyWorkflowExecutionRuntime {
             logger: options.logger,
             seeds: this.seeds,
             submitting: (context) => this.#ingestor.submitting(context),
-            rejected: (context) => this.#ingestor.rejected(context),
+            rejected: (context, reason) => this.#ingestor.rejected(context, reason),
             accepted: (context, id) => {
                 this.#ingestor.accepted(context, id);
                 this.progress.refresh();
             },
         });
-        this.scenes = new ComfyWorkflowScenePrompts(() => options.app, this.#contexts, { pushToast: (severity, title, message) => options.notify?.(severity, title, message) });
+        this.scenes = new ComfyWorkflowScenePrompts(() => options.app, this.#contexts, { pushToast: (severity, title, message) => options.notify?.(severity, title, message) }, this.presses);
         const account = new ComfyUserFiles(() => options.api);
         this.wildcardFiles = new ComfyWildcardFiles((path, init) => account.fetch(path, init));
         this.wildcardLibrary = new WildcardLibrary(this.wildcardFiles, (error) => options.logger.error('SugarCubes could not read the wildcard folder.', { error }));

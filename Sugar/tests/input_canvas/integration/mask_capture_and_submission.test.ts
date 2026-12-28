@@ -205,7 +205,7 @@ test('uses the same source capture owner after native serialization in Cube dire
     getStack: () => null,
     prepareInputs: (payload) => f.preparation.prepare(payload),
   });
-  await service.queue(0, {});
+  await (await service.capture({})).send(0);
   expect(queue).toHaveBeenCalledWith(
     expect.objectContaining({
       workflow: expect.objectContaining({
@@ -221,6 +221,21 @@ test('uses the same source capture owner after native serialization in Cube dire
     }),
   );
   expect(f.execute.mock.calls.filter(([query]) => query.type === 'capture')).toHaveLength(1);
+});
+
+test('the scenes of one submission run on one capture of the canvas, and the next press on a new one', async () => {
+  const f = sourceMaskFixture();
+  const captures = () => f.execute.mock.calls.filter(([query]) => query.type === 'capture').length;
+  const submission = {};
+  const scenes = await Promise.all([
+    f.preparation.prepare({ workflow: workflow() }, submission),
+    f.preparation.prepare({ workflow: workflow() }, submission),
+  ]);
+  expect(captures()).toBe(1);
+  expect(scenes[1]).toEqual(scenes[0]);
+  expect(scenes[1]?.payload).not.toBe(scenes[0]?.payload);
+  await f.preparation.prepare({ workflow: workflow() }, {});
+  expect(captures()).toBe(2);
 });
 
 test('defaults an unconfigured capable loader even when no masonry card has mounted', async () => {

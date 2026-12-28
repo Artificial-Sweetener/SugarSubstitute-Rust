@@ -108,6 +108,7 @@ test('mode restores host presentation and preserves native controls, graph, and 
   const report = jest.fn();
   const hostColorScheme = { follow: jest.fn(), release: jest.fn() };
   const host = new SubstituteFrameHost({
+    stopSending: async () => undefined,
     draggedFiles: new DraggedFiles(),
     backend: {
       canReload: true,
@@ -135,6 +136,7 @@ test('mode restores host presentation and preserves native controls, graph, and 
       subscribe: () => () => undefined,
     }),
     report,
+    diagnose: () => undefined,
     openOverrides: () => undefined,
     setOverridesInline: () => undefined,
     jobSeedAdoption: () => () => 0,
@@ -824,6 +826,7 @@ test('a tab row that holds the native strip directly keeps the row, hides the st
     $subscribe: () => () => undefined,
   };
   const host = new SubstituteFrameHost({
+    stopSending: async () => undefined,
     draggedFiles: new DraggedFiles(),
     backend: {
       canReload: false,
@@ -861,6 +864,7 @@ test('a tab row that holds the native strip directly keeps the row, hides the st
       subscribe: () => () => undefined,
     }),
     report: jest.fn(),
+    diagnose: () => undefined,
     openOverrides: () => undefined,
     setOverridesInline: () => undefined,
     jobSeedAdoption: () => () => 0,

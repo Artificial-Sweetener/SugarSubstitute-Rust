@@ -273,7 +273,6 @@ held_by = "The module's tests and, for a host object, the contracts of the modul
 "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts" = ["host member options.canvas.graph"]
 "frontend/comfyui/ui/cube/stack/CubeInstanceActions.ts" = ["host member this.#options.graph.add", "host member this.#options.graph.assertReversibleTopology", "host member this.#options.graph.getNodeById", "host member this.#options.graph.releaseDefinitions", "host member this.#options.graph.remove"]
 "frontend/comfyui/ui/execution/infrastructure/ComfyDocumentCanvasHost.ts" = ["host member this.canvas.readCanvas", "host member this.canvas.surfaceDiscovered"]
-"frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts" = ["host member app.queuePrompt", "host member app?.queuePrompt"]
 "frontend/comfyui/ui/execution/infrastructure/DocumentCanvasAdapter.ts" = ["host member context.canvas.capabilities", "host member context.canvas.id", "host member context.canvas.label"]
 "frontend/comfyui/ui/flavors/FlavorCommands.ts" = ["host member this.options.graph.applyValues", "host member this.options.graph.collectValues", "host member this.options.graph.findGroup", "host member this.options.graph.getGraph"]
 "frontend/comfyui/ui/flavors/FlavorDefinitionLifecycle.ts" = ["host member this.options.graph.applyValues", "host member this.options.graph.selectionNeedsApplication"]

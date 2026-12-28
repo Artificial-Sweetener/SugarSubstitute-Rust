@@ -105,9 +105,11 @@ export function createWorkflowFieldHost(options) {
             const shown = options.sessions.read().active;
             return shown ? `${shown.sessionId}:${String(shown.generation)}` : null;
         }),
+        stopSending: () => options.stopSending(),
         confirm,
         backend,
         report: options.reportPresentationError,
+        diagnose: options.diagnosePresentationError,
     });
     const editorNavigation = new WorkflowEditorNavigationHost({
         app: options.app,

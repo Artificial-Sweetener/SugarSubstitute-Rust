@@ -341,7 +341,7 @@ export class SubstituteFrameHost {
                 };
             },
         };
-        this.#generation = new GenerationStripHost(this.options.document, this.#view.element, this.options.app, this.options.report, this.options.jobSeedAdoption, this.options.confirm, tabDrop, this.options.progress, () => this.options.progress.read(this.options.sessions.presentation()).visible);
+        this.#generation = new GenerationStripHost(this.options.document, this.#view.element, this.options.app, this.options.report, this.options.diagnose, this.options.jobSeedAdoption, this.options.confirm, tabDrop, this.options.progress, () => this.options.progress.read(this.options.sessions.presentation()).visible, () => this.options.stopSending());
         this.#sidebarClose = new SidebarPanelClose(this.options.document, () => {
             const open = sidebar.active();
             if (open)

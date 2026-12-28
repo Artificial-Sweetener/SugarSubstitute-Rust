@@ -584,7 +584,7 @@ test('cancels transfer at workflow retirement while preserving another job deliv
 test('rejects queue failures without retaining a destination or admitting a late acceptance', async () => {
   const f = fixture();
   const submission = f.ingestor.submitting(f.a);
-  f.ingestor.rejected(submission);
+  f.ingestor.rejected(submission, 'failed');
   f.ingestor.accepted(submission, f.id);
   f.ingestor.final(workflowFinal(f.id));
   f.ingestor.terminal(f.id, 'complete');

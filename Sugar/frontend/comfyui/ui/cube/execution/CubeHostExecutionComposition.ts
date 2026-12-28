@@ -20,7 +20,8 @@ import type { NativeSubgraphBoundaryResolver } from '../graph/NativeSubgraphBoun
 import { ComfyPromptQueueBridge } from '../../execution/infrastructure/ComfyPromptQueueBridge.js';
 import { ComfyDirectPromptTransport } from '../../execution/infrastructure/ComfyDirectPromptTransport.js';
 import type { ComfyPromptQueueApi } from '../../execution/infrastructure/ComfyPromptQueueBridge.js';
-import type { PromptQueueObserver } from '../../execution/infrastructure/ComfyPromptQueueBridge.js';
+import type { ComfyQueuePresses } from '../../execution/infrastructure/ComfyQueuePresses.js';
+import type { PromptQueueObserver } from '../../execution/infrastructure/ObservedPrompt.js';
 import { CubePromptPipeline } from './CubePromptPipeline.js';
 import { CubeOutputPromptAdapter } from './CubeOutputPromptAdapter.js';
 import { createCubeDirectExecution } from './CubeDirectExecutionService.js';
@@ -29,8 +30,9 @@ import type { WorkflowPromptPreparation } from '../../execution/domain/WorkflowP
 
 export interface CubeHostExecutionOptions {
   api: unknown;
-  /** The execution runtime: its queue observer, prompt-scene expansion and wildcard resolution. */
+  /** The execution runtime: its presses, queue observer, prompt scenes and wildcard resolution. */
   execution: {
+    readonly presses: ComfyQueuePresses;
     readonly submissionObserver: PromptQueueObserver;
     readonly scenes: CubeHostScenePrompts;
     readonly wildcards: CubeHostWildcardPrompts;
@@ -44,7 +46,8 @@ export interface CubeHostExecutionOptions {
   /** Prepare relation values; every prompt of one submission shares one seed advance. */
   prepareRelations(payload: unknown, submission?: object): unknown;
   preflight(): void;
-  prepareCanvasInputs?(payload: unknown): Promise<WorkflowPromptPreparation>;
+  /** Prepare input images; every prompt of one submission shares the pixels captured for it. */
+  prepareCanvasInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
 }
 
 /** Expand prompt scenes and give directly executed workflows their scene's prompt texts. */
@@ -87,23 +90,25 @@ export function createCubeHostExecution(options: CubeHostExecutionOptions): Cube
   const transport = new ComfyDirectPromptTransport({ api: options.api });
   const queue = new ComfyPromptQueueBridge({
     api: options.api as ComfyPromptQueueApi,
+    presses: options.execution.presses,
     observer: options.execution.submissionObserver,
     preflight: options.preflight,
     expand: (payload) => scenes.expand(payload),
     prepare: options.prepareRelations,
-    transform: async (payload) => {
+    transform: async (payload, submission) => {
       // Scenes are already materialized, so each scene's own text is what gets resolved.
       const candidate = await wildcards.prompt(await pipeline.transform(payload));
       return options.prepareCanvasInputs
-        ? await options.prepareCanvasInputs(candidate)
+        ? await options.prepareCanvasInputs(candidate, submission)
         : { payload: candidate };
     },
-    executeDirect: (position, payload, queueOptions, submit, prepared) =>
-      transport.queue(
-        payload,
-        () => direct.queue(position, payload, queueOptions, prepared),
-        submit,
-      ),
+    captureDirect: async (payload, queueOptions, submission) => {
+      const run = await direct.capture(payload, queueOptions, submission);
+      return {
+        preparation: run.preparation,
+        send: (position, submit) => transport.queue(payload, () => run.send(position), submit),
+      };
+    },
     shouldExecuteDirect: (payload) => direct.owns(payload),
   });
   return {

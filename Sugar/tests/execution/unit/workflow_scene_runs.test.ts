@@ -190,6 +190,34 @@ test('failure and cancellation belong to the current group and survive later suc
   expect(scenes()?.map((scene) => scene.emptyReason)).toEqual(['pending', 'missing', 'missing']);
 });
 
+test('every submitted scene waits from the press on, and one that became no job says why', () => {
+  const store = new WorkflowResultStore();
+  const runs = new WorkflowRunRegistry();
+  store.synchronize([session]);
+  const run = {
+    id: 'pressed',
+    scenes: ['first', 'second', 'third', 'fourth'].map((key, order) => ({
+      key,
+      title: key,
+      order,
+    })),
+  };
+  const submissions = ['first', 'second', 'third'].map((key) =>
+    runs.reserve({ session, sources: [source], scene: { run, key } }),
+  );
+  for (const submission of submissions) store.submitted(submission);
+  const first = runs.accept(submissions[0]!, promptId('p1'));
+  store.updateRun(first);
+  store.updateRun(runs.setStatus(first.promptId, 'running')!);
+  const reasons = () =>
+    store.read(session.sessionId)?.scenes?.scenes.map((scene) => scene.emptyReason);
+  // The fourth scene is in the workflow and was not part of this press.
+  expect(reasons()).toEqual(['pending', 'pending', 'pending', 'unqueued']);
+  store.refused(submissions[1]!, 'failed');
+  store.refused(submissions[2]!, 'cancelled');
+  expect(reasons()).toEqual(['pending', 'failed', 'cancelled', 'unqueued']);
+});
+
 test('26 reordered scenes retain distinct finals and expose only outstanding positions as pending', () => {
   const store = new WorkflowResultStore();
   const runs = new WorkflowRunRegistry();

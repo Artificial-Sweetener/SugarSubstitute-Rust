@@ -64,7 +64,7 @@ export class GenerationQueueController {
         this.#style = document.createElement('style');
         this.#style.textContent = generationQueueViewCss;
         document.head.append(this.#style);
-        this.#source = new ComfyQueueJobSource(options.api, options.report, options.progress, (id) => options.activeWorkflowShown() ? this.#nodeName(id) : id);
+        this.#source = new ComfyQueueJobSource(options.api, options.diagnose, options.progress, (id) => options.activeWorkflowShown() ? this.#nodeName(id) : id);
         this.#actions = options.actions;
         this.#menu = new ContextMenu(document);
         this.#dialogs = new GenerationQueueDialogs(document);
@@ -81,7 +81,6 @@ export class GenerationQueueController {
             details: (job) => this.#dialogs.details(job, this.#source.snapshot.jobs),
             confirm: options.confirm,
             notify: options.notify,
-            report: options.report,
             run: (failure, action) => this.#run(failure, action),
         });
         const requests = {
@@ -126,7 +125,7 @@ export class GenerationQueueController {
         this.#stop = this.#source.subscribe(() => this.#render());
         this.#mountPanel();
         this.#render();
-        this.#run('Run progress bar setting not read', () => this.#actions.withholdUnaskedProgressBar());
+        void this.#actions.withholdUnaskedProgressBar().catch(options.diagnose);
     }
     /** Observe the server state after a mutation from either queue surface. */
     refresh() {
@@ -259,7 +258,7 @@ export class GenerationQueueController {
         void this.#actions
             .reorder([...order].reverse())
             .catch((error) => {
-            this.options.report(error);
+            this.options.diagnose(error);
             this.options.notify('error', 'Queue not reordered', error instanceof Error ? error.message : String(error));
         })
             .finally(() => {
@@ -278,7 +277,7 @@ export class GenerationQueueController {
         void Promise.resolve()
             .then(action)
             .catch((error) => {
-            this.options.report(error);
+            this.options.diagnose(error);
             this.options.notify('error', failure, error instanceof Error ? error.message : String(error));
         });
     }

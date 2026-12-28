@@ -23,6 +23,8 @@ import { CubeExecutionApiClient } from './CubeExecutionApiClient.js';
 /** Own browser-side request projection without interpreting Cube graph semantics. */
 export class CubeDirectExecutionService {
     options;
+    /** What each submission runs; its scenes differ only in their prompt texts. */
+    #pages = new WeakMap();
     constructor(options) {
         this.options = options;
     }
@@ -35,14 +37,12 @@ export class CubeDirectExecutionService {
         const nodes = payload.workflow.nodes;
         return Array.isArray(nodes) && nodes.some(isPersistedCubeNode);
     }
-    /** Serialize live workflow state and delegate execution to SugarCubes once. */
-    async queue(position, comfyPayload, queueOptions = {}, preparedInput) {
-        const graph = this.options.getGraph();
-        if (!graph)
-            throw new TypeError('The active Comfy graph is unavailable.');
-        const serialize = requireComfyGraphSerializer(graph);
-        const stack = this.options.getStack() ?? { order: [], proximity_connections: [] };
-        const serialized = enrichWorkflowPayload(serialize(), graph);
+    /**
+     * Take one run from the live workflow and complete it. Everything the page can change is read
+     * before the first await; the prompts of one submission share one reading of the workflow.
+     */
+    async capture(comfyPayload, queueOptions = {}, submission = {}) {
+        const { stack, workflow: serialized } = this.#page(submission);
         const scene = this.options.sceneWorkflow
             ? this.options.sceneWorkflow(comfyPayload, serialized)
             : serialized;
@@ -50,14 +50,35 @@ export class CubeDirectExecutionService {
             ? await this.options.resolveWorkflow(comfyPayload, scene)
             : scene;
         const preparation = this.options.prepareInputs
-            ? await this.options.prepareInputs({ workflow: authored })
+            ? await this.options.prepareInputs({ workflow: authored }, submission)
             : { payload: { workflow: authored } };
         const prepared = preparation.payload;
         if (!isRecord(prepared) || !isRecord(prepared.workflow))
             throw new Error('Canvas input preparation returned an invalid workflow.');
         const workflow = prepared.workflow;
-        preparedInput?.(preparation);
         const payload = isRecord(comfyPayload) ? comfyPayload : {};
+        return {
+            preparation,
+            send: (position) => this.#send(position, workflow, stack, payload, queueOptions, preparation.preparedInputs),
+        };
+    }
+    /** Read the live workflow and its stack once per submission. */
+    #page(submission) {
+        const existing = this.#pages.get(submission);
+        if (existing)
+            return existing;
+        const graph = this.options.getGraph();
+        if (!graph)
+            throw new TypeError('The active Comfy graph is unavailable.');
+        const serialize = requireComfyGraphSerializer(graph);
+        // Serializing can settle the proximity links on show, so the stack is read before it.
+        const stack = this.options.getStack() ?? { order: [], proximity_connections: [] };
+        const page = { stack, workflow: enrichWorkflowPayload(serialize(), graph) };
+        this.#pages.set(submission, page);
+        return page;
+    }
+    /** Hand one captured run to SugarCubes at its place in the queue. */
+    async #send(position, workflow, stack, payload, queueOptions, preparedInputs) {
         const extraData = buildExtraData(workflow, payload, queueOptions, this.options.hostApi);
         // Output saving numbers images by the stack the page shows.
         extraData.sugarcubes_stack = stack;
@@ -68,9 +89,7 @@ export class CubeDirectExecutionService {
             proximityConnections: stack.proximity_connections.length,
         });
         return await this.options.client.queue({
-            ...(preparation.preparedInputs?.length
-                ? { prepared_inputs: preparation.preparedInputs }
-                : {}),
+            ...(preparedInputs?.length ? { prepared_inputs: preparedInputs } : {}),
             schema_version: 1,
             workflow,
             proximity_connections: [...stack.proximity_connections],

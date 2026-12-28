@@ -31,6 +31,7 @@ export class WorkflowExecutionIngestor {
         if (this.#disposed)
             throw new Error('Workflow execution ingestion is disposed.');
         const submission = this.options.runs.reserve(context);
+        this.options.results.submitted(submission);
         this.options.generation?.publish({ type: 'submitted', submission });
         return submission;
     }
@@ -40,7 +41,7 @@ export class WorkflowExecutionIngestor {
             return;
         const current = this.options.results.read(context.session.sessionId);
         if (!current || current.context.generation !== context.session.generation) {
-            this.rejected(context);
+            this.rejected(context, 'failed');
             this.options.runs.discard(promptId);
             if (this.#early.get(promptId)?.terminal)
                 this.options.runs.retire(promptId);
@@ -198,7 +199,8 @@ export class WorkflowExecutionIngestor {
         this.retire(promptId);
     }
     /** Release submission-owned destinations when preparation or queue acceptance fails. */
-    rejected(submission) {
+    rejected(submission, reason) {
+        this.options.results.refused(submission, reason);
         this.options.generation?.publish({ type: 'rejected', submission });
     }
     /** Retire exact recovery ownership only after its final output transitions have been published. */

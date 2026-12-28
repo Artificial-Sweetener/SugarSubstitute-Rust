@@ -17,6 +17,7 @@
 
 import type { WorkflowFileIntent } from '../../core/file_drag/DraggedFiles.js';
 import { ComfyUserFiles } from '../../core/user_files/ComfyUserFileTransport.js';
+import { ComfyQueuePresses } from './ComfyQueuePresses.js';
 import { ComfyWorkflowScenePrompts, type ComfySceneApp } from './ComfyWorkflowScenePrompts.js';
 import { WildcardLibrary } from '../../wildcards/application/WildcardLibrary.js';
 import {
@@ -90,6 +91,8 @@ export class ComfyWorkflowExecutionRuntime {
   readonly previews: ComfyWorkflowPreviewDelivery;
   readonly outputs: ComfyWorkflowOutputProjection;
   readonly submissionObserver: ComfyPromptSubmissionObserver;
+  /** The presses of ComfyUI's Run whose prompts the queue bridge sends. */
+  readonly presses = new ComfyQueuePresses(() => this.options.app);
   /** Split constructed prompts into one prompt per authored prompt scene. */
   readonly scenes: ComfyWorkflowScenePrompts;
   /** The user's wildcard folder: its files, its catalog for editors and its candidates. */
@@ -160,7 +163,7 @@ export class ComfyWorkflowExecutionRuntime {
       logger: options.logger,
       seeds: this.seeds,
       submitting: (context) => this.#ingestor.submitting(context),
-      rejected: (context) => this.#ingestor.rejected(context),
+      rejected: (context, reason) => this.#ingestor.rejected(context, reason),
       accepted: (context, id) => {
         this.#ingestor.accepted(context, id);
         this.progress.refresh();
@@ -170,6 +173,7 @@ export class ComfyWorkflowExecutionRuntime {
       () => options.app as ComfySceneApp | null | undefined,
       this.#contexts,
       { pushToast: (severity, title, message) => options.notify?.(severity, title, message) },
+      this.presses,
     );
     const account = new ComfyUserFiles<WildcardApiResponse>(() => options.api);
     this.wildcardFiles = new ComfyWildcardFiles((path, init) => account.fetch(path, init));

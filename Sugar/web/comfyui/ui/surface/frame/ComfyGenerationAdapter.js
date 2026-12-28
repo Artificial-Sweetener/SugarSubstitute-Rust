@@ -147,8 +147,6 @@ export class ComfyGenerationAdapter {
         if (settings?.mode === INSTANT_RUNNING)
             settings.mode = INSTANT_IDLE;
         try {
-            // Comfy submits a batch asynchronously; clear only after its already-admitted requests finish.
-            await Promise.allSettled([...this.#submissions]);
             await this.queue.clearWaiting();
             await this.queue.interrupt();
         }

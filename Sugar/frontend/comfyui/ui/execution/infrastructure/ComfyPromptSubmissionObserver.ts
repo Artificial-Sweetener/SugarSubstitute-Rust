@@ -20,9 +20,10 @@ import { promptId, type PromptId } from '../domain/ExecutionIdentity.js';
 import type {
   WorkflowSubmissionContext,
   WorkflowOrderedSubmission,
+  WorkflowSubmissionRefusal,
 } from '../domain/WorkflowSubmission.js';
 import type { WorkflowSubmissionContexts } from '../application/WorkflowSubmissionContexts.js';
-import type { PromptQueueObservation, PromptQueueObserver } from './ComfyPromptQueueBridge.js';
+import type { PromptQueueObservation, PromptQueueObserver } from './ObservedPrompt.js';
 import { decodeComfyPromptSources } from './ComfyPromptSourceDecoder.js';
 import { decodeComfySubmittedSeeds } from './ComfySubmittedSeeds.js';
 import type { WorkflowSeedHistory } from '../application/WorkflowSeedHistory.js';
@@ -34,7 +35,7 @@ export interface ComfyPromptSubmissionObserverOptions {
   readonly seeds?: WorkflowSeedHistory;
   submitting(context: WorkflowSubmissionContext): WorkflowOrderedSubmission;
   accepted(context: WorkflowOrderedSubmission, id: PromptId): void;
-  rejected?(context: WorkflowOrderedSubmission): void;
+  rejected?(context: WorkflowOrderedSubmission, reason: WorkflowSubmissionRefusal): void;
 }
 
 /** Resolve only observed or explicitly associated prompts and contain diagnostic failures in the bridge. */
@@ -69,7 +70,7 @@ export class ComfyPromptSubmissionObserver implements PromptQueueObserver {
         active = false;
         const id = isRecord(response) ? response.prompt_id : null;
         if (typeof id !== 'string' || !id.trim() || id.length > 4096) {
-          this.options.rejected?.(submission);
+          this.options.rejected?.(submission, 'failed');
           this.logger.warn(
             'SugarCubes cannot associate a queue response without a valid prompt ID.',
             {
@@ -118,11 +119,11 @@ export class ComfyPromptSubmissionObserver implements PromptQueueObserver {
         this.options.accepted(context, promptId(id));
       },
       rejected: () => {
-        if (active) this.options.rejected?.(submission);
+        if (active) this.options.rejected?.(submission, 'failed');
         active = false;
       },
       cancelled: () => {
-        if (active) this.options.rejected?.(submission);
+        if (active) this.options.rejected?.(submission, 'cancelled');
         active = false;
       },
     };

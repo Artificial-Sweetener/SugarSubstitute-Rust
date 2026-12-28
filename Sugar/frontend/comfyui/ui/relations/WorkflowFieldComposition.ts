@@ -57,6 +57,8 @@ export interface WorkflowFieldHostOptions
   extends Omit<RelationHostOptions, 'reportError' | 'appearance'> {
   reportRelationError(error: unknown): void;
   reportPresentationError(error: unknown): void;
+  /** Record a presentation failure without showing it. */
+  diagnosePresentationError(error: unknown): void;
   /** Shows what the host has to tell the person; each answers whether it reached them. */
   hostNotices: {
     pushLastingToast(severity: 'warn', title: string, message: string): boolean;
@@ -65,6 +67,8 @@ export interface WorkflowFieldHostOptions
     showHostLine(line: HostLine): boolean;
   };
   readHostWorkflow(id: WorkflowSessionId): unknown;
+  /** End the presses of Run still handing prompts over; settles once none is on its way. */
+  stopSending(): Promise<void>;
   activity: WorkflowOutputActivity;
   progress: WorkflowProgressStore;
   stackControls(): CubeStackFrameControls;
@@ -168,9 +172,11 @@ export function createWorkflowFieldHost(options: WorkflowFieldHostOptions): {
         const shown = options.sessions.read().active;
         return shown ? `${shown.sessionId}:${String(shown.generation)}` : null;
       }),
+    stopSending: () => options.stopSending(),
     confirm,
     backend,
     report: options.reportPresentationError,
+    diagnose: options.diagnosePresentationError,
   });
   const editorNavigation = new WorkflowEditorNavigationHost({
     app: options.app,

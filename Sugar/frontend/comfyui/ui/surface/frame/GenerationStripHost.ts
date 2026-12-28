@@ -48,11 +48,13 @@ export class GenerationStripHost {
     private readonly frame: HTMLElement,
     app: unknown,
     report: (error: unknown) => void,
+    diagnose: (error: unknown) => void,
     jobSeedAdoption: () => (seeds: readonly QueueJobSeed[]) => number | null,
     confirm: (title: string, message: string, agree: string) => Promise<boolean>,
     tabBar: WorkflowTabDropTarget,
     progress: Pick<WorkflowProgressStore, 'readActive' | 'subscribe'>,
     activeWorkflowShown: () => boolean,
+    stopSending: () => Promise<void>,
   ) {
     const api = isRecord(app) && isComfyQueueApi(app.api) ? app.api : null;
     const actions = new ComfyQueueActions(
@@ -60,6 +62,7 @@ export class GenerationStripHost {
       app,
       () => this.#queueView?.refresh(),
       (then) => this.#dock.leave(then),
+      stopSending,
     );
     this.#adapter = new ComfyGenerationAdapter(document, app, actions);
     this.#style = document.createElement('style');
@@ -115,7 +118,7 @@ export class GenerationStripHost {
           confirm,
           tabBar,
           notify: (severity, title, message) => toasts.push(severity, title, message),
-          report,
+          diagnose,
         })
       : null;
     this.#stop = this.#adapter.subscribe(() => this.#refresh());

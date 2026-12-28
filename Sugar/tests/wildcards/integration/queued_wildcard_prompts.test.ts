@@ -16,6 +16,7 @@
 /** Prove a queued run's prompt texts are resolved for both ways a run is sent. */
 import { recordExactIntegers } from '../../../frontend/comfyui/ui/workflow/ExactIntegerRelations.js';
 import { TextEncoder } from 'node:util';
+import { ComfyQueuePresses } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.js';
 import { ComfyWorkflowScenePrompts } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.js';
 import { WorkflowSubmissionContexts } from '../../../frontend/comfyui/ui/execution/application/WorkflowSubmissionContexts.js';
 import { wildcardTextAssets } from '../../../frontend/comfyui/ui/wildcards/application/WildcardTextAssets.js';
@@ -248,6 +249,7 @@ test('locked scenes share tagged picks across field order, spelling and both sub
     () => app,
     new WorkflowSubmissionContexts(),
     { pushToast: jest.fn() },
+    new ComfyQueuePresses(),
     () => 'run',
   );
   const wildcards = new ComfyWildcardPrompts(
@@ -290,6 +292,7 @@ test('every scene of one queued prompt without a seed shares one draw, and the n
     () => app,
     new WorkflowSubmissionContexts(),
     { pushToast: jest.fn() },
+    new ComfyQueuePresses(),
     () => `run-${++runs}`,
   );
   const draws = ['11', '29'];

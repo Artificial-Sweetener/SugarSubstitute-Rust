@@ -658,6 +658,11 @@
   "retained-workflow-graph.live.ts": [
     "retained-workflow-graph-adoption"
   ],
+  "scene-queue.live.ts": [
+    "native-clear-ends-scene-press",
+    "scene-press-order-at-front",
+    "scene-press-survives-workflow-switch"
+  ],
   "spatial-latent.live.ts": [
     "native-latent-measurement"
   ],

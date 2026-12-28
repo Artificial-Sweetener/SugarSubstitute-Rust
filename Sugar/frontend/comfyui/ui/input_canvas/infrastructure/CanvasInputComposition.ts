@@ -187,9 +187,9 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
   return {
     loaders,
     preparation: {
-      prepare: async (payload) => {
+      prepare: async (payload, submission) => {
         await surfaces.provisioning.assertGenerationReady();
-        return await preparation.prepare(payload);
+        return await preparation.prepare(payload, submission);
       },
     },
     masonry,

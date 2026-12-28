@@ -72,9 +72,12 @@ test.each([false, true])(
       transform: async (payload) => ({ payload }),
       ...(direct
         ? {
-            executeDirect: async () => ({
-              prompt_id: 'cube',
-              execution_prompt: { 'cube:node': { inputs: { seed: 444 } } },
+            captureDirect: async (payload: unknown) => ({
+              preparation: { payload },
+              send: async () => ({
+                prompt_id: 'cube',
+                execution_prompt: { 'cube:node': { inputs: { seed: 444 } } },
+              }),
             }),
           }
         : {}),

@@ -1959,7 +1959,13 @@
     "host member this.canvas.surfaceDiscovered"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": [
-    "host adapter member api.queuePrompt"
+    "host adapter member api.clearItems",
+    "host adapter member api.queuePrompt",
+    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts"
+  ],
+  "frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts": [
+    "host member app.queuePrompt",
+    "host member installation.app.queuePrompt"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
     "host transport addEventListener b_preview_with_metadata",
@@ -1969,6 +1975,7 @@
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts",
+    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts",
     "owner import frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
     "owner import frontend/comfyui/ui/execution/infrastructure/RunImages.ts"
   ],
@@ -1982,8 +1989,6 @@
     "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": [
-    "host member app.queuePrompt",
-    "host member app?.queuePrompt",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts"

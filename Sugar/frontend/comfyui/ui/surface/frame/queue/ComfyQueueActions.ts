@@ -57,6 +57,8 @@ export class ComfyQueueActions {
     private readonly changed: () => void | Promise<void>,
     /** Slide the pinned queue out, then run `then`; it goes at once when nothing is shown. */
     private readonly leave: (then: () => void) => void = (then) => then(),
+    /** End the presses still handing prompts over; settles once none is on its way. */
+    private readonly stopSending: () => Promise<void> = () => Promise.resolve(),
   ) {}
 
   /** Stop one job that is waiting or running. */
@@ -87,8 +89,9 @@ export class ComfyQueueActions {
     await this.changed();
   }
 
-  /** Drop every job that is still waiting. */
+  /** Drop every job that is still waiting, and those a press has not sent yet. */
   async clearWaiting(): Promise<void> {
+    await this.stopSending();
     await this.#post(COMFY_PROMPT_QUEUE, { clear: true });
     await this.changed();
   }

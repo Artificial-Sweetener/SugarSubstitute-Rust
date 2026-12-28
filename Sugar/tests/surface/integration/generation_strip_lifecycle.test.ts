@@ -57,11 +57,13 @@ function fixture() {
     frame,
     { extensionManager: { queueSettings, command: { execute } } },
     report,
+    () => undefined,
     () => () => 0,
     async () => true,
     { hit: () => null, preview: () => undefined, placement: () => () => undefined },
     { readActive: () => null, subscribe: () => () => undefined },
     () => false,
+    async () => undefined,
   );
   return { host, native, frame, cancel, queueSettings, changes, execute, report };
 }

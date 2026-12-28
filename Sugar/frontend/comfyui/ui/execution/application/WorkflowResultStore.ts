@@ -23,6 +23,10 @@ import {
 } from '../domain/ExecutionIdentity.js';
 import type { WorkflowSessionContext } from '../domain/WorkflowSession.js';
 import type { WorkflowRun } from '../domain/WorkflowRun.js';
+import type {
+  WorkflowOrderedSubmission,
+  WorkflowSubmissionRefusal,
+} from '../domain/WorkflowSubmission.js';
 import type { WorkflowMediaPayload } from '../domain/WorkflowMedia.js';
 import { combineWorkflowMedia, freezeWorkflowMedia } from '../domain/WorkflowMedia.js';
 import type { WorkflowResultSession } from '../domain/WorkflowResultSession.js';
@@ -136,6 +140,24 @@ export class WorkflowResultStore {
     sourceId: OutputSourceId,
   ): RetainedWorkflowOutput | undefined {
     return run.scene ? session.scenes.read(run.scene, sourceId) : session.outputs.get(sourceId);
+  }
+
+  /** Expect a submitted scene's image from the press on, before ComfyUI has its job. */
+  submitted({ session: context, scene }: WorkflowOrderedSubmission): void {
+    if (scene) this.#session(context)?.scenes.submitted(scene);
+  }
+
+  /** Publish why a submitted scene became no job, so its place stops waiting for an image. */
+  refused(
+    { session: context, scene }: WorkflowOrderedSubmission,
+    reason: WorkflowSubmissionRefusal,
+  ): void {
+    const session = this.#session(context);
+    if (!session || !scene) return;
+    session.scenes.refused(scene, reason);
+    const previous = session.snapshot;
+    const scenes = session.scenes.snapshot(previous.scenes, session.timeline);
+    if (scenes !== previous.scenes) this.#publish(session, { ...previous, scenes });
   }
 
   /**

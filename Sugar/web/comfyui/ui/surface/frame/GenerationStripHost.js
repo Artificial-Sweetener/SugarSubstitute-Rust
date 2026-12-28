@@ -38,10 +38,10 @@ export class GenerationStripHost {
     #rowMenu;
     #queueView;
     /** Mount source-matched generation controls only for the enabled Substitute frame. */
-    constructor(document, frame, app, report, jobSeedAdoption, confirm, tabBar, progress, activeWorkflowShown) {
+    constructor(document, frame, app, report, diagnose, jobSeedAdoption, confirm, tabBar, progress, activeWorkflowShown, stopSending) {
         this.frame = frame;
         const api = isRecord(app) && isComfyQueueApi(app.api) ? app.api : null;
-        const actions = new ComfyQueueActions(api, app, () => this.#queueView?.refresh(), (then) => this.#dock.leave(then));
+        const actions = new ComfyQueueActions(api, app, () => this.#queueView?.refresh(), (then) => this.#dock.leave(then), stopSending);
         this.#adapter = new ComfyGenerationAdapter(document, app, actions);
         this.#style = document.createElement('style');
         this.#style.textContent = generationStripCss;
@@ -96,7 +96,7 @@ export class GenerationStripHost {
                 confirm,
                 tabBar,
                 notify: (severity, title, message) => toasts.push(severity, title, message),
-                report,
+                diagnose,
             })
             : null;
         this.#stop = this.#adapter.subscribe(() => this.#refresh());
