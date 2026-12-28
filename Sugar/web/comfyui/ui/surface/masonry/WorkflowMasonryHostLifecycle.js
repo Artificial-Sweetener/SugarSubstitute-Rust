@@ -67,7 +67,6 @@ export class WorkflowMasonryHostLifecycle {
             reportError: options.reportError,
         });
         this.#controller = new WorkflowMasonryController({
-            ...(options.retention ? { retention: options.retention } : {}),
             document: options.document,
             getContainer: options.getContainer,
             bindScroll: () => options.presentation.bindScroll(),
@@ -187,7 +186,7 @@ export class WorkflowMasonryHostLifecycle {
         if (this.#disposed)
             return;
         this.#disposed = true;
-        this.#controller.dispose();
+        this.#controller.leaveImmediately();
         this.#toolbar.dispose();
         this.#properties.dispose();
         this.#search.dispose();
@@ -242,7 +241,7 @@ export class WorkflowMasonryHostLifecycle {
         const nested = isInsideComfyEditor(this.#options.app);
         this.#toolbar.update(active, this.#isNodes2() && !this.#appMode && !nested, nested ? 'Masonry is available in the top-level workflow' : undefined);
         if (!this.#properties.update(this.#controller.presenting)) {
-            this.#controller.dispose();
+            this.#controller.leaveImmediately();
             return;
         }
         if (active)

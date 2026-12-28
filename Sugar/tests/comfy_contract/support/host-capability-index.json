@@ -1527,9 +1527,6 @@
     "host member graph.__sugarcubes_proximity_mutation_wrapped": [
       "own-the-native-proximity-graph-subscription"
     ],
-    "host member graph._version": [
-      "check-the-native-graph-revision-before-reusing"
-    ],
     "host member graph.contains": [
       "bind-active-toolbar"
     ],
@@ -4198,9 +4195,6 @@
     "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts": [
       "capture-native-wire-travel"
     ],
-    "frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts": [
-      "check-the-native-graph-revision-before-reusing"
-    ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": [
       "identify-the-native-graph-layers-a-masonry"
     ],
@@ -4543,7 +4537,6 @@
     ],
     "host-browser-members": [
       "capture-the-native-workflow-tab-reorder-action",
-      "check-the-native-graph-revision-before-reusing",
       "read-and-assign-the-native-socket-indices",
       "read-the-native-workflow-tabs-in-host",
       "resolve-and-assign-native-link-endpoint-ids",
@@ -8832,7 +8825,6 @@
       "write-the-mounted-field-model-through-its"
     ],
     "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts": [
-      "acquire-the-application-root-workflow-graph",
       "capture-the-native-workflow-tab-reorder-action",
       "locate-comfy-s-ui-settings-registry",
       "read-register-and-persist-settings-in-comfy",
@@ -10117,7 +10109,6 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts": [
-      "check-the-native-graph-revision-before-reusing",
       "identify-the-native-graph-layers-a-masonry",
       "resolve-native-workflow-types-and-registered-node"
     ],
@@ -10688,7 +10679,6 @@
         "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts",
         "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts",
         "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
-        "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts",
         "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
         "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts",
@@ -12147,41 +12137,6 @@
           "separate-native-workflow-trackers",
           "workflow-start",
           "workflow-start-overlap"
-        ]
-      },
-      "aliases": []
-    },
-    "check-the-native-graph-revision-before-reusing": {
-      "applicability": [
-        "1.57.6",
-        "1.58.5",
-        "1.59.6",
-        "1.59.15",
-        "1.61.13"
-      ],
-      "authority": "private",
-      "consumers": [
-        "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"
-      ],
-      "interaction": "Check the native graph revision before reusing a masonry view",
-      "operation": "observe",
-      "outcomes": {
-        "required": [
-          "host-browser-members"
-        ]
-      },
-      "safety": "read-only",
-      "owner": "frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts",
-      "forms": [
-        "host member graph._version"
-      ],
-      "proof": {
-        "fixtures": [
-          "tests/surface/integration/workflow_masonry_controller.test.ts::keeps live controls only for the same open revision and releases inactive views under pressure",
-          "tests/comfy_contract/integration/host-members.live.ts::live host members consumed by SugarCubes remain reachable on the representative graph"
-        ],
-        "contracts": [
-          "host-browser-members"
         ]
       },
       "aliases": []

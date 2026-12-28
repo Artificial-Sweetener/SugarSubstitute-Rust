@@ -44,12 +44,7 @@ import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 import type { ComfyVueNodeRenderRuntime } from './ComfyRuntimeModuleLoader.js';
-import {
-  pauseCardEffects,
-  findVueComponent,
-  findVueComponents,
-  resolveVueComponentElement,
-} from './ComfyVueTree.js';
+import { findVueComponent, findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js';
 import {
   createCubeFaceNodeData,
   cubeFaceNodeHasPresentedWidgets,
@@ -200,15 +195,8 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
       };
     };
     /** Consume the batch's prepared native data without repeating extraction or geometry reads. */
-    let root: unknown;
-    let resume: (() => void) | null = null;
-    let refreshPending = false;
     const renderCard = (): void => {
       if (disposed) return;
-      if (resume) {
-        refreshPending = true;
-        return;
-      }
       const { nodeData, widgets } = pending ?? prepareCard();
       pending = null;
       contentDisclosure.reconcile(widgets, () => {
@@ -222,7 +210,6 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         }
         vnodeValue.appContext = scopedContext;
         this.#runtime.render(vnodeValue, target);
-        root = vnodeValue;
         if (!target.classList.contains('sugarcubes-native-node-card'))
           target.classList.add('sugarcubes-native-node-card');
         if (target.dataset.cubeFaceNative !== 'nodes-2') target.dataset.cubeFaceNative = 'nodes-2';
@@ -289,20 +276,6 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
     observer.observe(target, { childList: true, subtree: true });
 
     const mount: NativeNodeCardMount = {
-      setParked: (parked) => {
-        if (disposed) return;
-        if (parked) {
-          resume ??= pauseCardEffects(root);
-          return;
-        }
-        const release = resume;
-        resume = null;
-        release?.();
-        if (refreshPending) {
-          refreshPending = false;
-          renderCard();
-        }
-      },
       refresh: renderCard,
       unmount: () => {
         if (disposed) return;
@@ -326,11 +299,11 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         this.#mounts.delete(mount);
       },
     };
-    if (!options.workflowOwned) this.#mounts.add(mount);
+    this.#mounts.add(mount);
     return mount;
   }
 
-  /** Release graph mounts. Workflow mounts live until their owning view releases them. */
+  /** Unmount every card created by this renderer instance. */
   dispose(): void {
     for (const mount of [...this.#mounts]) mount.unmount();
   }

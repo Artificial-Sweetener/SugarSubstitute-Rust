@@ -19,7 +19,6 @@ import {
   nullableComfyApplicationGraph,
   optionalComfyApplicationGraph,
 } from '../../core/ComfyApplicationGraph.js';
-import { type MasonryRetention } from './RetainedMasonryViews.js';
 
 import { bindComfySubgraphOpener } from '../ComfySubgraphNavigation.js';
 import { isInsideComfyEditor } from '../ComfyEditorGraph.js';
@@ -62,7 +61,6 @@ import type {
 } from '../../workflow/domain/WorkflowView.js';
 
 export interface WorkflowMasonryHostLifecycleOptions {
-  retention?: MasonryRetention;
   presentation: WorkflowViewSource & WorkflowScrollSource;
   stack: Omit<
     CubeStackHostOptions,
@@ -117,7 +115,6 @@ export class WorkflowMasonryHostLifecycle {
       reportError: options.reportError,
     });
     this.#controller = new WorkflowMasonryController({
-      ...(options.retention ? { retention: options.retention } : {}),
       document: options.document,
       getContainer: options.getContainer,
       bindScroll: () => options.presentation.bindScroll(),
@@ -250,7 +247,7 @@ export class WorkflowMasonryHostLifecycle {
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
-    this.#controller.dispose();
+    this.#controller.leaveImmediately();
     this.#toolbar.dispose();
     this.#properties.dispose();
     this.#search.dispose();
@@ -311,7 +308,7 @@ export class WorkflowMasonryHostLifecycle {
       nested ? 'Masonry is available in the top-level workflow' : undefined,
     );
     if (!this.#properties.update(this.#controller.presenting)) {
-      this.#controller.dispose();
+      this.#controller.leaveImmediately();
       return;
     }
     if (active) this.#observeGraphs();

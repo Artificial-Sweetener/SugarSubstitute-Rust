@@ -4881,7 +4881,6 @@
     "host member this.canvas.reserveBottom",
     "host member this.canvas.sessionSnapshots",
     "host member this.canvas.setup",
-    "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts",
     "owner import frontend/comfyui/ui/core/ComfyWorkflowStore.ts"
   ],
@@ -7393,12 +7392,8 @@
     "DOM probe [data-widgets-grid-node-id]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
   ],
-  "frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts": [
-    "host member graph._version"
-  ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeType.ts",
-    "owner import frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts",
     "owner import frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts": [
@@ -7514,10 +7509,6 @@
     "owner import frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts": [
-    "DOM lookup '[data-masonry-card]'",
-    "DOM lookup 'input,textarea,select,button,[contenteditable=true]'",
-    "DOM probe [data-masonry-card]",
-    "DOM probe input,textarea,select,button,[contenteditable=true]",
     "owner import frontend/comfyui/ui/core/ComfyWheelCapture.ts",
     "owner import frontend/comfyui/ui/surface/CubeSurfaceStyles.ts",
     "product CSS custom property --sc-masonry-section-height",

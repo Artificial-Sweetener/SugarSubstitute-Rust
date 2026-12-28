@@ -196,7 +196,6 @@ held_by = "The module's tests and, where the query goes through an owning adapte
 "frontend/comfyui/ui/surface/masonry/MasonryCubeSections.ts" = ["DOM lookup 'header[data-masonry-section]'", "DOM probe header[data-masonry-section]"]
 "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphGeometry.ts" = ["DOM lookup '[data-cube-node-id]'", "DOM lookup `${COMFY_IDENTIFIED_NODE_CARD}, ${COMFY_NODE_CARD}[data-sc-masonry-graph-node]`", "DOM probe .lg-node[data-node-id], .lg-node[data-sc-masonry-graph-node]", "DOM probe [data-cube-node-id]"]
 "frontend/comfyui/ui/surface/masonry/WorkflowMasonryGraphReveal.ts" = ["DOM lookup `${COMFY_NODE_CARD}, .sugarcubes-workflow-masonry`", "DOM probe .lg-node, .sugarcubes-workflow-masonry"]
-"frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts" = ["DOM lookup '[data-masonry-card]'", "DOM lookup 'input,textarea,select,button,[contenteditable=true]'", "DOM probe [data-masonry-card]", "DOM probe input,textarea,select,button,[contenteditable=true]"]
 "frontend/comfyui/ui/surface/stack/CubeStackDrawerMotion.ts" = ["DOM lookup '.sc-cube-stack__rows > .sc-cube-stack-row'", "DOM probe .sc-cube-stack__rows > .sc-cube-stack-row"]
 "frontend/sugarprompt/editor/src/completion-tooltip.ts" = ["DOM lookup '[role=option]'", "DOM probe [role=option]"]
 "frontend/sugarprompt/editor/src/context-menu-local-presentation.ts" = ["DOM lookup 'input,textarea'", "DOM lookup 'input,textarea,button,.cm-tooltip'", "DOM probe input,textarea", "DOM probe input,textarea,button,.cm-tooltip"]

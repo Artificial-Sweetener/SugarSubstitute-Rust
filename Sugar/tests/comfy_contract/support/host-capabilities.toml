@@ -3967,7 +3967,6 @@ consumers = [
   "frontend/comfyui/ui/relations/infrastructure/NativeWorkflowSeedReuse.ts",
   "frontend/comfyui/ui/save/CubeSaveCommandCoordinator.ts",
   "frontend/comfyui/ui/surface/ComfyEditorGraph.ts",
-  "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts",
   "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts",
@@ -5674,22 +5673,6 @@ consumers = [
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopDocuments.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts",
 ]
-
-[[capability]]
-id = "check-the-native-graph-revision-before-reusing"
-interaction = "Check the native graph revision before reusing a masonry view"
-operation = "observe"
-authority = "private"
-applicability = [
-  "1.57.6",
-  "1.58.5",
-  "1.59.6",
-  "1.59.15",
-  "1.61.13",
-]
-safety = "read-only"
-outcomes.required = ["host-browser-members"]
-consumers = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.ts"]
 
 [[capability]]
 id = "find-the-native-queue-toggle-in-the"

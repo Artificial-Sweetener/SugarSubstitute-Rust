@@ -30,7 +30,6 @@ export class WorkflowMasonryCardMount {
         else {
             this.#host = new NativeNodeCardHost(this.#options.renderer);
             this.#host.mountCard(this.#options.cell, this.#card, this.#options.onActivationChange, {
-                workflowOwned: true,
                 allowCollapse: this.#card.prompt !== true,
             });
         }
@@ -41,10 +40,6 @@ export class WorkflowMasonryCardMount {
         this.#host?.refresh([card]);
         const cell = this.#transfer?.element ?? this.#options.cell;
         cell.dataset.cubeColumnSpan = String(card.columnSpan ?? 1);
-    }
-    /** Suspend the native controls while their workflow is detached. */
-    setParked(parked) {
-        this.#host?.setParked(parked);
     }
     /** Return a borrowed native cell or release a temporary native projection. */
     dispose() {

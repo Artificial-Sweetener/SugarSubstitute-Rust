@@ -1498,13 +1498,6 @@ behavior = "The native store detaches and reattaches the same workflow object du
 fixtures = ["tests/execution/integration/workflow_identity_peers.test.ts::Comfy rename retains the open occurrence across its temporary store detach", "tests/surface/unit/temporary_workflow_rename.test.ts::a native save starting during the prompt prevents a stale rename", "tests/comfy_contract/integration/host-members.live.ts::live host members consumed by SugarCubes remain reachable on the representative graph"]
 
 [[interaction]]
-name = "Check the native graph revision before reusing a masonry view"
-owner = "frontend/comfyui/ui/surface/masonry/RetainedMasonryViews.ts"
-dependencies = ["host member graph._version"]
-behavior = "Capture the mounted graph revision and compare it with the live graph on return. A changed revision invalidates retained controls even when the graph object and topology match."
-fixtures = ["tests/surface/integration/workflow_masonry_controller.test.ts::keeps live controls only for the same open revision and releases inactive views under pressure", "tests/comfy_contract/integration/host-members.live.ts::live host members consumed by SugarCubes remain reachable on the representative graph"]
-
-[[interaction]]
 name = "Find the native queue toggle in the active toolbar"
 owner = "frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts"
 dependencies = ["host control landmark queue-overlay-toggle", "host selector or token [data-testid=\"queue-overlay-toggle\"]", "DOM selector declaration [data-testid=\"queue-overlay-toggle\"]"]
