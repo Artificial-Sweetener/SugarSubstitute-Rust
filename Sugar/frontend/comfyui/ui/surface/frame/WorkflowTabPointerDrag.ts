@@ -79,7 +79,8 @@ export class WorkflowTabPointerDrag {
     viewport.addEventListener('scroll', this.#scrolled);
     viewport.addEventListener('click', this.#gesture.click, true);
     viewport.addEventListener('lostpointercapture', this.#lostCapture);
-    viewport.addEventListener('contextmenu', this.#cancel, true);
+    // Ahead of the menu owners at the root element, so the tab is back before its menu opens.
+    this.#document.addEventListener('contextmenu', this.#withdrawn, true);
     this.#document.addEventListener('pointermove', this.#released, true);
     this.#document.addEventListener('pointercancel', this.#pointerCancelled);
   }
@@ -214,6 +215,11 @@ export class WorkflowTabPointerDrag {
       this.#cancel();
   };
 
+  /** A right-click gives a held tab up, wherever the pointer has carried it. */
+  readonly #withdrawn = (): void => {
+    if (this.#gesture.pressed) this.#cancel();
+  };
+
   readonly #pointerCancelled = (event: PointerEvent): void => {
     if (this.#pressed && event.pointerId === this.#pressed.pointerId) this.#cancel();
   };
@@ -236,7 +242,7 @@ export class WorkflowTabPointerDrag {
     this.viewport.removeEventListener('scroll', this.#scrolled);
     this.viewport.removeEventListener('click', this.#gesture.click, true);
     this.viewport.removeEventListener('lostpointercapture', this.#lostCapture);
-    this.viewport.removeEventListener('contextmenu', this.#cancel, true);
+    this.#document.removeEventListener('contextmenu', this.#withdrawn, true);
     this.#document.removeEventListener('pointermove', this.#released, true);
     this.#document.removeEventListener('pointercancel', this.#pointerCancelled);
   }

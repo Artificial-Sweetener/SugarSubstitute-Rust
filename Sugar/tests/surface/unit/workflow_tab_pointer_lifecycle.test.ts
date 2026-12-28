@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove captured workflow gestures coexist with controls, host updates and frame retirement. */
 import { afterEach, expect, jest, test } from '@jest/globals';
+import { menuSurface } from '../../../frontend/comfyui/ui/menus/MenuDispatcher.js';
 import { WorkflowTabPointerDrag } from '../../../frontend/comfyui/ui/surface/frame/WorkflowTabPointerDrag.js';
 
 interface MotionStub {
@@ -169,6 +170,26 @@ test.each(['pointercancel', 'lostpointercapture', 'blur', 'contextmenu', 'Escape
     expect(f.tabs[0]!.releasePointerCapture).toHaveBeenCalledWith(1);
   },
 );
+
+test('a right-click on a tab with its own menu puts a dragged tab back before the menu opens', () => {
+  const f = mount();
+  const opened: boolean[] = [];
+  disposals.push(
+    menuSurface(f.tabs[0]!, (event) => {
+      opened.push(f.drag.active);
+      event.preventDefault();
+    }),
+  );
+  pointer(f.tabs[0]!, 'pointerdown', 50);
+  pointer(document, 'pointermove', 230);
+  expect(f.viewport.hasAttribute('data-sc-tab-dragging')).toBe(true);
+  f.tabs[0]!.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+  expect(opened).toHaveLength(1);
+  expect(f.viewport.hasAttribute('data-sc-tab-dragging')).toBe(false);
+  expect(f.tabs[0]!.releasePointerCapture).toHaveBeenCalledWith(1);
+  pointer(document, 'pointerup', 230, 0);
+  expect(f.reorder).not.toHaveBeenCalled();
+});
 
 test('close controls, add buttons and unrelated pointer cancellation never commandeer a tab gesture', () => {
   const f = mount();
