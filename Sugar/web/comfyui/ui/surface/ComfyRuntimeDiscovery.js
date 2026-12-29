@@ -14,7 +14,6 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Charge installed source reads once across all projections of one Comfy application. */
-import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
 import { findComfyFrontendEntry } from './ComfyFrontendModuleGraph.js';
 import { fetchComfyRuntimeText, untilDelivered, } from './ComfyRuntimeAssetRequest.js';
@@ -31,7 +30,7 @@ function sibling(entry, url) {
         url === new URL(filename, address).href);
 }
 /**
- * Retain one read per URL until replacement or explicit readiness invalidation.
+ * Retain one read per URL for as long as the page shows the same ComfyUI application.
  *
  * The search is bounded by what it asks for: how many files, how many at once and which. How
  * long ComfyUI takes and how much it ships are its own affair, since a start under load is slow
@@ -76,7 +75,10 @@ export class ComfyRuntimeDiscovery {
         this.#pump();
         return pending;
     };
-    /** Wait out a delivery ComfyUI drops while this generation lasts; report the first one. */
+    /**
+     * Wait out a delivery ComfyUI drops, also while it restarts; report the first one. What has
+     * arrived stays valid: a returning connection serves the same page.
+     */
     deliver(attempt) {
         return untilDelivered(attempt, this.#controller.signal, (error) => {
             if (this.#waited)
@@ -145,7 +147,7 @@ export class ComfyRuntimeDiscovery {
 const installed = new WeakMap();
 /** Retire the previous document generation before another request can publish a result. */
 export function retireComfyRuntimeDiscovery(document) {
-    installed.get(document)?.release();
+    installed.get(document)?.session.retire();
     installed.delete(document);
 }
 /** Scope private module reads to the owning page's installed module script and application. */
@@ -168,13 +170,6 @@ export function comfyRuntimeDiscovery(document) {
         return previous.session;
     retireComfyRuntimeDiscovery(document);
     const session = new ComfyRuntimeDiscovery(entry);
-    const signal = comfyRuntimeReadiness(document);
-    const release = () => {
-        signal.removeEventListener('abort', release);
-        session.retire();
-        installed.delete(document);
-    };
-    signal.addEventListener('abort', release, { once: true });
-    installed.set(document, { session, app, release });
+    installed.set(document, { session, app });
     return session;
 }

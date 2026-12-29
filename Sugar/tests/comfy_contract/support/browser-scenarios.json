@@ -126,6 +126,7 @@
   "native Cube wire attachment points follow the actual local input and output socket centers",
   "native Run and batch controls survive a floating Run strip and frame takeover",
   "native card edits reach relations while a popup interaction keeps its source and target field",
+  "native cards still arrive when ComfyUI answers slowly and one of their files is dropped",
   "native desktop restoration compares the newest recoverable draft across two native workspaces",
   "native dialog elements preserve confirmation appearance, text, focus and cancellation",
   "native editor identity survives an erased route and rejects partial or ambiguous navigation",

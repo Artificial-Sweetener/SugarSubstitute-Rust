@@ -14,7 +14,6 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify reversible native presentation, edits, cancellation, and renderer fallback. */
-import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { afterEach, describe, expect, jest, test } from '@jest/globals';
 import { WorkflowMasonryController } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.js';
 import type { WorkflowMasonryControllerOptions } from '../../../frontend/comfyui/ui/surface/masonry/WorkflowMasonryController.js';

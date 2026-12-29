@@ -17,6 +17,7 @@
 import { createHash } from 'node:crypto';
 import {
   command,
+  importIntoBlank,
   loadWorkflow,
   setting,
   waitForWorkflowRestore,
@@ -24,6 +25,7 @@ import {
 import { readFile, writeFile } from 'node:fs/promises';
 import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
+import { expectSugarLoaded } from '../support/BrowserStartup.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { traceRendererDiscovery } from '../support/RendererDiscovery.js';
 import type { ComfyNativeNodeAssets } from '../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js';
@@ -167,21 +169,35 @@ test('projected cards can acquire the real native component and its matching Vue
   });
 });
 
-test('native cards still arrive when ComfyUI answers slowly and one of their files is dropped', async ({
-  loaded: page,
-}) => {
-  const native = await page.evaluateHandle(async () => {
-    const base = '/extensions/SugarCubes/comfyui/ui/';
-    const {
-      advanceComfyRuntimeReadiness,
-    }: typeof import('../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js') = await import(
-      base + 'core/ComfyRuntimeReadiness.js'
-    );
-    const {
-      comfyNativeNodeAssets,
-    }: typeof import('../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js') =
-      await import(base + 'surface/ComfyNativeNodeAssets.js');
-    const acquire = async () => {
+test(
+  'native cards still arrive when ComfyUI answers slowly and one of their files is dropped',
+  { tag: '@browser' },
+  async ({ loaded: page }) => {
+    const address = page.url();
+    // Reads this page still has under way end with it, before any of the next page's is counted.
+    await page.goto('about:blank');
+    const asked: string[] = [];
+    let dropped = '';
+    // The page's own module loading is left alone: only the reads SugarCubes makes are fetches.
+    await page.route('**/assets/*.js', async (route) => {
+      if (route.request().resourceType() !== 'fetch') return route.continue();
+      const file = new URL(route.request().url()).pathname;
+      asked.push(file);
+      if (asked.length === 2) {
+        dropped = file;
+        return route.abort('connectionreset');
+      }
+      await new Promise((resolve) => setTimeout(resolve, 900));
+      return route.continue().catch(() => undefined);
+    });
+    await page.goto(address, { waitUntil: 'domcontentloaded' });
+    await expectSugarLoaded(page);
+    const delivered = await page.evaluate(async () => {
+      const path = '/extensions/SugarCubes/comfyui/ui/surface/ComfyNativeNodeAssets.js';
+      const {
+        comfyNativeNodeAssets,
+      }: typeof import('../../../frontend/comfyui/ui/surface/ComfyNativeNodeAssets.js') =
+        await import(path);
       const assets = comfyNativeNodeAssets(document);
       assets.retain();
       const [component, runtime] = await Promise.allSettled([assets.component(), assets.runtime()]);
@@ -191,44 +207,75 @@ test('native cards still arrive when ComfyUI answers slowly and one of their fil
           component.status === 'fulfilled' ? component.value.__name : String(component.reason),
         runtime: runtime.status === 'fulfilled' ? 'delivered' : String(runtime.reason),
       };
+    });
+    await page.unroute('**/assets/*.js');
+    const outcome = {
+      ...delivered,
+      askedTwice: [...new Set(asked.filter((file, at) => asked.indexOf(file) !== at))].map(
+        (file) => (file === dropped ? 'the dropped file' : file),
+      ),
     };
-    return { acquire, reconnect: () => advanceComfyRuntimeReadiness(document) };
-  });
-  await native.evaluate((assets) => assets.acquire());
+    await observeInstalledBehavior(test.info(), { asked, dropped, delivered }, outcome);
+    expect(outcome).toEqual({
+      component: 'LGraphNode',
+      runtime: 'delivered',
+      askedTwice: ['the dropped file'],
+    });
+  },
+);
 
-  const asked: string[] = [];
-  let dropped = '';
-  // The page's own module loading is left alone: only the reads SugarCubes makes are fetches.
-  await page.route('**/assets/*.js', async (route) => {
-    if (route.request().resourceType() !== 'fetch') return route.continue();
-    const file = new URL(route.request().url()).pathname;
-    asked.push(file);
-    if (asked.length === 2) {
-      dropped = file;
-      return route.abort('connectionreset');
+for (const [view, places] of [
+  ['on Cubes', '.lg-node[data-node-id="ID"] .sugarcubes-cube-face .lg-node'],
+  ['on the wall', '[data-masonry-card^="cube:ID:"] .lg-node'],
+] as const)
+  test(`cards ${view} stay mounted when ComfyUI loses its connection and returns`, async ({
+    loaded: page,
+  }) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    const cube = 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as ';
+    await importIntoBlank(page, ['West', 'East', 'Spare'].map((name) => cube + name).join('\n'));
+    await expect(page.locator('.sugarcubes-cube-face__node-card .lg-node')).not.toHaveCount(0);
+    if (view === 'on the wall') {
+      await command(page, 'SugarCubes.ToggleMasonry');
+      await expect(page.locator('.sugarcubes-workflow-masonry .lg-node')).not.toHaveCount(0);
     }
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    return route.continue().catch(() => undefined);
+    const shown = await page.evaluateHandle(async (places) => {
+      const { app } = await import('/scripts/app.js');
+      const graph = app.graph as
+        | import('../../../frontend/comfyui/ui/types/graph.js').ComfyGraph
+        | undefined;
+      const cubes = [...(graph?.nodes ?? [])].filter((node) => node.subgraph);
+      const spare = cubes.pop();
+      if (!graph?.remove || !spare) throw new Error('The imported Cubes are unavailable.');
+      const cards = cubes.flatMap((node) => [
+        ...document.querySelectorAll<HTMLElement>(places.replace('ID', String(node.id))),
+      ]);
+      return {
+        mounted: () => cards.filter((card) => card.isConnected).length,
+        removeSpare: () => graph.remove?.(spare),
+      };
+    }, places);
+    const before = await shown.evaluate((cards) => cards.mounted());
+    await page.evaluate(async () => {
+      const { api } = await import('/scripts/api.js');
+      const client = api as unknown as EventTarget & { socket: WebSocket };
+      const returned = new Promise((resolve) =>
+        client.addEventListener('reconnected', resolve, { once: true }),
+      );
+      client.socket.close();
+      await returned;
+    });
+    // An ordinary edit makes every owner of cards reconcile what it shows.
+    await shown.evaluate((cards) => cards.removeSpare());
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    const after = await shown.evaluate((cards) => cards.mounted());
+    const outcome = { shown: before > 0, lost: before - after };
+    await observeInstalledBehavior(test.info(), { view, before, after }, outcome);
+    expect(outcome).toEqual({ shown: true, lost: 0 });
   });
-  // A reconnection ends what this page already read, so everything is asked for again.
-  const delivered = await native.evaluate(async (assets) => {
-    assets.reconnect();
-    return assets.acquire();
-  });
-  await page.unroute('**/assets/*.js');
-  const outcome = {
-    ...delivered,
-    askedTwice: [...new Set(asked.filter((file, at) => asked.indexOf(file) !== at))].map((file) =>
-      file === dropped ? 'the dropped file' : file,
-    ),
-  };
-  await observeInstalledBehavior(test.info(), { asked, dropped, delivered }, outcome);
-  expect(outcome).toEqual({
-    component: 'LGraphNode',
-    runtime: 'delivered',
-    askedTwice: ['the dropped file'],
-  });
-});
 
 test('the installed widget registry supplies numeric, select, text and toggle controls in load order', async ({
   loaded: page,

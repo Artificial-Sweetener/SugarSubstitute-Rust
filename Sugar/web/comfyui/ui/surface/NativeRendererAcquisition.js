@@ -13,17 +13,10 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Recover native renderer acquisition without surrendering the user's requested presentation. */
-import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
-/** Load a native presentation for the application ComfyUI shows now, across its reconnections. */
+/** Load a native presentation that its owner can give up while ComfyUI still delivers it. */
 export class NativeRendererAcquisition {
-    document;
     #generation = 0;
     #depart = null;
-    /** Bind recovery to the owning document. */
-    constructor(document) {
-        this.document = document;
-    }
     /** Answer null once cancelled, at once even while ComfyUI has yet to deliver its files. */
     acquire(load, discard) {
         this.cancel();
@@ -32,22 +25,17 @@ export class NativeRendererAcquisition {
         });
         return Promise.race([this.#load(this.#generation, load, discard), departed]);
     }
-    /** Load again whenever ComfyUI reconnected meanwhile; fail closed on any other failure. */
+    /** Hand back what arrives after the owner left; a failure then concerns nobody. */
     async #load(generation, load, discard) {
-        while (generation === this.#generation) {
-            const readiness = comfyRuntimeReadiness(this.document);
-            try {
-                const renderer = await load();
-                if (!readiness.aborted && generation === this.#generation)
-                    return renderer;
-                discard?.(renderer);
-            }
-            catch (error) {
-                if (generation !== this.#generation)
-                    return null;
-                if (!readiness.aborted)
-                    throw error;
-            }
+        try {
+            const renderer = await load();
+            if (generation === this.#generation)
+                return renderer;
+            discard?.(renderer);
+        }
+        catch (error) {
+            if (generation === this.#generation)
+                throw error;
         }
         return null;
     }

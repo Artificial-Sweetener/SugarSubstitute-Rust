@@ -16,7 +16,6 @@
 
 /** Exercise competing projections and application changes with the module boundary controlled. */
 import { afterEach, expect, jest, test } from '@jest/globals';
-import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import type { ComfySettingsSelectComponent } from '../../../frontend/comfyui/ui/surface/ComfySettingsComponents.js';
 
 const select: ComfySettingsSelectComponent = { form: 'primeVue', component: { name: 'Select' } };
@@ -64,7 +63,6 @@ const settled = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 afterEach(() => {
   document.head.replaceChildren();
   document.body.replaceChildren();
-  advanceComfyRuntimeReadiness(document);
   jest.clearAllMocks();
   jest.restoreAllMocks();
 });
@@ -95,7 +93,9 @@ test('two Settings owners share one flight and only the current owner can clear 
   two.unmount();
   next.unmount();
   expect(render.mock.calls.filter(([node]) => node === null)).toHaveLength(5);
-  advanceComfyRuntimeReadiness(document);
+  replace();
+  two.update(props);
+  next.update(props);
   await settled();
   expect(load).toHaveBeenCalledTimes(2);
 });
@@ -108,11 +108,11 @@ test('an invalidated Settings import cannot publish over its replacement or into
         finish = resolve;
       }),
   );
-  const { mount, first, second } = installed();
+  const { mount, first, second, replace } = installed();
   const a = mount(first);
   const b = mount(second);
   second.remove();
-  advanceComfyRuntimeReadiness(document);
+  replace();
   await settled();
   finish(select);
   await settled();
@@ -124,7 +124,7 @@ test('an invalidated Settings import cannot publish over its replacement or into
 });
 
 test('Settings failures remain local to a generation and warm updates never traverse scripts', async () => {
-  const { mount, first, props, entry } = installed();
+  const { mount, first, props, replace, entry } = installed();
   const report = jest.spyOn(console, 'error').mockImplementation(() => undefined);
   load.mockRejectedValueOnce(new Error('offline'));
   const handle = mount(first);
@@ -134,7 +134,8 @@ test('Settings failures remain local to a generation and warm updates never trav
   await settled();
   expect(load).toHaveBeenCalledTimes(1);
   expect(report).toHaveBeenCalledTimes(1);
-  advanceComfyRuntimeReadiness(document);
+  replace();
+  handle.update(props);
   await settled();
   expect(first.dataset.comfySettingsControlState).toBeUndefined();
   expect(load).toHaveBeenCalledTimes(2);

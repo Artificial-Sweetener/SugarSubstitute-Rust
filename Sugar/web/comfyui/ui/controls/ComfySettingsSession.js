@@ -1,5 +1,4 @@
 import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
-import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { isRecord } from '../types/common.js';
 import { loadComfySettingsSelectComponent, loadComfySettingsTagEntryComponents, } from '../surface/ComfySettingsComponents.js';
 import { loadComfyVueRenderRuntime } from '../surface/ComfyRuntimeModuleLoader.js';
@@ -10,7 +9,6 @@ class SettingsSession {
     documentRef;
     root;
     app;
-    ready;
     entry;
     url;
     #mount;
@@ -21,7 +19,6 @@ class SettingsSession {
         this.documentRef = documentRef;
         this.root = root;
         this.app = mountedVueApplication(root);
-        this.ready = comfyRuntimeReadiness(documentRef);
         this.url = comfyRuntimeDiscovery(documentRef).entry;
         const entry = Array.from(documentRef.scripts).find((script) => script.type === 'module' && script.src === this.url);
         if (!entry)
@@ -30,8 +27,7 @@ class SettingsSession {
     }
     /** Check handles only. A warm update must never walk the page or module graph. */
     current() {
-        return (!this.ready.aborted &&
-            this.entry.isConnected &&
+        return (this.entry.isConnected &&
             this.entry.src === this.url &&
             this.entry.type === 'module' &&
             vueMountById(this.documentRef) === this.root &&
@@ -71,14 +67,11 @@ export function mountInstalledSettings(documentRef, target, initialProps, loadRu
     let revision = 0;
     let failed = false;
     let session;
-    let ready;
     let renderer;
     const owns = () => mounts.get(target) === unmount;
     const release = () => {
         revision++;
         failed = false;
-        ready?.removeEventListener('abort', replace);
-        ready = undefined;
         session = undefined;
         const previous = renderer;
         renderer = undefined;
@@ -108,10 +101,6 @@ export function mountInstalledSettings(documentRef, target, initialProps, loadRu
             release();
         if (failed)
             return;
-        if (!ready) {
-            ready = comfyRuntimeReadiness(documentRef);
-            ready.addEventListener('abort', replace, { once: true });
-        }
         const requested = ++revision;
         const commit = async () => {
             if (target.ownerDocument !== documentRef || documentRef !== globalThis.document)
@@ -122,9 +111,9 @@ export function mountInstalledSettings(documentRef, target, initialProps, loadRu
                     target.dataset.comfySettingsControlState = 'unavailable';
                     return;
                 }
-                const known = sessions.get(comfyRuntimeReadiness(documentRef));
+                const known = sessions.get(documentRef);
                 session = known?.current() ? known : new SettingsSession(documentRef, root);
-                sessions.set(session.ready, session);
+                sessions.set(documentRef, session);
             }
             const source = session;
             const runtime = await loadRuntime(source);

@@ -16,7 +16,6 @@
 /** Bind Settings projections to one verified document and Vue application at a time. */
 import type { ComfyVueRenderRuntime } from '../surface/ComfyRuntimeFunctions.js';
 import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
-import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import {
@@ -50,7 +49,6 @@ interface ComfySettingsTagEntryRuntime extends ComfySettingsMountRuntime {
 /** Share only operations from one loaded application and its installed module entry. */
 class SettingsSession {
   readonly app: unknown;
-  readonly ready: AbortSignal;
   readonly entry: HTMLScriptElement;
   readonly url: string;
   #mount?: Promise<ComfySettingsMountRuntime>;
@@ -63,7 +61,6 @@ class SettingsSession {
     private readonly root: HTMLElement,
   ) {
     this.app = mountedVueApplication(root);
-    this.ready = comfyRuntimeReadiness(documentRef);
     this.url = comfyRuntimeDiscovery(documentRef).entry;
     const entry = Array.from(documentRef.scripts).find(
       (script) => script.type === 'module' && script.src === this.url,
@@ -74,7 +71,6 @@ class SettingsSession {
   /** Check handles only. A warm update must never walk the page or module graph. */
   current(): boolean {
     return (
-      !this.ready.aborted &&
       this.entry.isConnected &&
       this.entry.src === this.url &&
       this.entry.type === 'module' &&
@@ -107,7 +103,7 @@ class SettingsSession {
   }
 }
 
-const sessions = new WeakMap<AbortSignal, SettingsSession>();
+const sessions = new WeakMap<Document, SettingsSession>();
 const mounts = new WeakMap<HTMLElement, () => void>();
 /** Mount one installed control and provide a race-safe unmount handle. */
 export function mountInstalledSettings<Props, Runtime extends ComfySettingsMountRuntime>(
@@ -123,14 +119,11 @@ export function mountInstalledSettings<Props, Runtime extends ComfySettingsMount
   let revision = 0;
   let failed = false;
   let session: SettingsSession | undefined;
-  let ready: AbortSignal | undefined;
   let renderer: ComfyVueRenderRuntime | undefined;
   const owns = () => mounts.get(target) === unmount;
   const release = () => {
     revision++;
     failed = false;
-    ready?.removeEventListener('abort', replace);
-    ready = undefined;
     session = undefined;
     const previous = renderer;
     renderer = undefined;
@@ -153,10 +146,6 @@ export function mountInstalledSettings<Props, Runtime extends ComfySettingsMount
     if (!owns()) return;
     if (session && !session.current()) release();
     if (failed) return;
-    if (!ready) {
-      ready = comfyRuntimeReadiness(documentRef);
-      ready.addEventListener('abort', replace, { once: true });
-    }
     const requested = ++revision;
     const commit = async () => {
       if (target.ownerDocument !== documentRef || documentRef !== globalThis.document)
@@ -167,9 +156,9 @@ export function mountInstalledSettings<Props, Runtime extends ComfySettingsMount
           target.dataset.comfySettingsControlState = 'unavailable';
           return;
         }
-        const known = sessions.get(comfyRuntimeReadiness(documentRef));
+        const known = sessions.get(documentRef);
         session = known?.current() ? known : new SettingsSession(documentRef, root);
-        sessions.set(session.ready, session);
+        sessions.set(documentRef, session);
       }
       const source = session;
       const runtime = await loadRuntime(source);

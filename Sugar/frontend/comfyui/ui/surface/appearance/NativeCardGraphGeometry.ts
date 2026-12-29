@@ -16,7 +16,6 @@
 /** Reconcile native socket caches after a graph card first receives themed layout styling. */
 import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { loadComfyNativeSlotLayoutSync } from '../ComfyRuntimeModuleLoader.js';
-import { comfyRuntimeReadiness } from '../../core/ComfyRuntimeReadiness.js';
 import type { CardRemeasure } from '../ComfySlotOffsetSync.js';
 import { NativeRendererAcquisition } from '../NativeRendererAcquisition.js';
 
@@ -37,25 +36,16 @@ export class NativeCardGraphGeometry {
   #generation = 0;
   #pendingGeneration: number | null = null;
   #hasStyles = false;
-  #ready: AbortSignal | null = null;
-  readonly #replace = () => {
-    const styled = this.#hasStyles;
-    this.clear();
-    if (styled) {
-      this.#hasStyles = true;
-      this.#queue();
-    }
-  };
 
   /**
    * Resolve the native layout capability without loading another node renderer.
    *
-   * Styling can start while Comfy's connection is still coming up; the layout module is then
-   * acquired again once its assets are served instead of failing the presentation.
+   * Styling can start while Comfy's connection is still coming up; the presentation then waits
+   * for the layout module.
    */
   constructor(options: NativeCardGraphGeometryOptions) {
     this.#options = options;
-    this.#acquisition = new NativeRendererAcquisition(options.document);
+    this.#acquisition = new NativeRendererAcquisition();
     this.#getSynchronizer =
       options.getSynchronizer ?? (() => loadComfyNativeSlotLayoutSync(options.document));
   }
@@ -101,8 +91,6 @@ export class NativeCardGraphGeometry {
     this.#pendingGeneration = null;
     this.#styled = new WeakSet();
     this.#hasStyles = false;
-    this.#ready?.removeEventListener('abort', this.#replace);
-    this.#ready = null;
     this.#acquisition.cancel();
     void this.#synchronizer?.then(
       (sync) => sync?.dispose?.(),
@@ -119,13 +107,7 @@ export class NativeCardGraphGeometry {
         sync.dispose?.(),
       );
       const synchronize = await this.#synchronizer;
-      if (synchronize && generation === this.#generation) {
-        if (!this.#ready) {
-          this.#ready = comfyRuntimeReadiness(this.#options.document);
-          this.#ready.addEventListener('abort', this.#replace, { once: true });
-        }
-        synchronize();
-      }
+      if (synchronize && generation === this.#generation) synchronize();
     } catch (error: unknown) {
       if (generation === this.#generation) this.#options.reportError(error);
     } finally {

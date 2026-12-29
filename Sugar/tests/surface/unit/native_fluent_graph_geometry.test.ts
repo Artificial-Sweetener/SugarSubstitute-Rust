@@ -14,7 +14,6 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove initial native socket reconciliation is coalesced, scoped, cancellable, and observable. */
-import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { NativeCardGraphGeometry } from '../../../frontend/comfyui/ui/surface/appearance/NativeCardGraphGeometry.js';
 import { ComfyRuntimeAssetUnavailableError } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
@@ -163,23 +162,21 @@ test('resynchronizes the restored native layout once when Fluent styling is remo
   expect(setup.frames).toHaveLength(2);
   setup.owner.clear();
 });
-test('one readiness replacement rebinds styled cards and clearing releases the new owner', async () => {
+test('only clearing releases the layout owner of styled cards', async () => {
   const setup = fixture();
   const dispose = jest.fn();
   Object.assign(setup.synchronize, { dispose });
   setup.owner.request(card('1'));
   setup.frames[0]?.(0);
   await settled();
-  advanceComfyRuntimeReadiness(document);
-  await settled();
-  expect(dispose).toHaveBeenCalledTimes(1);
+  setup.owner.request(card('2'));
   setup.frames[1]?.(0);
   await settled();
-  expect(setup.getSynchronizer).toHaveBeenCalledTimes(2);
+  expect(setup.getSynchronizer).toHaveBeenCalledTimes(1);
   expect(setup.synchronize).toHaveBeenCalledTimes(2);
+  expect(dispose).not.toHaveBeenCalled();
   setup.owner.clear();
-  advanceComfyRuntimeReadiness(document);
   await settled();
-  expect(dispose).toHaveBeenCalledTimes(2);
+  expect(dispose).toHaveBeenCalledTimes(1);
   expect(setup.frames).toHaveLength(2);
 });

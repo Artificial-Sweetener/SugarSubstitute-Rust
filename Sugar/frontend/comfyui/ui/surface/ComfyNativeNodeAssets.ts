@@ -19,7 +19,6 @@ import {
   loadComfyVueRuntime,
   type ComfyVueRuntime,
 } from './ComfyRuntimeModuleLoader.js';
-import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { currentComfyNodeHost } from './ComfyNodeStateStore.js';
 import { findComfyFrontendEntry } from './ComfyFrontendModuleGraph.js';
 import type { UnknownRecord } from '../types/common.js';
@@ -95,13 +94,10 @@ export class ComfyNativeNodeAssets {
   }
 }
 
-interface RuntimeGeneration {
-  entry: string | null;
-  assets: ComfyNativeNodeAssets;
-  retire(): void;
-}
-
-const applications = new WeakMap<Document, RuntimeGeneration>();
+const applications = new WeakMap<
+  Document,
+  { entry: string | null; assets: ComfyNativeNodeAssets }
+>();
 
 /** Scope the runtime, failures and cleanup to the entry, root, application and node store. */
 export function comfyNativeNodeAssets(document: Document): ComfyNativeNodeAssets {
@@ -109,22 +105,14 @@ export function comfyNativeNodeAssets(document: Document): ComfyNativeNodeAssets
   const entry = findComfyFrontendEntry(document);
   const script = Array.from(document.scripts).find((node) => node.src === entry);
   const currentHost = currentComfyNodeHost(document);
-  const ready = comfyRuntimeReadiness(document);
   if (previous?.assets.active && previous.entry === entry) return previous.assets;
-  previous?.retire();
-  const current = () =>
-    !ready.aborted && (!script || (script.isConnected && script.src === entry)) && currentHost();
+  previous?.assets.retire();
+  const current = () => (!script || (script.isConnected && script.src === entry)) && currentHost();
   const assets = new ComfyNativeNodeAssets(
     () => loadComfyNativeNodeComponent(document),
     () => loadComfyVueRuntime(document),
     current,
   );
-  const retire = () => {
-    ready.removeEventListener('abort', retire);
-    assets.retire();
-    if (applications.get(document)?.assets === assets) applications.delete(document);
-  };
-  ready.addEventListener('abort', retire, { once: true });
-  applications.set(document, { assets, entry, retire });
+  applications.set(document, { assets, entry });
   return assets;
 }

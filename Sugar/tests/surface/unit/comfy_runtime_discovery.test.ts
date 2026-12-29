@@ -15,7 +15,6 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the document's shared discovery limits without importing a host module. */
 import { installedImporter } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
-import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { NativeRendererAcquisition } from '../../../frontend/comfyui/ui/surface/NativeRendererAcquisition.js';
 import { ComfyRuntimeAssetUnavailableError } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.js';
 import { discoverComfyFrontendModules } from '../../../frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.js';
@@ -29,30 +28,33 @@ import {
 const entry = 'https://host/studio/assets/index-one.js';
 const child = 'https://host/studio/assets/GraphView-two.js';
 
-test('two consumers share one read and a single fresh read on reconnect', async () => {
+test('two consumers share one read and wait out its dropped delivery together', async () => {
+  jest.useFakeTimers();
   const script = document.createElement('script');
   script.type = 'module';
   script.src = '/assets/index-ready.js';
   document.head.replaceChildren(script);
   const original = Object.getOwnPropertyDescriptor(globalThis, 'fetch');
   const fetcher = jest
-    .fn(async () => reply('recovered'))
+    .fn(async () => reply('delivered'))
     .mockRejectedValueOnce(new TypeError('offline'));
   Object.defineProperty(globalThis, 'fetch', { configurable: true, value: fetcher });
   const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-  const consumers = [1, 2].map(() => new NativeRendererAcquisition(document));
+  const consumers = [1, 2].map(() => new NativeRendererAcquisition());
   try {
     const load = () => comfyRuntimeDiscovery(document).read(script.src);
-    const first = comfyRuntimeDiscovery(document);
+    const session = comfyRuntimeDiscovery(document);
     const results = consumers.map((consumer) => consumer.acquire(load));
     await settled();
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(warn).toHaveBeenCalledTimes(1);
-    advanceComfyRuntimeReadiness(document);
-    await expect(Promise.all(results)).resolves.toEqual(['recovered', 'recovered']);
+    await jest.runAllTimersAsync();
+    await expect(Promise.all(results)).resolves.toEqual(['delivered', 'delivered']);
     expect(fetcher).toHaveBeenCalledTimes(2);
-    expect(first.cost().reason).toMatch(/retired/i);
+    expect(comfyRuntimeDiscovery(document)).toBe(session);
+    expect(session.cost()).toEqual({ requests: 1, peak: 1, reason: undefined });
   } finally {
+    jest.useRealTimers();
     warn.mockRestore();
     for (const consumer of consumers) consumer.cancel();
     retireComfyRuntimeDiscovery(document);
@@ -294,7 +296,7 @@ test('the execution boundary refuses unrelated URLs and cannot borrow another op
     ])
       await expect(load(url)).rejects.toThrow(/unverified/i);
     expect(Object.hasOwn(globalThis, '__unverifiedRun')).toBe(false);
-    advanceComfyRuntimeReadiness(document);
+    retireComfyRuntimeDiscovery(document);
     await expect(load(script.src)).rejects.toThrow(/superseded/i);
   } finally {
     retireComfyRuntimeDiscovery(document);

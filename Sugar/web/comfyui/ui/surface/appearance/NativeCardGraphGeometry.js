@@ -16,7 +16,6 @@
 /** Reconcile native socket caches after a graph card first receives themed layout styling. */
 import { COMFY_IDENTIFIED_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { loadComfyNativeSlotLayoutSync } from '../ComfyRuntimeModuleLoader.js';
-import { comfyRuntimeReadiness } from '../../core/ComfyRuntimeReadiness.js';
 import { NativeRendererAcquisition } from '../NativeRendererAcquisition.js';
 /** Coalesce initial graph styling without rebuilding inventory or responding to popup activity. */
 export class NativeCardGraphGeometry {
@@ -29,24 +28,15 @@ export class NativeCardGraphGeometry {
     #generation = 0;
     #pendingGeneration = null;
     #hasStyles = false;
-    #ready = null;
-    #replace = () => {
-        const styled = this.#hasStyles;
-        this.clear();
-        if (styled) {
-            this.#hasStyles = true;
-            this.#queue();
-        }
-    };
     /**
      * Resolve the native layout capability without loading another node renderer.
      *
-     * Styling can start while Comfy's connection is still coming up; the layout module is then
-     * acquired again once its assets are served instead of failing the presentation.
+     * Styling can start while Comfy's connection is still coming up; the presentation then waits
+     * for the layout module.
      */
     constructor(options) {
         this.#options = options;
-        this.#acquisition = new NativeRendererAcquisition(options.document);
+        this.#acquisition = new NativeRendererAcquisition();
         this.#getSynchronizer =
             options.getSynchronizer ?? (() => loadComfyNativeSlotLayoutSync(options.document));
     }
@@ -90,8 +80,6 @@ export class NativeCardGraphGeometry {
         this.#pendingGeneration = null;
         this.#styled = new WeakSet();
         this.#hasStyles = false;
-        this.#ready?.removeEventListener('abort', this.#replace);
-        this.#ready = null;
         this.#acquisition.cancel();
         void this.#synchronizer?.then((sync) => sync?.dispose?.(), () => undefined);
         this.#synchronizer = null;
@@ -102,13 +90,8 @@ export class NativeCardGraphGeometry {
         try {
             this.#synchronizer ??= this.#acquisition.acquire(this.#getSynchronizer, (sync) => sync.dispose?.());
             const synchronize = await this.#synchronizer;
-            if (synchronize && generation === this.#generation) {
-                if (!this.#ready) {
-                    this.#ready = comfyRuntimeReadiness(this.#options.document);
-                    this.#ready.addEventListener('abort', this.#replace, { once: true });
-                }
+            if (synchronize && generation === this.#generation)
                 synchronize();
-            }
         }
         catch (error) {
             if (generation === this.#generation)

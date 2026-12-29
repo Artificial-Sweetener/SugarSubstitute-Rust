@@ -18,7 +18,6 @@ import {
   importProjection,
   projectionOwner,
 } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeProjection.js';
-import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { expect, jest, test } from '@jest/globals';
 
 import {
@@ -40,13 +39,20 @@ function mountHost(): Document {
   document.head.append(script);
   const mount = document.createElement('div');
   mount.id = 'vue-app';
+  document.body.append(mount);
+  mountApplication(document);
+  return document;
+}
+
+/** Show a Vue application at the mount in place of the one shown before. */
+function mountApplication(document: Document): void {
+  const mount = document.getElementById('vue-app');
+  if (!mount) throw new Error('The host shell has no mount.');
   Reflect.set(mount, '__vue_app__', {
     config: {
       globalProperties: { $pinia: { _s: new Map([['canvas', { rootGraphId: 'root' }]]) } },
     },
   });
-  document.body.append(mount);
-  return document;
 }
 
 /** Give an element a fixed on-screen box, as a laid-out card or socket has. */
@@ -362,7 +368,7 @@ test('one receiver serves separately owned documents and ambiguous publications 
   expect(previous).toHaveBeenCalledTimes(3);
 });
 
-test('negative and rejected lookups stay coalesced until readiness advances', async () => {
+test('negative and rejected lookups stay coalesced until the application is replaced', async () => {
   for (const state of ['absent', 'rejected']) {
     const document = mountHost();
     cubeCard(document);
@@ -384,7 +390,7 @@ test('negative and rejected lookups stay coalesced until readiness advances', as
     await Promise.allSettled([load()]);
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(acquire).not.toHaveBeenCalled();
-    advanceComfyRuntimeReadiness(document);
+    mountApplication(document);
     const [one, two] = await Promise.all([load(), load()]);
     expect(fetcher).toHaveBeenCalledTimes(3);
     expect(acquire).toHaveBeenCalledTimes(1);
@@ -418,7 +424,7 @@ test('a late import never installs a stale wrapper and fifty replacements restor
       }),
   );
   await started;
-  advanceComfyRuntimeReadiness(document);
+  mountApplication(document);
   finish({ layout: store });
   await expect(pending).rejects.toThrow(/retired/);
   expect(store.setDerivedSlotAnchors).toBe(original);
@@ -428,7 +434,7 @@ test('a late import never installs a stale wrapper and fifty replacements restor
     }));
     expect(store.setDerivedSlotAnchors).not.toBe(original);
     sync();
-    advanceComfyRuntimeReadiness(document);
+    mountApplication(document);
     sync();
     sync.dispose?.();
     expect(store.setDerivedSlotAnchors).toBe(original);
@@ -456,7 +462,7 @@ test('requires the export the card actually uses and restores an inherited publi
     loadRestyledCardSlotRemeasure(document, fetcher, async () => ({ decoy: store }), component),
   ).rejects.toThrow(/unique layout/);
   expect(Object.hasOwn(store, 'setDerivedSlotAnchors')).toBe(false);
-  advanceComfyRuntimeReadiness(document);
+  mountApplication(document);
   const sync = await loadRestyledCardSlotRemeasure(
     document,
     fetcher,

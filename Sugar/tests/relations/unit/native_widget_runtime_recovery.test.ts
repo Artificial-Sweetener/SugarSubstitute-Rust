@@ -14,7 +14,6 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove shared fields wait for Comfy's widget assets instead of failing while the page connects. */
-import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import { expect, jest, test } from '@jest/globals';
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 import type { OverrideGroup } from '../../../frontend/comfyui/ui/relations/domain/RelationContracts.js';
@@ -85,7 +84,7 @@ test('a widget ComfyUI has yet to deliver is awaited, not reported, and the fiel
   }
 });
 
-test('only the newest widget can write after takeover or a readiness change', async () => {
+test('only the newest widget can write after takeover or an application change', async () => {
   document.body.replaceChildren();
   const app = document.createElement('div');
   app.id = 'vue-app';
@@ -114,7 +113,8 @@ test('only the newest widget can write after takeover or a readiness change', as
   previous(7);
   expect(change).toHaveBeenCalledTimes(1);
   expect(change).toHaveBeenLastCalledWith(7);
-  advanceComfyRuntimeReadiness(document);
+  Reflect.set(app, '__vue_app__', { _context: {} });
+  second.update({ ...group(), value: 7 });
   await settle();
   previous(8);
   edit()(11);
@@ -123,7 +123,7 @@ test('only the newest widget can write after takeover or a readiness change', as
   const current = edit();
   second.dispose();
   current(9);
-  advanceComfyRuntimeReadiness(document);
+  second.update({ ...group(), value: 11 });
   await settle();
   expect(change).toHaveBeenCalledTimes(2);
   expect(load).toHaveBeenCalledTimes(3);

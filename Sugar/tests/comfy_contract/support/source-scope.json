@@ -99,7 +99,6 @@
   "frontend/comfyui/ui/core/ComfyPropertiesControls.ts",
   "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts",
   "frontend/comfyui/ui/core/ComfyRendererMode.ts",
-  "frontend/comfyui/ui/core/ComfyRuntimeReadiness.ts",
   "frontend/comfyui/ui/core/ComfySidebarPanels.ts",
   "frontend/comfyui/ui/core/ComfySidebarStore.ts",
   "frontend/comfyui/ui/core/ComfyStoreSubscription.ts",

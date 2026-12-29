@@ -54,7 +54,7 @@ export class WorkflowMasonryController {
     constructor(options) {
         this.#options = options;
         this.#graphVisibility = new WorkflowMasonryGraphVisibility(options.getContainer);
-        this.#acquisition = new NativeRendererAcquisition(options.document);
+        this.#acquisition = new NativeRendererAcquisition();
         this.#settled = new SurfacePresentationBoundary(options.document);
     }
     /** Expose the requested presentation mode for button and future stack navigation. */

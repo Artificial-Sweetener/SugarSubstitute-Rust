@@ -16,7 +16,6 @@
 /** Prove projected native mounts always acquire their own lifecycle-safe component boundary. */
 import { afterEach, expect, jest, test } from '@jest/globals';
 import type { NativeNodeCardRenderer } from '../../../frontend/comfyui/ui/surface/NativeNodeCardRenderer.js';
-import { advanceComfyRuntimeReadiness } from '../../../frontend/comfyui/ui/core/ComfyRuntimeReadiness.js';
 import type { ComfyVueRuntime } from '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js';
 
 const projectedComponent = { __name: 'LGraphNode' };
@@ -48,6 +47,14 @@ function applicationDocument(): Document {
   entry.src = 'http://localhost/assets/index-fixture.js';
   application.head.append(entry);
   return application;
+}
+
+/** Mount another Vue application where the page showed the previous one. */
+function replaceApplication(application: Document): void {
+  const root = application.getElementById('vue-app') ?? application.createElement('div');
+  root.id = 'vue-app';
+  Reflect.set(root, '__vue_app__', { _context: {} });
+  application.body.append(root);
 }
 
 afterEach(() => {
@@ -101,7 +108,7 @@ test('coalesces renderer acquisition and retries after a failed request', async 
 });
 
 /** Permit the Vue dependency to recover independently of component acquisition. */
-test('retries a failed Vue runtime once after readiness and retains its successful identity', async () => {
+test('a failed Vue runtime stays failed until its application is replaced, then is kept', async () => {
   const failure = new TypeError('Failed to fetch');
   const doc = applicationDocument();
   loadRuntime.mockRejectedValueOnce(failure);
@@ -114,7 +121,7 @@ test('retries a failed Vue runtime once after readiness and retains its successf
   await expect(first).rejects.toBe(failure);
   await expect(lifecycle.getRuntime()).rejects.toBe(failure);
   expect(loadRuntime).toHaveBeenCalledTimes(1);
-  advanceComfyRuntimeReadiness(doc);
+  replaceApplication(doc);
   expect(await lifecycle.getRuntime()).toBe(runtime);
   expect(await lifecycle.getRuntime()).toBe(runtime);
   expect(loadRuntime).toHaveBeenCalledTimes(2);
@@ -150,7 +157,7 @@ test('two renderers share one runtime and retire a replaced store once', async (
   right.dispose();
 });
 
-test('a pending runtime cannot commit after readiness retires its application', async () => {
+test('a pending runtime cannot commit after its application is replaced', async () => {
   const doc = applicationDocument();
   const lifecycle = new CubeSurfaceRendererLifecycle({ document: doc, logger: console });
   const dispose = jest.fn();
@@ -161,7 +168,7 @@ test('a pending runtime cannot commit after readiness retires its application', 
     }),
   );
   const obsolete = lifecycle.getRuntime();
-  advanceComfyRuntimeReadiness(doc);
+  replaceApplication(doc);
   release({ ...runtime, requestSlotLayoutSync: Object.assign(jest.fn(), { dispose }) });
   await expect(obsolete).rejects.toThrow(/superseded/);
   expect(dispose).toHaveBeenCalledTimes(1);

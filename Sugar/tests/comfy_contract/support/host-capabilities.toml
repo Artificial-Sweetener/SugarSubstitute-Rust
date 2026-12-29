@@ -1541,7 +1541,7 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["host-vue-mount-identities", "native-footer-independent-state"]
+outcomes.required = ["host-vue-mount-identities", "native-components-reconnect", "native-footer-independent-state"]
 consumers = [
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/core/ComfyPiniaStores.ts",
@@ -5641,7 +5641,7 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["native-components", "native-components-slow-delivery", "projected-cube-port-layout"]
+outcomes.required = ["native-components", "native-components-reconnect", "native-components-slow-delivery", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",

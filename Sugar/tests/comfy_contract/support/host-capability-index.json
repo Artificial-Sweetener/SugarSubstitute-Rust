@@ -4871,6 +4871,10 @@
       "recognize-the-native-frontend-entry-script-and",
       "resolve-installed-node-data-extraction-and-socket"
     ],
+    "native-components-reconnect": [
+      "read-the-mounted-comfy-vue-application",
+      "recognize-the-native-frontend-entry-script-and"
+    ],
     "native-components-slow-delivery": [
       "recognize-the-native-frontend-entry-script-and"
     ],
@@ -14331,7 +14335,7 @@
       "proof": {
         "fixtures": [
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::one receiver serves separately owned documents and ambiguous publications pass through",
-          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::negative and rejected lookups stay coalesced until readiness advances",
+          "tests/surface/unit/comfy_slot_anchor_sync.test.ts::negative and rejected lookups stay coalesced until the application is replaced",
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::a late import never installs a stale wrapper and fifty replacements restore their owner",
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::requires the export the card actually uses and restores an inherited publisher",
           "tests/surface/unit/comfy_slot_anchor_sync.test.ts::disposing a queued card before its first read creates no request or subscriber",
@@ -22433,6 +22437,7 @@
       "outcomes": {
         "required": [
           "host-vue-mount-identities",
+          "native-components-reconnect",
           "native-footer-independent-state"
         ]
       },
@@ -22449,6 +22454,7 @@
         ],
         "contracts": [
           "host-vue-mount-identities",
+          "native-components-reconnect",
           "native-footer-independent-state"
         ]
       },
@@ -23443,6 +23449,7 @@
       "outcomes": {
         "required": [
           "native-components",
+          "native-components-reconnect",
           "native-components-slow-delivery",
           "projected-cube-port-layout"
         ]
@@ -23466,6 +23473,7 @@
         ],
         "contracts": [
           "native-components",
+          "native-components-reconnect",
           "native-components-slow-delivery",
           "projected-cube-port-layout"
         ]
@@ -24713,7 +24721,7 @@
           "tests/surface/unit/comfy_widget_bindings.test.ts::the complete registry loads once and a quoted decoy cannot select an unrelated widget",
           "tests/surface/unit/comfy_widget_bindings.test.ts::a second widget owner or unrelated factory blocks every import",
           "tests/surface/unit/comfy_widget_bindings.test.ts::a widget with conflicting inputs cannot bind and remains negative for that application",
-          "tests/relations/unit/native_widget_runtime_recovery.test.ts::only the newest widget can write after takeover or a readiness change"
+          "tests/relations/unit/native_widget_runtime_recovery.test.ts::only the newest widget can write after takeover or an application change"
         ],
         "contracts": [
           "installed-widget-components"

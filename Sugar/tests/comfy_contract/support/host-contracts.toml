@@ -338,7 +338,7 @@ repair = "Follow the command to the active frame's dock and Comfy log subscripti
 id = "native-components"
 evidence = { kind = "measured", states = [{ component = "string", runtime = "object", diagnostics = "object" }], outcomes = [{ component = "string", runtime = "object" }] }
 test = "projected cards can acquire the real native component"
-owners = ["frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts", "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/core/ComfyRuntimeReadiness.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeProjection.ts", "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts", "frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts", "frontend/comfyui/ui/surface/NativeVueNodeData.ts"]
 assumption = "The shipped frontend bundles expose a native LGraphNode and compatible Vue render, node data extraction, and layout functions that projected cards can acquire."
 repair = "Compare the separately reported component acquisition and runtime acquisition. The native-module-discovery attachment lists the entry, the production traversal in visit order, the chunks containing each marker and whether the native component export can be built from them. Match the candidate component and functions against the bundled source maps, then verify the projected renderer mounts and edits a real control."
 
@@ -346,9 +346,17 @@ repair = "Compare the separately reported component acquisition and runtime acqu
 id = "native-components-slow-delivery"
 evidence = { kind = "measured", states = [{ asked = "array", dropped = "string", delivered = "object" }], outcomes = [{ component = "string", runtime = "string", askedTwice = "array" }] }
 test = "native cards still arrive when ComfyUI answers slowly and one of their files is dropped"
-owners = ["frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/core/ComfyRuntimeReadiness.ts"]
+owners = ["frontend/comfyui/ui/surface/ComfyRuntimeAssetRequest.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts"]
 assumption = "Each installed module arrives about a second after it is asked for and one request is dropped on the way. The native component and runtime are still acquired, the dropped module is read once more, and every other module is read once."
-repair = "Compare the asked modules with the dropped one. A missing component names the failure: follow the shared reader's repeated delivery, then the readiness signal that ends a page's reads."
+repair = "Compare the asked modules with the dropped one. A missing component names the failure: follow the shared reader's repeated delivery."
+
+[[contract]]
+id = "native-components-reconnect"
+evidence = { kind = "measured", states = [{ view = "string", before = "number", after = "number" }], outcomes = [{ shown = "boolean", lost = "number" }] }
+test = "stay mounted when ComfyUI loses its connection and returns"
+owners = ["frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts"]
+assumption = "ComfyUI keeps its page, Vue application and node stores while its connection is lost and returns. The native cards SugarCubes shows on Cubes and on the wall stay the same mounted elements, also after the next edit."
+repair = "Compare the cards mounted before and after. When they are lost, check whether the entry script, the Vue application or a node store changed identity on reconnect; only such a replacement retires what SugarCubes loaded."
 
 [[contract]]
 id = "desktop-presentation"

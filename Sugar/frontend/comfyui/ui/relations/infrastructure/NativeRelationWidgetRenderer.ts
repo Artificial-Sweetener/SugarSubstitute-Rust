@@ -29,7 +29,6 @@ import type { UnknownRecord } from '../../types/common.js';
 import { scopeNativeVueMountContext } from '../../surface/NativeVueMountContext.js';
 import { findComfyNodeCardProvisions, findComfyVueAppContext } from '../../surface/ComfyVueTree.js';
 import { loadComfyNativeWidgetRuntime } from '../../surface/ComfyNativeWidgetRuntime.js';
-import { comfyRuntimeReadiness } from '../../core/ComfyRuntimeReadiness.js';
 import {
   registerNativeWidgetMount,
   releaseNativeWidgetMount,
@@ -236,7 +235,6 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
     const releaseMenuGesture = containMenuGesture(root);
     let disposed = false;
     let epoch = 0;
-    let ready: AbortSignal | undefined;
     let active = () => false;
     let render: (() => void) | null = null;
     let unmount: (() => void) | null = null;
@@ -252,8 +250,6 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
 
     const release = () => {
       epoch++;
-      ready?.removeEventListener('abort', reconnect);
-      ready = undefined;
       active = () => false;
       render = null;
       releaseNativeWidgetMount(root);
@@ -277,32 +273,29 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
       root.classList.remove('sugarcubes-native-widget');
       release();
     };
-    const reconnect = () => {
+    const remount = () => {
       release();
+      const released = epoch;
       queueMicrotask(() => {
-        if (disposed || ready) return;
+        if (disposed || epoch !== released) return;
         if (root.isConnected) acquire();
         else dispose();
       });
     };
     const refresh = () => {
       if (disposed) return;
-      if (!active()) return reconnect();
+      if (!active()) return remount();
       render?.();
     };
     const acquire = () => {
       const current = ++epoch;
       const appRoot = vueMountById(this.document);
       const context = appRoot ? findComfyVueAppContext(appRoot) : null;
-      const watch = comfyRuntimeReadiness(this.document);
-      ready = watch;
-      watch.addEventListener('abort', reconnect, { once: true });
       let store = mountedComfyStore(appRoot, 'widgetValue');
       let usesStore = false;
       const currentHost = () =>
         !disposed &&
         current === epoch &&
-        !watch.aborted &&
         root.ownerDocument === this.document &&
         vueMountById(this.document) === appRoot &&
         (appRoot ? findComfyVueAppContext(appRoot) : null) === context &&
@@ -313,7 +306,7 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
         .then((runtime) => {
           if (disposed || current !== epoch) return;
           if (!root.isConnected) return dispose();
-          if (!currentHost()) return reconnect();
+          if (!currentHost()) return remount();
           store = mountedComfyStore(appRoot, 'widgetValue');
           // Comfy's widgets take what its application root provides to every card, such as the
           // tooltip provider; the bare application context does not carry it.
@@ -397,7 +390,7 @@ export class NativeRelationWidgetRenderer implements RelationWidgetRenderer {
 
         .catch((error: unknown) => {
           if (disposed || current !== epoch) return;
-          if (!currentHost()) return reconnect();
+          if (!currentHost()) return remount();
           const clear = unmount;
           unmount = null;
           render = null;

@@ -14,7 +14,6 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose workflow execution, native fields and optional canvas inputs at their shared host boundary. */
-import { advanceComfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { PromptEditorPreferences } from '../prompt_editor/PromptEditorPreferences.js';
 import { AutocompleteListLibrary } from '../autocomplete_lists/application/AutocompleteListLibrary.js';
@@ -108,9 +107,6 @@ export function createWorkflowCanvasComposition(
     logger: options.logger,
     notify: options.notify,
     resolveWildcards: () => promptPreferences.current().resolveOnGeneration,
-  });
-  workflowExecution.subscribeConnection((connected) => {
-    if (connected) advanceComfyRuntimeReadiness(options.document);
   });
   const danbooru = new DanbooruRoutes((path, init) => {
     const api = options.api;

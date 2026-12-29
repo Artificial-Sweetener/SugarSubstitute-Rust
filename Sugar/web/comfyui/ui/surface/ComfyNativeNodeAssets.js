@@ -15,7 +15,6 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share the component and active renderer between mounted clients of one Comfy application. */
 import { loadComfyNativeNodeComponent, loadComfyVueRuntime, } from './ComfyRuntimeModuleLoader.js';
-import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 import { currentComfyNodeHost } from './ComfyNodeStateStore.js';
 import { findComfyFrontendEntry } from './ComfyFrontendModuleGraph.js';
 /** Coalesce one component and one runtime flight, including failure, per host generation. */
@@ -93,19 +92,11 @@ export function comfyNativeNodeAssets(document) {
     const entry = findComfyFrontendEntry(document);
     const script = Array.from(document.scripts).find((node) => node.src === entry);
     const currentHost = currentComfyNodeHost(document);
-    const ready = comfyRuntimeReadiness(document);
     if (previous?.assets.active && previous.entry === entry)
         return previous.assets;
-    previous?.retire();
-    const current = () => !ready.aborted && (!script || (script.isConnected && script.src === entry)) && currentHost();
+    previous?.assets.retire();
+    const current = () => (!script || (script.isConnected && script.src === entry)) && currentHost();
     const assets = new ComfyNativeNodeAssets(() => loadComfyNativeNodeComponent(document), () => loadComfyVueRuntime(document), current);
-    const retire = () => {
-        ready.removeEventListener('abort', retire);
-        assets.retire();
-        if (applications.get(document)?.assets === assets)
-            applications.delete(document);
-    };
-    ready.addEventListener('abort', retire, { once: true });
-    applications.set(document, { assets, entry, retire });
+    applications.set(document, { assets, entry });
     return assets;
 }

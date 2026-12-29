@@ -15,7 +15,6 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Keep the link ends of the cards SugarCubes restyles on the sockets those cards show. */
 import { importProjection } from './ComfyRuntimeProjection.js';
-import { comfyRuntimeReadiness } from '../core/ComfyRuntimeReadiness.js';
 
 import { COMFY_NODE_CARD, comfyCardNodeId } from '../core/ComfyNodeCardLandmarks.js';
 import { COMFY_SLOT_KEY, readComfySlotKey } from '../core/ComfyVueSlotElements.js';
@@ -91,7 +90,6 @@ function slotSession(
     return previous;
   previous?.retire();
   const controller = new AbortController();
-  const ready = comfyRuntimeReadiness(document);
   const session: SlotSession = {
     entry,
     component,
@@ -105,13 +103,11 @@ function slotSession(
       loadComfySlotOffsetSync(document, read, load, component, controller.signal),
     ),
     retire() {
-      ready.removeEventListener('abort', session.retire);
       if (slotOffsetSyncs.get(document) === session) slotOffsetSyncs.delete(document);
       controller.abort();
     },
   };
   slotOffsetSyncs.set(document, session);
-  ready.addEventListener('abort', session.retire, { once: true });
   return session;
 }
 
