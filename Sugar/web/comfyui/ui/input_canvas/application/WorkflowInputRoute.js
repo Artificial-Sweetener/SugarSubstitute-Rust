@@ -1,3 +1,4 @@
+import { canvasRefusalError } from './CanvasRefusal.js';
 import { workflowMaskKey } from '../domain/WorkflowSurfacePlan.js';
 /** A workflow that remembers no selection opens on its input images, as it did in Substitute. */
 const STARTING = { route: 'input', surface: null, mask: null };
@@ -179,8 +180,9 @@ export class WorkflowInputRoute {
             if (result.kind === 'failure') {
                 if (this.#activated === signature)
                     this.#activated = null;
-                if (result.status !== 'cancelled')
-                    this.report(new Error(result.message));
+                const error = canvasRefusalError(result);
+                if (error)
+                    this.report(error);
             }
         }, (error) => {
             if (this.#activated === signature)

@@ -1,5 +1,6 @@
 import { planWorkflowSurfaces, workflowMaskKey, workflowSyncSurfaces, } from '../domain/WorkflowSurfacePlan.js';
 import { WORKFLOW_SURFACE_COPY } from './WorkflowSurfaceCopy.js';
+import { canvasRefusalError } from './CanvasRefusal.js';
 import { missingRegionMasks } from '../domain/RegionalPromptDemand.js';
 /**
  * Plan surfaces from graph facts and replace the canvas's surface set for the active workflow.
@@ -150,8 +151,9 @@ export class WorkflowSurfaceProvisioning {
             return;
         if (result.kind === 'failure') {
             this.#signature = null;
-            if (result.status !== 'cancelled' && result.status !== 'unavailable')
-                throw new Error(result.message || WORKFLOW_SURFACE_COPY.surfaceSyncFailed);
+            const error = canvasRefusalError(result);
+            if (error)
+                throw error;
             return;
         }
         if (result.kind !== 'synced')
@@ -202,8 +204,9 @@ export class WorkflowSurfaceProvisioning {
                 mode: { kind: 'canvas', anchor: 'center' },
             });
             if (result.kind === 'failure') {
-                if (result.status !== 'cancelled')
-                    throw new Error(result.message);
+                const error = canvasRefusalError(result);
+                if (error)
+                    throw error;
                 continue;
             }
             const document = result.kind === 'synced'

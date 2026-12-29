@@ -18,9 +18,10 @@ import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
 import { findComfyFrontendEntry } from './ComfyFrontendModuleGraph.js';
 import {
   fetchComfyRuntimeText,
-  untilDelivered,
+  ComfyRuntimeAssetUnavailableError,
   type ComfyRuntimeAssetRequester,
 } from './ComfyRuntimeAssetRequest.js';
+import { untilDelivered } from '../core/RequestDelivery.js';
 
 const MAXIMUM_REQUESTS = 12;
 const MAXIMUM_CONCURRENCY = 2;
@@ -97,7 +98,7 @@ export class ComfyRuntimeDiscovery {
       this.#waited = true;
       this.logger.warn('SugarCubes asks again for a ComfyUI file that did not arrive.', {
         error,
-        url: error.url,
+        url: error instanceof ComfyRuntimeAssetUnavailableError ? error.url : undefined,
       });
     });
   }

@@ -14,50 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Distinguish temporary installed-asset transport failures from incompatible native components. */
+import { UndeliveredRequestError } from '../core/RequestDelivery.js';
 /** Preserve the request context and underlying network failure for recovery and diagnostics. */
-export class ComfyRuntimeAssetUnavailableError extends Error {
+export class ComfyRuntimeAssetUnavailableError extends UndeliveredRequestError {
     url;
     /** Identify one unavailable installed asset without misclassifying renderer compatibility. */
     constructor(url, cause) {
         super('Waiting for the ComfyUI connection to load native controls.', { cause });
         this.url = url;
         this.name = 'ComfyRuntimeAssetUnavailableError';
-    }
-}
-const FIRST_PAUSE_MS = 500;
-const LONGEST_PAUSE_MS = 5_000;
-/** Pause between two attempts, or until the signal ends the wait. */
-function pause(milliseconds, signal) {
-    return new Promise((resolve) => {
-        const end = () => {
-            clearTimeout(timer);
-            signal.removeEventListener('abort', end);
-            resolve();
-        };
-        const timer = setTimeout(end, milliseconds);
-        signal.addEventListener('abort', end, { once: true });
-    });
-}
-/**
- * Repeat a delivery ComfyUI did not complete until it does or the signal ends it.
- *
- * A browser drops requests under way whenever a network adapter of the computer changes, even
- * those to the computer itself, and nothing else in the page tells of it. A slow answer is no
- * failure, so nothing here watches a clock.
- */
-export async function untilDelivered(attempt, signal, report) {
-    for (let failures = 0;; failures++) {
-        try {
-            return await attempt();
-        }
-        catch (error) {
-            if (signal.aborted || !(error instanceof ComfyRuntimeAssetUnavailableError))
-                throw error;
-            report(error);
-            await pause(Math.min(FIRST_PAUSE_MS * 2 ** failures, LONGEST_PAUSE_MS), signal);
-            if (signal.aborted)
-                throw error;
-        }
     }
 }
 /** Fetch installed module text and tell a delivery that failed from an answer that is wrong. */

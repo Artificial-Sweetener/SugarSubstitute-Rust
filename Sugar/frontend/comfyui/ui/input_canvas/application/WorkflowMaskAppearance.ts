@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Change how a mask loader's overlays look on the canvas that holds them. */
 import type { CanvasWorkflowHost } from '../../../../../integrations/contracts/CanvasWorkflowSurfaces.js';
+import { canvasRefusalError } from './CanvasRefusal.js';
 import { workflowMaskKey } from '../domain/WorkflowSurfacePlan.js';
 import type { WorkflowSurfaceSource } from './WorkflowInputRoute.js';
 
@@ -84,12 +85,12 @@ export class WorkflowMaskAppearance {
     this.#send(host, { type: 'hover', workflow: state.workflow, surface: surface.key, mask: key });
   }
 
-  /** Report canvas refusals except cancellation. */
+  /** Report the canvas refusals that are errors. */
   #send(host: CanvasWorkflowHost, command: Parameters<CanvasWorkflowHost['execute']>[0]): void {
     host.execute(command).then(
       (result) => {
-        if (result.kind === 'failure' && result.status !== 'cancelled')
-          this.report(new Error(result.message));
+        const error = result.kind === 'failure' ? canvasRefusalError(result) : null;
+        if (error) this.report(error);
       },
       (error: unknown) => this.report(error),
     );

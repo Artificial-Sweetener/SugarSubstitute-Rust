@@ -22,6 +22,7 @@ import { maskSourceImage } from '../domain/MaskSourcePixels.js';
 import type { InputPreviewSettings } from '../domain/InputLoader.js';
 import type { CanvasPixelRaster } from '../../core/embedded/CanvasRuntime.js';
 import type { MemoryBudgetRegistry } from '../../core/memory/MemoryBudgetRegistry.js';
+import { untilDelivered } from '../../core/RequestDelivery.js';
 
 /** Keep original image decoding, alpha absence and orientation semantics with the native file loader. */
 export class BrowserInputPreviews implements InputPreviewPort {
@@ -32,6 +33,7 @@ export class BrowserInputPreviews implements InputPreviewPort {
     private readonly stage: (source: CanvasPixelRaster) => Promise<string>,
     private readonly rasters: InputRasterPort,
     memory: MemoryBudgetRegistry,
+    private readonly retired: AbortSignal,
   ) {
     this.#decoded = new InputPreviewWorkCache(memory);
   }
@@ -52,7 +54,10 @@ export class BrowserInputPreviews implements InputPreviewPort {
     }
     return await this.load(await staged, settings, maximumSize);
   }
-  /** Decode the actual loader output, retaining native orientation and empty-mask geometry. */
+  /**
+   * Decode the actual loader output, retaining native orientation and empty-mask geometry.
+   * While ComfyUI is away the preview keeps loading, and shows once ComfyUI is back.
+   */
   load(
     file: string,
     settings: InputPreviewSettings,
@@ -67,7 +72,12 @@ export class BrowserInputPreviews implements InputPreviewPort {
     const key = JSON.stringify([file, settings, maximumSize]);
     return this.#decoded.read(
       key,
-      () => this.rasters.load(file, settings, maximumSize),
+      () =>
+        untilDelivered(
+          () => this.rasters.load(file, settings, maximumSize),
+          this.retired,
+          () => {},
+        ),
       maximumSize === 0,
     );
   }

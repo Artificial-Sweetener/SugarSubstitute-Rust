@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Decode bounded native loader output without owning preview caching, source staging, or canvas state. */
 import { backendFailure } from '../../core/BackendFailure.js';
+import { UndeliveredRequestError } from '../../core/RequestDelivery.js';
 import type { InputRasterPort } from '../application/InputRasterPort.js';
 import type { InputPreviewSettings } from '../domain/InputLoader.js';
 import type { CanvasPixelRaster } from '../../../../../integrations/contracts/CanvasProtocol.generated.js';
@@ -45,7 +46,8 @@ export class BrowserInputRasters implements InputRasterPort {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ file, settings, maximumSize }),
-      signal: AbortSignal.timeout(30000),
+    }).catch((cause: unknown): never => {
+      throw new UndeliveredRequestError(undefined, { cause });
     });
     if (!response.ok) {
       const error: unknown = await response.json();

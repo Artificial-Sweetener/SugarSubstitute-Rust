@@ -84,6 +84,7 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
   const capture = new CanvasSourceCapture(host, (canvasId, documentId) =>
     surfaces.provisioning.document(canvasId, documentId),
   );
+  const retired = new AbortController();
   const rasters = new BrowserInputRasters(document, (input, init) => fetch(input, init));
   const maskEditing = new BrowserMaskEditing(pool);
   const previews = new CanvasSourcePreviews(capture, host, report, {
@@ -102,7 +103,12 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
     host,
     canvases: options.canvases,
     refreshPreviews: (sources) => previews.refreshSources(sources),
-    files: new BrowserInputPreviews((source) => assets.stage(source), rasters, options.memory),
+    files: new BrowserInputPreviews(
+      (source) => assets.stage(source),
+      rasters,
+      options.memory,
+      retired.signal,
+    ),
     maskEditing,
     legacy,
     verifyFile: (file) => assets.verify(file),
@@ -157,6 +163,7 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
     'pagehide',
     () => {
       document.removeEventListener('sugarcubes-canvas-ready', canvasReady);
+      retired.abort();
       stopHeld();
       surfaces.dispose();
       associations.dispose();

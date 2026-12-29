@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own the Input/Output route and the active input surface and mask of each workflow. */
 import type { CanvasWorkflowHost } from '../../../../../integrations/contracts/CanvasWorkflowSurfaces.js';
+import { canvasRefusalError } from './CanvasRefusal.js';
 import { workflowMaskKey } from '../domain/WorkflowSurfacePlan.js';
 import type { WorkflowSurfaceState } from './WorkflowSurfaceProvisioning.js';
 
@@ -224,7 +225,8 @@ export class WorkflowInputRoute {
       (result) => {
         if (result.kind === 'failure') {
           if (this.#activated === signature) this.#activated = null;
-          if (result.status !== 'cancelled') this.report(new Error(result.message));
+          const error = canvasRefusalError(result);
+          if (error) this.report(error);
         }
       },
       (error: unknown) => {

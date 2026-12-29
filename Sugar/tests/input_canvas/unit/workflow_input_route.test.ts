@@ -213,6 +213,30 @@ test('activation refusals are reported and resent on the next change', async () 
   expect(f.host.execute).toHaveBeenCalledTimes(2);
 });
 
+test('a canvas that is away while ComfyUI restarts is no error; it is asked again when it is back', async () => {
+  const f = fixture();
+  const away = { kind: 'failure', status: 'unavailable', message: 'No canvas backend' } as const;
+  const appearance = new WorkflowMaskAppearance(
+    f.source,
+    () => f.host,
+    { write: jest.fn() },
+    f.report,
+  );
+  jest.mocked(f.host.execute).mockResolvedValue(away);
+  f.publish([surface('image', 'image', ['single'])]);
+  await Promise.resolve();
+  appearance.changeOpacity('single', 0.25);
+  appearance.hover('single', '0');
+  await new Promise((done) => setTimeout(done, 0));
+  expect(f.host.execute).toHaveBeenCalledTimes(3);
+  expect(f.report).not.toHaveBeenCalled();
+  // Provisioning publishes again once the canvas has returned, and the view follows.
+  jest.mocked(f.host.execute).mockResolvedValue({ kind: 'activated' });
+  f.publish([surface('image', 'image', ['single'])]);
+  expect(jest.mocked(f.host.execute).mock.lastCall?.[0]).toMatchObject({ type: 'activate' });
+  expect(f.host.execute).toHaveBeenCalledTimes(4);
+});
+
 test('opacity applies to every mask of a loader at once and hover names one region', () => {
   const f = fixture();
   const store = { write: jest.fn<(endpoint: string, opacity: number) => void>() };

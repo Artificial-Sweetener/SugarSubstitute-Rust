@@ -17,16 +17,19 @@
 import { INPUT_PREVIEW_MAXIMUM } from '../domain/InputPreviewResolution.js';
 import { InputPreviewWorkCache } from '../application/InputPreviewWorkCache.js';
 import { maskSourceImage } from '../domain/MaskSourcePixels.js';
+import { untilDelivered } from '../../core/RequestDelivery.js';
 /** Keep original image decoding, alpha absence and orientation semantics with the native file loader. */
 export class BrowserInputPreviews {
     stage;
     rasters;
+    retired;
     #decoded;
     #sources = new WeakMap();
     /** Bind image decoding to the owning document and inject same-origin transport for verification. */
-    constructor(stage, rasters, memory) {
+    constructor(stage, rasters, memory, retired) {
         this.stage = stage;
         this.rasters = rasters;
+        this.retired = retired;
         this.#decoded = new InputPreviewWorkCache(memory);
     }
     /** Stage each full-resolution source once for custom loaders before native interpretation and downsampling. */
@@ -41,13 +44,16 @@ export class BrowserInputPreviews {
         }
         return await this.load(await staged, settings, maximumSize);
     }
-    /** Decode the actual loader output, retaining native orientation and empty-mask geometry. */
+    /**
+     * Decode the actual loader output, retaining native orientation and empty-mask geometry.
+     * While ComfyUI is away the preview keeps loading, and shows once ComfyUI is back.
+     */
     load(file, settings, maximumSize) {
         if (!Number.isSafeInteger(maximumSize) ||
             maximumSize < 0 ||
             maximumSize > INPUT_PREVIEW_MAXIMUM)
             return Promise.reject(new Error('Invalid source preview size.'));
         const key = JSON.stringify([file, settings, maximumSize]);
-        return this.#decoded.read(key, () => this.rasters.load(file, settings, maximumSize), maximumSize === 0);
+        return this.#decoded.read(key, () => untilDelivered(() => this.rasters.load(file, settings, maximumSize), this.retired, () => { }), maximumSize === 0);
     }
 }

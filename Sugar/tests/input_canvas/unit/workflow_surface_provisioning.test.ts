@@ -299,6 +299,37 @@ test('a directly edited size authority resizes its existing mask-only surface be
   });
 });
 
+test('a resize or sync asked while the canvas is away is no error and is sent when it is back', async () => {
+  const sized = (width: number): WorkflowSurfaceFacts => ({
+    images: [],
+    masks: [
+      {
+        ...paired.masks[0]!,
+        image: null,
+        authority: {
+          kind: 'resolved',
+          key: 'latent',
+          width,
+          height: 32,
+          nodes: [{ node: '4', output: 0, width: 'width', height: 'height' }],
+        },
+      },
+    ],
+  });
+  const { host, fake, report, service } = provisioning(sized(64));
+  await service.request();
+  const answered = jest.mocked(host.execute).getMockImplementation()!;
+  const away = { kind: 'failure', status: 'unavailable', message: 'No canvas backend' } as const;
+  jest.mocked(host.execute).mockResolvedValue(away);
+  fake.change(sized(128));
+  await service.request();
+  expect(report).not.toHaveBeenCalled();
+  jest.mocked(host.execute).mockImplementation(answered);
+  await service.refresh();
+  expect(host.commands.map((command) => command.type)).toEqual(['sync', 'resize', 'sync']);
+  expect(service.state?.surfaces[0]?.base).toMatchObject({ width: 128 });
+});
+
 test('a mask given a file while a sync is in flight keeps the file until a sync imports it', async () => {
   const { host, fake, report, service } = provisioning(paired, {
     'photo.png': { width: 64, height: 32 },

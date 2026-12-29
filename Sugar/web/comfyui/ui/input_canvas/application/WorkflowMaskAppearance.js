@@ -1,3 +1,4 @@
+import { canvasRefusalError } from './CanvasRefusal.js';
 import { workflowMaskKey } from '../domain/WorkflowSurfacePlan.js';
 /**
  * Apply visual opacity to every mask of one loader as one undoable canvas step, and highlight a
@@ -53,11 +54,12 @@ export class WorkflowMaskAppearance {
         this.#hovered = key;
         this.#send(host, { type: 'hover', workflow: state.workflow, surface: surface.key, mask: key });
     }
-    /** Report canvas refusals except cancellation. */
+    /** Report the canvas refusals that are errors. */
     #send(host, command) {
         host.execute(command).then((result) => {
-            if (result.kind === 'failure' && result.status !== 'cancelled')
-                this.report(new Error(result.message));
+            const error = result.kind === 'failure' ? canvasRefusalError(result) : null;
+            if (error)
+                this.report(error);
         }, (error) => this.report(error));
     }
 }

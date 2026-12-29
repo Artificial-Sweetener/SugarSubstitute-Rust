@@ -16,7 +16,8 @@
 /** Charge installed source reads once across all projections of one Comfy application. */
 import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
 import { findComfyFrontendEntry } from './ComfyFrontendModuleGraph.js';
-import { fetchComfyRuntimeText, untilDelivered, } from './ComfyRuntimeAssetRequest.js';
+import { fetchComfyRuntimeText, ComfyRuntimeAssetUnavailableError, } from './ComfyRuntimeAssetRequest.js';
+import { untilDelivered } from '../core/RequestDelivery.js';
 const MAXIMUM_REQUESTS = 12;
 const MAXIMUM_CONCURRENCY = 2;
 /** Accept only a direct JS sibling of the trusted entry, with a build revision if present. */
@@ -86,7 +87,7 @@ export class ComfyRuntimeDiscovery {
             this.#waited = true;
             this.logger.warn('SugarCubes asks again for a ComfyUI file that did not arrive.', {
                 error,
-                url: error.url,
+                url: error instanceof ComfyRuntimeAssetUnavailableError ? error.url : undefined,
             });
         });
     }
