@@ -207,7 +207,8 @@ fn serving_resolution_observation_reaches_original_caller_once() -> TestResult {
     Ok(())
 }
 
-/// Genuine native failure and cancellation keep their original typed producer outcomes.
+/// A failed resolution is told with its native cause. One that was resolved although its scope
+/// was cancelled is told as resolved: the cancellation that ended it is no second result.
 #[test]
 fn serving_failed_and_cancelled_resolution_events_preserve_cause_and_once_delivery() -> TestResult {
     let mut failed = Rig::new()?;
@@ -232,12 +233,9 @@ fn serving_failed_and_cancelled_resolution_events_preserve_cause_and_once_delive
     cancelled.control.release();
     let batch = cancelled.wait_batch(id)?;
     cancelled.consume(&batch)?;
-    // Native preparation returned ready, then the same actual job acknowledged cancellation.
+    // Native preparation returned ready while its job was cancelled.
     assert!(
         matches!(cancelled.authority.take_observation(),Some(ClaimObservation::LaunchResolved(actual)) if actual.same_resolution(&ticket))
-    );
-    assert!(
-        matches!(cancelled.authority.take_observation(),Some(ClaimObservation::Stopped {target:ClaimTarget::Resolution(actual),kind:TerminalKind::Cancelled}) if actual.same_resolution(&ticket))
     );
     assert!(cancelled.authority.take_observation().is_none());
     Ok(())

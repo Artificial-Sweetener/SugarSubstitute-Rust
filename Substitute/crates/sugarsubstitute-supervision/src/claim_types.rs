@@ -85,7 +85,8 @@ pub enum ClaimTarget {
     Backend(ResourceKey),
 }
 
-/// Report native facts independently from cancellation of their finite jobs.
+/// Report the end of each finite job. Work for one resolution or backend ends once; the
+/// coordinator's own work can also be told as stopped besides what it achieved.
 #[derive(Clone, Debug)]
 pub enum ClaimObservation {
     /// Canonical namespace and fresh epoch are held by this adapter.
@@ -107,7 +108,7 @@ pub enum ClaimObservation {
         /// Original unexpected native cause with redacted display.
         cause: ClaimError,
     },
-    /// The actual finite job stopped; native acquisition facts may also be present.
+    /// The finite job stopped before it achieved its fact or recorded a failure.
     Stopped {
         /// Target whose native ownership remains independent of this terminal fact.
         target: ClaimTarget,
