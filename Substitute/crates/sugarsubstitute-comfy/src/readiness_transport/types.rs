@@ -156,7 +156,8 @@ impl VerifiedReadiness {
 /// Classify retry eligibility at the original native failure boundary.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ProbeRetryDisposition {
-    /// A native request failed to establish or retain its first unverified connection.
+    /// The backend's connection was refused or ended before it proved anything. The next attempt
+    /// starts over and qualifies its own peer.
     TransientConnectionUnavailable,
     /// A finite execution probe or native HTTP phase timed out, with original custody retained.
     /// Only a campaign admitted to readiness waiting may retry after actual cleanup.
@@ -181,7 +182,7 @@ impl ReadinessTransportError {
             body: None,
         }
     }
-    /// Preserve a typed native first-connection failure eligible only for campaign retry.
+    /// Preserve the refusal or end of a connection, eligible only for campaign retry.
     pub(super) fn unavailable(
         stage: &'static str,
         cause: impl Error + Send + Sync + 'static,

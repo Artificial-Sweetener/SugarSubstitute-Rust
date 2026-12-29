@@ -142,7 +142,6 @@ impl HttpPort for FixtureHttp {
                                 cause,
                             )),
                         ),
-                        false,
                         context,
                     )
                 })?;
@@ -180,7 +179,6 @@ impl HttpPort for FixtureHttp {
                         windows::core::HRESULT::from_win32(12002).into(),
                     ),
                 ),
-                state.peer.is_some(),
                 context,
             );
             self.phase(cause.stage(), context);

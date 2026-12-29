@@ -4,6 +4,8 @@
 use super::*;
 #[path = "ownership/boundary.rs"]
 mod boundary;
+#[path = "ownership/dropped_connection.rs"]
+mod dropped_connection;
 #[path = "ownership/harness.rs"]
 mod harness;
 use harness::Harness;

@@ -6,6 +6,8 @@ use sugarsubstitute_contracts::execution::{AdmissionError, PanicCause};
 
 /// Stage of a failure that is the custody helper's own exit.
 pub(crate) const CUSTODY_HELPER_EXITED: &str = "custody_helper_exited";
+/// Stage of a failure that is only the end of the connection whose peer was asked for.
+pub(crate) const CONNECTION_ENDED: &str = "listener_connected_tuple_absent";
 
 /// Reject bounded launch storage before execution admission or native effects.
 pub enum RegistryInputError {
@@ -156,6 +158,11 @@ impl RegistryError {
     /// coordinator is gone, so the coordinator cannot keep running unwatched.
     pub fn custody_helper_exited(&self) -> bool {
         self.stage == CUSTODY_HELPER_EXITED
+    }
+    /// Whether the connection whose peer was asked for is no longer established. Either end may
+    /// close a connection at any time, so this says nothing about the process that served it.
+    pub fn connection_ended(&self) -> bool {
+        self.stage == CONNECTION_ENDED
     }
     /// Borrow only a concrete original Win32 leaf, retaining all cause ownership.
     /// Unknown leaf callbacks, formatting and secondary causes are never inspected.

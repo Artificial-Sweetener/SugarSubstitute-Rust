@@ -39,7 +39,7 @@ impl HttpPort for SystemPort {
         state
             .http
             .connect_loopback(port, context)
-            .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))
+            .map_err(|e| retry::classify(e.into_parts(), context))
     }
     fn get(
         &self,
@@ -53,21 +53,13 @@ impl HttpPort for SystemPort {
         state
             .http
             .request_loopback(endpoint.path(), context)
-            .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
-        state
-            .http
-            .send_loopback(context)
-            .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
-        state
-            .http
-            .receive(context)
-            .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
+            .map_err(|e| retry::classify(e.into_parts(), context))?;
+        state.http.send_loopback(context).map_err(|e| retry::classify(e.into_parts(), context))?;
+        state.http.receive(context).map_err(|e| retry::classify(e.into_parts(), context))?;
         let before = connection(state, input.port(), context)?;
         qualify_once(state, input, before, context)?;
-        let response = state
-            .http
-            .response(context)
-            .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
+        let response =
+            state.http.response(context).map_err(|e| retry::classify(e.into_parts(), context))?;
         if response.status != 200 {
             return Err(ReadinessTransportError::invalid("http_status_not_200"));
         }
@@ -78,7 +70,7 @@ impl HttpPort for SystemPort {
             let read = state
                 .http
                 .read(&mut scratch, context)
-                .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
+                .map_err(|e| retry::classify(e.into_parts(), context))?;
             if read == 0 {
                 break;
             }
@@ -88,18 +80,24 @@ impl HttpPort for SystemPort {
                 .ok_or_else(|| ReadinessTransportError::invalid("http_body_bound"))?;
             consume(&scratch[..read])?;
         }
-        if declared.is_some_and(|length| length != total) {
-            return Err(ReadinessTransportError::invalid("http_truncated_or_excess_body"));
+        match declared.map(|length| total.cmp(&length)) {
+            None | Some(std::cmp::Ordering::Equal) => {}
+            Some(std::cmp::Ordering::Less) => {
+                return Err(ReadinessTransportError::unavailable(
+                    "http_truncated_body",
+                    std::io::Error::from(std::io::ErrorKind::UnexpectedEof),
+                ));
+            }
+            Some(std::cmp::Ordering::Greater) => {
+                return Err(ReadinessTransportError::invalid("http_excess_body"));
+            }
         }
         let after = connection(state, input.port(), context)?;
         if after != before {
             return Err(ReadinessTransportError::invalid("http_connected_tuple_changed"));
         }
         checkpoint(context)?;
-        state
-            .http
-            .close_request()
-            .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
+        state.http.close_request().map_err(|e| retry::classify(e.into_parts(), context))?;
         checkpoint(context)
     }
     fn confirm(
@@ -122,10 +120,7 @@ impl HttpPort for SystemPort {
     ) -> Result<(), ReadinessTransportError> {
         checkpoint(context)?;
         state.qualified.forget();
-        state
-            .http
-            .close()
-            .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
+        state.http.close().map_err(|e| retry::classify(e.into_parts(), context))?;
         checkpoint(context)
     }
 }
@@ -138,7 +133,7 @@ fn connection(
     let (local, remote) = state
         .http
         .loopback_tuple(port, context)
-        .map_err(|e| retry::classify(e.into_parts(), state.peer.is_some(), context))?;
+        .map_err(|e| retry::classify(e.into_parts(), context))?;
     ConnectedLoopback::new(local, remote)
         .map_err(|e| ReadinessTransportError::new("http_connected_tuple", e))
 }
@@ -168,7 +163,13 @@ fn qualify(
             lease.qualify_connection(connection, &mut state.tcp, context)
         }
     }
-    .map_err(|e| ReadinessTransportError::new("http_native_peer", e))?;
+    .map_err(|cause| {
+        if cause.connection_ended() {
+            ReadinessTransportError::unavailable("http_native_peer", cause)
+        } else {
+            ReadinessTransportError::new("http_native_peer", cause)
+        }
+    })?;
     if state.peer.is_some_and(|old| old != peer) {
         return Err(ReadinessTransportError::invalid("http_peer_generation_changed"));
     }

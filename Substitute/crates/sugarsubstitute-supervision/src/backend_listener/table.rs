@@ -139,7 +139,7 @@ fn owner(words: &[u32], connection: ConnectedLoopback) -> Result<u32, RegistryEr
             return Err(RegistryError::invalid("listener_table_ambiguous"));
         }
     }
-    pid.ok_or_else(|| RegistryError::invalid("listener_connected_tuple_absent"))
+    pid.ok_or_else(|| RegistryError::invalid(crate::registry_error::CONNECTION_ENDED))
 }
 #[cfg(test)]
 mod tests;
