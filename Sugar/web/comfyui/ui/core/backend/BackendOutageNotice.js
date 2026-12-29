@@ -1,13 +1,20 @@
-const STOPPED = 'ComfyUI stopped';
+const STOPPED = {
+    title: 'ComfyUI stopped',
+    message: 'ComfyUI is not running, so nothing can be generated until it starts again.',
+};
+const NOT_STARTED = {
+    title: 'ComfyUI did not start',
+    message: 'ComfyUI could not be started, so nothing can be generated until it runs again.',
+};
 /**
  * Follow one host's backend and keep the person informed.
  *
  * When ComfyUI stops they are asked whether to restart it, as soon as the host can, and the offer
  * stays in the application menu (`restart`) if they would rather wait. Starting it is never done
- * without them. They are told when a restart begins and when ComfyUI is back. Only the newest
- * state stands on screen: a notice or question about an earlier one is withdrawn. A restart they
- * asked for lasts until the host answers: ComfyUI stops, however long that takes, or the host
- * refuses by stating again that it runs.
+ * without them. They are told when a restart begins, when ComfyUI is back and when it did not
+ * start. Only the newest state stands on screen: a notice or question about an earlier one is
+ * withdrawn. A restart they asked for lasts until the host answers: ComfyUI stops, however long
+ * that takes, or the host refuses by stating again that it runs.
  */
 export class BackendOutageNotice {
     present;
@@ -16,6 +23,8 @@ export class BackendOutageNotice {
     #controls = null;
     #confirmation = null;
     #restarting = false;
+    /** What the current outage is: a ComfyUI that ended, or a start that led to none. */
+    #outage = STOPPED;
     #asked = -1;
     /** Takes back the notice or question now standing for an earlier state. */
     #withdraw = null;
@@ -39,6 +48,7 @@ export class BackendOutageNotice {
         this.#retry = null;
         this.#restarting = false;
         this.#down = false;
+        this.#outage = STOPPED;
         this.#asked = -1;
         this.#stand(null);
     }
@@ -54,7 +64,7 @@ export class BackendOutageNotice {
             this.#stand(null);
             if (!retry() && this.#down) {
                 this.#retry = retry;
-                this.#stand(this.present.standingToast('warn', STOPPED, 'Try Restart ComfyUI in the application menu again.'));
+                this.#stand(this.present.standingToast('warn', this.#outage.title, 'Try Restart ComfyUI in the application menu again.'));
             }
         }
         else if (this.#controls?.restart && !this.#confirmation && !this.#restarting) {
@@ -97,6 +107,7 @@ export class BackendOutageNotice {
                     this.present.toast('warn', 'ComfyUI was not restarted', 'Close any other windows using this backend and try again.');
                 this.#restarting = false;
                 this.#down = false;
+                this.#outage = STOPPED;
                 return;
             case 'stopped':
                 // The host is still clearing up what ended and says when it can start ComfyUI again.
@@ -107,6 +118,7 @@ export class BackendOutageNotice {
                 this.#restarting = false;
                 this.#stand(null);
                 this.#down = true;
+                this.#outage = NOT_STARTED;
                 this.present.toast('info', 'Restarting ComfyUI…', '');
                 return;
             case 'retry-ready':
@@ -131,9 +143,10 @@ export class BackendOutageNotice {
     async #offer(revision) {
         const question = new AbortController();
         const withdraw = () => question.abort();
+        const { title, message } = this.#outage;
         this.#stand(withdraw);
         try {
-            const agreed = await this.present.confirm(STOPPED, 'ComfyUI is not running, so nothing can be generated until it starts again.', 'Restart ComfyUI', question.signal);
+            const agreed = await this.present.confirm(title, message, 'Restart ComfyUI', question.signal);
             // An answered question no longer stands.
             if (this.#withdraw === withdraw)
                 this.#withdraw = null;
@@ -143,7 +156,7 @@ export class BackendOutageNotice {
             if (agreed)
                 this.restart();
             else
-                this.#stand(this.present.standingToast('warn', STOPPED, 'Choose Restart ComfyUI in the application menu when you want it back.'));
+                this.#stand(this.present.standingToast('warn', title, 'Choose Restart ComfyUI in the application menu when you want it back.'));
         }
         catch (error) {
             this.present.report(error);

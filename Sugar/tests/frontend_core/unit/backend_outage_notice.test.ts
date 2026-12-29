@@ -90,6 +90,32 @@ test('a stopped backend is offered for restart, restarted on a yes and welcomed 
   ]);
 });
 
+test('a restart that brings no ComfyUI back says so, until ComfyUI has run again', async () => {
+  const f = fixture(false);
+  f.host(1, 'stopped');
+  f.host(2, 'retry-ready');
+  await f.settle();
+  f.notice.restart();
+  f.host(3, 'retrying');
+  f.host(4, 'stopped');
+  f.host(5, 'retry-ready');
+  await f.settle();
+  expect(f.shown.slice(-2)).toEqual([
+    'ask ComfyUI did not start / Restart ComfyUI',
+    'lasting warn ComfyUI did not start: Choose Restart ComfyUI in the application menu when you want it back.',
+  ]);
+  f.notice.restart();
+  f.host(6, 'retrying');
+  f.host(7, 'running');
+  f.host(8, 'stopped');
+  f.host(9, 'retry-ready');
+  await f.settle();
+  expect(f.shown.slice(-2)).toEqual([
+    'ask ComfyUI stopped / Restart ComfyUI',
+    'lasting warn ComfyUI stopped: Choose Restart ComfyUI in the application menu when you want it back.',
+  ]);
+});
+
 test('declining leaves ComfyUI stopped and the restart in the application menu', async () => {
   const f = fixture(false);
   f.host(1, 'retry-ready');
