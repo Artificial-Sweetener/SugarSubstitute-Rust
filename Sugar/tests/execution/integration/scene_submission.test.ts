@@ -57,6 +57,7 @@ function fixture(cubes: boolean) {
     app: host,
     api: host.api,
     logger,
+    createNode: () => null,
     resolveWildcards: () => false,
     canvasTargets: () => [],
     nextKey: () => String(++key),

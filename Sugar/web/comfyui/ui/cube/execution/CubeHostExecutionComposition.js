@@ -21,7 +21,6 @@ export function createCubeHostExecution(options) {
         getGraph: options.getGraph,
         getStack: options.getStack,
         ...(options.prepareCanvasInputs ? { prepareInputs: options.prepareCanvasInputs } : {}),
-        sceneWorkflow: (payload, workflow) => scenes.workflow(payload, workflow),
         resolveWorkflow: (payload, workflow) => wildcards.workflow(payload, workflow),
     });
     const transport = new ComfyDirectPromptTransport({ api: options.api });

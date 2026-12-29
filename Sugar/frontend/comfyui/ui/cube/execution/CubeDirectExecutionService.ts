@@ -40,9 +40,7 @@ interface CapturedPage {
 
 export interface CubeDirectExecutionServiceOptions {
   prepareInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
-  /** Give the serialized workflow the prompt texts of the scene its queued prompt renders. */
-  sceneWorkflow?(payload: unknown, workflow: unknown): unknown;
-  /** Resolve what the workflow's prompt texts name for this run, such as wildcards. */
+  /** Give the serialized workflow the prompt texts its queued prompt runs with. */
   resolveWorkflow?(payload: unknown, workflow: unknown): Promise<unknown>;
   client: CubeExecutionApiClient;
   hostApi?: ComfyHostApi;
@@ -54,8 +52,7 @@ export interface CubeDirectExecutionServiceOptions {
 
 export interface CreateCubeDirectExecutionOptions {
   prepareInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
-  sceneWorkflow?(payload: unknown, workflow: unknown): unknown;
-  /** Resolve what the workflow's prompt texts name for this run, such as wildcards. */
+  /** Give the serialized workflow the prompt texts its queued prompt runs with. */
   resolveWorkflow?(payload: unknown, workflow: unknown): Promise<unknown>;
   api: unknown;
   logger?: Pick<Console, 'debug'>;
@@ -89,15 +86,12 @@ export class CubeDirectExecutionService {
     submission: object = {},
   ): Promise<CapturedCubeRun> {
     const { stack, workflow: serialized } = this.#page(submission);
-    const scene = this.options.sceneWorkflow
-      ? this.options.sceneWorkflow(comfyPayload, serialized)
+    const resolved = this.options.resolveWorkflow
+      ? await this.options.resolveWorkflow(comfyPayload, serialized)
       : serialized;
-    const authored = this.options.resolveWorkflow
-      ? await this.options.resolveWorkflow(comfyPayload, scene)
-      : scene;
     const preparation = this.options.prepareInputs
-      ? await this.options.prepareInputs({ workflow: authored }, submission)
-      : { payload: { workflow: authored } };
+      ? await this.options.prepareInputs({ workflow: resolved }, submission)
+      : { payload: { workflow: resolved } };
     const prepared = preparation.payload;
     if (!isRecord(prepared) || !isRecord(prepared.workflow))
       throw new Error('Canvas input preparation returned an invalid workflow.');
@@ -178,7 +172,6 @@ export function createCubeDirectExecution(
     getGraph: options.getGraph,
     getStack: options.getStack,
     ...(options.prepareInputs ? { prepareInputs: options.prepareInputs } : {}),
-    ...(options.sceneWorkflow ? { sceneWorkflow: options.sceneWorkflow } : {}),
     ...(options.resolveWorkflow ? { resolveWorkflow: options.resolveWorkflow } : {}),
   });
 }

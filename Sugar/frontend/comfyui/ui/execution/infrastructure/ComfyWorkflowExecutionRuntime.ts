@@ -60,7 +60,9 @@ import {
   type CubePreviewVisibilityPort,
 } from './ComfyCubeLivePreview.js';
 import { workflowSessionKey } from './WorkflowSessionKey.js';
+import { ComfyPromptChoices } from '../../graph/ComfyPromptChoices.js';
 import { isRecord } from '../../types/common.js';
+import type { ComfyNode } from '../../types/graph.js';
 import type { WorkflowSessionId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowSubmissionContext } from '../domain/WorkflowSubmission.js';
 import type { WorkflowGenerationEvent } from '../domain/WorkflowGenerationEvent.js';
@@ -77,6 +79,8 @@ export interface ComfyWorkflowExecutionRuntimeOptions {
   readonly previewVisibility: CubePreviewVisibilityPort;
   /** Tell the user why a run was not queued, through the product's notification owner. */
   readonly notify?: (severity: 'error', title: string, message: string) => void;
+  /** Create a ComfyUI node outside every graph, or null when ComfyUI cannot. */
+  readonly createNode: (type: string) => ComfyNode | null;
   /** Whether a queued run has its prompts' wildcards resolved; when false they run as written. */
   readonly resolveWildcards: () => boolean;
 }
@@ -183,6 +187,7 @@ export class ComfyWorkflowExecutionRuntime {
     this.wildcards = new ComfyWildcardPrompts(
       () => options.app as ComfySceneApp | null | undefined,
       this.wildcardLibrary,
+      new ComfyPromptChoices(options.createNode),
       options.resolveWildcards,
     );
     this.previews = new ComfyWorkflowPreviewDelivery(this.results, options.logger, (frame) =>
@@ -450,7 +455,7 @@ export class ComfyWorkflowExecutionRuntime {
 export function createComfyWorkflowExecutionRuntime(
   options: Pick<
     ComfyWorkflowExecutionRuntimeOptions,
-    'app' | 'api' | 'logger' | 'notify' | 'resolveWildcards'
+    'app' | 'api' | 'logger' | 'notify' | 'createNode' | 'resolveWildcards'
   >,
 ): ComfyWorkflowExecutionRuntime {
   return new ComfyWorkflowExecutionRuntime({

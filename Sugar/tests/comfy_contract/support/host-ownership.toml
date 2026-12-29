@@ -1911,6 +1911,13 @@ behavior = "Resolve named bindings and preview identities from the ordered nativ
 fixtures = ["tests/comfy_contract/integration/workflow-persistence.live.ts::a renamed Cube output keeps its exact wire lookup, gutter label and saved boundary name", "tests/comfy_contract/integration/workflow-persistence.live.ts::reopening an exported Cube restores its input and output connections from saved boundary links", "tests/surface/unit/cube_output_surface_synchronizer.test.ts::uses concise type names for generic native Cube outputs", "tests/surface/unit/cube_output_surface_synchronizer.test.ts::removes the canonical output prefix only from the Cube surface"]
 
 [[interaction]]
+name = "Have Comfy draw the choices of a prompt text"
+owner = "frontend/comfyui/ui/graph/ComfyPromptChoices.ts"
+dependencies = ["typed host member ComfyWidget.dynamicPrompts", "typed host member ComfyWidget.serializeValue", "host member widget.dynamicPrompts", "host member widget.serializeValue"]
+behavior = "A text field Comfy marks with a true dynamicPrompts queues what its serializer returns: choices drawn, notes dropped. A field that takes its text from a link is left out. Other texts are drawn by the serializer of one CLIPTextEncode node outside every graph, called with the node and widget it belongs to after the text is assigned. A missing node, field or serializer, or an answer that is no text, stops the queue with an error."
+fixtures = ["tests/wildcards/integration/queued_wildcard_prompts.test.ts::scenes of one press share what ComfyUI draws beside a wildcard", "tests/wildcards/integration/queued_wildcard_prompts.test.ts::a prompt node that takes its text from a link runs the text of its source", "tests/comfy_contract/integration/prompt-scene-wildcards.live.ts::ComfyUI's own prompt node runs one scene, its drawn choice and its wildcard on both routes"]
+
+[[interaction]]
 name = "Read and update the native widget options object"
 owner = "frontend/comfyui/ui/graph/ComfyWidgetOptions.ts"
 dependencies = ["host widget option record options"]

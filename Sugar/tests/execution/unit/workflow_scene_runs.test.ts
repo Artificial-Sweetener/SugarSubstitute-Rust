@@ -39,9 +39,9 @@ const NEGATIVE = 'blurry\n\n**Night\noverexposed';
 /** Describe the positive and negative prompt fields of one Cube as the queued prompt holds them. */
 function fields(positive: string | null = POSITIVE): WorkflowScenePromptField[] {
   return [
-    { node: '4:6', input: 'text', stack: '4', role: 'positive', source: positive },
-    { node: '4:7', input: 'text', stack: '4', role: 'negative', source: NEGATIVE },
-  ];
+    { node: '4:6', stack: '4', role: 'positive', source: positive },
+    { node: '4:7', stack: '4', role: 'negative', source: NEGATIVE },
+  ].map((field) => ({ ...field, input: 'text', undrawn: null }) as WorkflowScenePromptField);
 }
 
 /** Build the queued node map for those fields. */
@@ -273,7 +273,8 @@ test('a directly executed Cube workflow takes the scene text on its face and in 
     },
     extra: { note: POSITIVE },
   };
-  const scene = workflowWithPromptTexts(workflow, night?.texts ?? new Map()) as typeof workflow;
+  const texts = new Map(night!.texts.map(({ typed, node }) => [typed, String(text(night!, node))]));
+  const scene = workflowWithPromptTexts(workflow, texts) as typeof workflow;
   expect(scene.nodes[0]?.widgets_values).toEqual([
     'castle, oil painting\n\nmoonlit, stars',
     'blurry\n\noverexposed',

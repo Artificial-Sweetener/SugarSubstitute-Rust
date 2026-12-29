@@ -31,6 +31,7 @@
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeFactoryHost.ts",
     "register host extension SugarCubes.UI",
     "registered extension field SugarCubes.UI.name",
     "registered extension hook SugarCubes.UI.addCustomNodeDefs",
@@ -1989,7 +1990,8 @@
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts",
     "owner import frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts",
     "owner import frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
-    "owner import frontend/comfyui/ui/execution/infrastructure/RunImages.ts"
+    "owner import frontend/comfyui/ui/execution/infrastructure/RunImages.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyPromptChoices.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
@@ -2002,8 +2004,10 @@
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyPromptChoices.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts": [
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
@@ -2361,6 +2365,17 @@
     "host node widget list widgets",
     "host widget identity name",
     "typed host member ComfyNode.widgets"
+  ],
+  "frontend/comfyui/ui/graph/ComfyPromptChoices.ts": [
+    "host member widget.dynamicPrompts",
+    "host member widget.serializeValue",
+    "owner import frontend/comfyui/ui/graph/ComfyInputWidget.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeSockets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfySocketLinks.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
+    "typed host member ComfyWidget.dynamicPrompts",
+    "typed host member ComfyWidget.serializeValue"
   ],
   "frontend/comfyui/ui/graph/ComfySeedMode.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts"

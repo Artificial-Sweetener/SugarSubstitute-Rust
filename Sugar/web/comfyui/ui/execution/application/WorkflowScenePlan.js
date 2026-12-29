@@ -564,8 +564,8 @@ function parseScenes(source, enabled = true) {
 }
 
 // frontend/sugarprompt/core/src/scenes/context.ts
-function materializeScenePrompt(universalText, sceneText) {
-  const universal = strip(universalText), local = strip(sceneText);
+function materializeScenePrompt(universalText, sceneText2) {
+  const universal = strip(universalText), local = strip(sceneText2);
   return joinTrimmedPrompt(universal, local);
 }
 function joinTrimmedPrompt(universal, local) {
@@ -1043,15 +1043,12 @@ function planWorkflowScenes(fields, stackOrder, nodes, runId, only = null) {
   return Object.freeze(
     scenes.map((scene) => {
       const copy = { ...nodes };
-      const texts = /* @__PURE__ */ new Map();
+      const texts = [];
       for (const { field, document } of documents) {
         const node = copy[field.node];
         if (!isRecord(node) || !isRecord(node.inputs)) continue;
-        const block = document.scenes.find(
-          (candidate) => candidate.marker.normalizedKey === scene.key && !candidate.marker.duplicate
-        );
-        const text = materializeScenePrompt(document.universalText, block?.text ?? "");
-        texts.set(field.source ?? "", text);
+        const text = sceneText(document, scene.key);
+        texts.push(queuedPromptText(field));
         copy[field.node] = { ...node, inputs: { ...node.inputs, [field.input]: text } };
       }
       return Object.freeze({
@@ -1062,6 +1059,25 @@ function planWorkflowScenes(fields, stackOrder, nodes, runId, only = null) {
     })
   );
 }
+function queuedPromptText(field) {
+  return {
+    node: field.node,
+    input: field.input,
+    typed: field.undrawn ?? field.source ?? "",
+    drawn: field.undrawn !== null
+  };
+}
+function promptTextOfScene(text, key) {
+  return sceneText(parseScenes(text), key);
+}
+function sceneText(document, key) {
+  const block = document.scenes.find(
+    (candidate) => candidate.marker.normalizedKey === key && !candidate.marker.duplicate
+  );
+  return materializeScenePrompt(document.universalText, block?.text ?? "");
+}
 export {
-  planWorkflowScenes
+  planWorkflowScenes,
+  promptTextOfScene,
+  queuedPromptText
 };

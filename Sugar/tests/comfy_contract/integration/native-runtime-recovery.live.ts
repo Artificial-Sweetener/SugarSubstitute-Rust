@@ -206,6 +206,7 @@ async function watchWorkflowEvents(page: Page, standalone: boolean) {
           app,
           api,
           logger: console,
+          createNode: () => null,
           resolveWildcards: () => false,
         })
       : null;

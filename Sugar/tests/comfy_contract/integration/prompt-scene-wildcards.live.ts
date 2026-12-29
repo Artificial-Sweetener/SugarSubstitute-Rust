@@ -258,3 +258,107 @@ test('every scene of one queued prompt without a seed shares one wildcard draw',
   expect(seeds).toEqual(seeds.map(() => null));
   expectOneDrawPerPress(presses);
 });
+
+/**
+ * Type one prompt into ComfyUI's own text-encode node, press Queue and read the text each request
+ * runs it with. Beside a Cube the press goes to SugarCubes' route, which runs the workflow itself.
+ */
+async function promptNodeRuns(page: Page, folder: string, cube: boolean): Promise<string[]> {
+  const typed = [
+    `a {${folder}/hair} haired girl, {standing|seated} // a note`,
+    '**Field',
+    'in a field',
+    '**Tavern',
+    'at a tavern table',
+  ].join('\n');
+  await page.evaluate(
+    async ({ typed, cube }) => {
+      const { app } = await import('/scripts/app.js');
+      interface NativeNode {
+        pos: number[];
+        subgraph?: unknown;
+        widgets: { name: string; value: unknown }[];
+        connect(slot: number, target: NativeNode, targetSlot: number): void;
+      }
+      const host = app as unknown as {
+        graph: { _nodes: NativeNode[]; add(node: unknown): void };
+        loadGraphData(data: unknown): Promise<void>;
+      };
+      await host.loadGraphData({ version: 0.4, nodes: [], links: [], groups: [], extra: {} });
+      if (cube)
+        await window.SugarCubes.importSugarScript(
+          'use "Artificial-Sweetener/Base-Cubes/NestedSwatch.cube"',
+        );
+      const add = (type: string, x: number): NativeNode => {
+        const node = window.LiteGraph!.createNode(type) as unknown as NativeNode;
+        node.pos = [x, 600];
+        host.graph.add(node);
+        return node;
+      };
+      const image = host.graph._nodes.find((node) => node.subgraph) ?? add('EmptyImage', 0);
+      image.connect(0, add('PreviewImage', 500), 0);
+      add('CLIPTextEncode', 1000).widgets.find((widget) => widget.name === 'text')!.value = typed;
+    },
+    { typed, cube },
+  );
+  const texts: string[] = [];
+  const listener = (response: Response) => {
+    const request = response.request();
+    const url = new URL(response.url()).pathname;
+    if (request.method() !== 'POST' || !response.ok()) return;
+    if (url.endsWith(QUEUE_PATH)) {
+      const { workflow } = request.postDataJSON() as {
+        workflow: { nodes: { type: string; widgets_values: unknown[] }[] };
+      };
+      const node = workflow.nodes.find(({ type }) => type === 'CLIPTextEncode');
+      if (cube) texts.push(String(node?.widgets_values[0]));
+    } else if (url === '/prompt' || url === '/api/prompt') {
+      const { prompt } = request.postDataJSON() as { prompt: PromptNodes };
+      const node = Object.values(prompt).find((entry) => entry.class_type === 'CLIPTextEncode');
+      if (!cube) texts.push(String(node?.inputs.text));
+    }
+  };
+  page.on('response', listener);
+  try {
+    await command(page, 'Comfy.QueuePrompt');
+    await expect.poll(() => texts.length, { message: 'one request per scene' }).toBe(2);
+  } finally {
+    page.off('response', listener);
+  }
+  return texts;
+}
+
+test("ComfyUI's own prompt node runs one scene, its drawn choice and its wildcard on both routes", async ({
+  loaded: page,
+}, info) => {
+  const folder = await sceneWorkflow(page, false);
+  try {
+    const observed: Record<string, { texts: string[]; oneDraw: boolean }> = {};
+    for (const route of ['native', 'cube']) {
+      const texts = await promptNodeRuns(page, folder, route === 'cube');
+      const draws = texts.map((text) => [
+        ...picks(text, LISTS.hair),
+        ...picks(text, ['standing', 'seated']),
+      ]);
+      observed[route] = {
+        // The draws are random, so the texts are compared with each draw's place marked.
+        texts: texts.map((text) =>
+          text
+            .replace(new RegExp(LISTS.hair.join('|'), 'u'), '<hair>')
+            .replace(/standing|seated/u, '<pose>'),
+        ),
+        oneDraw: distinct(draws.map(String)) === 1,
+      };
+    }
+    await observeInstalledBehavior(info, observed, observed);
+    const scenes = {
+      texts: ['in a field', 'at a tavern table'].map(
+        (scene) => `a <hair> haired girl, <pose>\n\n${scene}`,
+      ),
+      oneDraw: true,
+    };
+    expect(observed).toEqual({ native: scenes, cube: scenes });
+  } finally {
+    await removeWildcards(page, folder);
+  }
+});

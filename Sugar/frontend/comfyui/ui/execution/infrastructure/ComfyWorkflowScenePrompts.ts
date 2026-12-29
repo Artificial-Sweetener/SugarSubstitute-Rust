@@ -18,6 +18,11 @@ import { randomUuid } from '../../core/RandomUuid.js';
 import { comfyWidgetType } from '../../graph/ComfyWidgetType.js';
 import { comfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
+import { drawsComfyPromptChoices } from '../../graph/ComfyPromptChoices.js';
+import {
+  currentComfyWidgetValue,
+  hasCurrentComfyWidgetText,
+} from '../../graph/ComfyWidgetValue.js';
 import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { isRecord } from '../../types/common.js';
 import type { ComfyGraph, ComfyNode } from '../../types/graph.js';
@@ -32,13 +37,15 @@ export interface SceneQueueNotice {
   pushToast(severity: 'error', summary: string, detail: string): void;
 }
 import { cubeFacePromptRole } from '../../surface/CubeFacePromptPolicy.js';
+import type { WorkflowSceneMember } from '../domain/WorkflowScene.js';
 import type { WorkflowSubmissionContexts } from '../application/WorkflowSubmissionContexts.js';
 import {
   planWorkflowScenes,
+  queuedPromptText,
+  type QueuedPromptText,
   type WorkflowScenePromptField,
   type WorkflowScenePrompt,
 } from '../application/WorkflowScenePlan.js';
-import { workflowWithPromptTexts } from '../application/WorkflowPromptTexts.js';
 import type { ComfyQueuePresses, LonePress } from './ComfyQueuePresses.js';
 
 /**
@@ -50,9 +57,9 @@ type ScenePrompt = Record<PropertyKey, unknown> & {
   [SCENE_PROMPT]?: Pick<WorkflowScenePrompt, 'texts' | 'member'>;
 };
 
-/** The shared identity of an expanded submission survives prompt copies and stays off the wire. */
-export function queuedSceneRun(payload: unknown): object | undefined {
-  return isRecord(payload) ? (payload as ScenePrompt)[SCENE_PROMPT]?.member.run : undefined;
+/** The scene of an expanded submission survives prompt copies and stays off the wire. */
+export function queuedScene(payload: unknown): WorkflowSceneMember | undefined {
+  return isRecord(payload) ? (payload as ScenePrompt)[SCENE_PROMPT]?.member : undefined;
 }
 
 /**
@@ -87,12 +94,6 @@ export class ComfyWorkflowScenePrompts {
     });
   }
 
-  /** Give a serialized workflow queued for one scene prompt that scene's prompt texts. */
-  workflow(payload: unknown, workflow: unknown): unknown {
-    const texts = isRecord(payload) ? (payload as ScenePrompt)[SCENE_PROMPT]?.texts : undefined;
-    return texts ? workflowWithPromptTexts(workflow, texts) : workflow;
-  }
-
   /** Return the scene prompts to queue in place of this prompt, or null to queue it unchanged. */
   expand(payload: unknown): readonly object[] | null {
     const only = this.#only;
@@ -122,8 +123,23 @@ export class ComfyWorkflowScenePrompts {
   }
 }
 
+/**
+ * Read where a queued prompt runs each prompt text of the live workflow. A scene's prompt answers
+ * with the texts its press was split from.
+ */
+export function queuedPromptTexts(
+  root: ComfyGraph,
+  payload: { readonly output: Readonly<Record<string, unknown>> },
+): readonly QueuedPromptText[] {
+  const scene = (payload as ScenePrompt)[SCENE_PROMPT];
+  if (scene) return scene.texts;
+  return queuedPromptFields(root, payload.output).fields.flatMap((field) =>
+    field.source === null ? [] : [queuedPromptText(field)],
+  );
+}
+
 /** Collect every prompt editor field the queued prompt carries, in graph order. */
-export function queuedPromptFields(
+function queuedPromptFields(
   root: ComfyGraph,
   output: Readonly<Record<string, unknown>>,
 ): { fields: WorkflowScenePromptField[]; stacks: string[] } {
@@ -162,6 +178,12 @@ function promptField(
     stack,
     role: queuedPromptRole(executionId, output) ?? cubeFacePromptRole(node) ?? 'positive',
     source: typeof value === 'string' ? value : null,
+    undrawn:
+      typeof value === 'string' &&
+      drawsComfyPromptChoices(node, widget) &&
+      hasCurrentComfyWidgetText(widget)
+        ? currentComfyWidgetValue(widget)
+        : null,
   };
 }
 

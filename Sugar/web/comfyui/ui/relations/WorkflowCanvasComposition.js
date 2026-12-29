@@ -36,6 +36,7 @@ export function createWorkflowCanvasComposition(options) {
         api: options.api,
         logger: options.logger,
         notify: options.notify,
+        createNode: options.createNode,
         resolveWildcards: () => promptPreferences.current().resolveOnGeneration,
     });
     const danbooru = new DanbooruRoutes((path, init) => {

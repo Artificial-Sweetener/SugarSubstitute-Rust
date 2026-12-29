@@ -2427,6 +2427,14 @@ steps = [
 ]
 
 [[contract]]
+id = "native-prompt-node-text"
+evidence = { kind = "measured", states = [{ native = "object", cube = "object" }], outcomes = [{ native = "object", cube = "object" }] }
+test = "ComfyUI's own prompt node runs one scene, its drawn choice and its wildcard on both routes"
+owners = ["frontend/comfyui/ui/graph/ComfyPromptChoices.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts"]
+assumption = "Comfy draws the {a|b} choices of a CLIPTextEncode text and drops its // notes when it queues the text. Each scene typed there runs once, with its wildcard resolved and one draw shared by every scene, through Comfy's /prompt and beside a Cube through the SugarCubes queue."
+repair = "Compare the text each request runs with the typed one. A raw choice, a note or a **Title line in it means the queued text no longer reaches the workflow. A bare wildcard name means Comfy drew the text before the wildcard was resolved. Then check that the text widget still carries dynamicPrompts and a serializeValue that a node outside every graph answers."
+
+[[contract]]
 id = "installed-socket-ownership-refresh"
 evidence = { kind = "measured", states = [{ before = "object", events = "object" }], outcomes = [{ before = "array", linked = "boolean", owned = "array", free = "boolean", restored = "array", forwarded = "array" }] }
 test = "native socket connect and disconnect"

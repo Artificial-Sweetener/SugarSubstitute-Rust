@@ -90,6 +90,16 @@ function userdata(files: Record<string, string>) {
   return { fetchApi, requests, files };
 }
 
+/** A field outside the graph whose choices ComfyUI draws; it takes the first of each. */
+const drawing = { draw: jest.fn(async (text: string) => comfyDraws(text)) };
+
+/** What ComfyUI makes of its own prompt field's text: notes go, and one choice stays. */
+function comfyDraws(text: string): string {
+  return text
+    .replace(/\/\*[\s\S]*?\*\/|\/\/.*/gu, '')
+    .replace(/\{([^{}|]*)(?:\|[^{}]*)?\}/gu, '$1');
+}
+
 /** A live graph with one top-level prompt node and one Cube holding a sampler and a prompt. */
 function graph(): ComfyGraph {
   const text = (name: string) => ({ name, type: 'customtext', value: '' });
@@ -157,6 +167,7 @@ test('a queued prompt and a directly run workflow both carry the resolved texts'
   const wildcards = new ComfyWildcardPrompts(
     () => ({ graph: live }),
     library,
+    drawing,
     () => true,
     () => '1',
   );
@@ -219,6 +230,7 @@ test('with resolution turned off a run is sent as written and reads no wildcard'
   const wildcards = new ComfyWildcardPrompts(
     () => ({ graph: live }),
     library,
+    drawing,
     () => resolving,
     () => '1',
   );
@@ -255,6 +267,7 @@ test('locked scenes share tagged picks across field order, spelling and both sub
   const wildcards = new ComfyWildcardPrompts(
     () => app,
     library,
+    drawing,
     () => true,
   );
   const nodes = output();
@@ -270,7 +283,7 @@ test('locked scenes share tagged picks across field order, spelling and both sub
   expect([one, two]).toEqual(['black', 'red']);
   const workflow = { nodes: [{ id: 9, widgets_values: [authored] }] };
   const second = { ...expanded[1] };
-  const direct = () => wildcards.workflow(second, scenes.workflow(second, workflow));
+  const direct = () => wildcards.workflow(second, workflow);
   const expected = { nodes: [{ id: 9, widgets_values: [[animal, two, one].join(' ')] }] };
   expect(await direct()).toEqual(expected);
   api.files['haircolor.txt'] = 'teal';
@@ -300,6 +313,7 @@ test('every scene of one queued prompt without a seed shares one draw, and the n
   const wildcards = new ComfyWildcardPrompts(
     () => app,
     library,
+    drawing,
     () => true,
     entropy,
   );
@@ -334,6 +348,7 @@ test('the next queue sees disk and editor saves even with identical size and mod
   const wildcards = new ComfyWildcardPrompts(
     () => ({ graph: graph() }),
     library,
+    drawing,
     () => true,
   );
   const nodes = output();
@@ -371,4 +386,88 @@ test('a locked seed retains its exact digits and can come from a linked Comfy In
       '1': { class_type: 'PrimitiveInt', inputs: { value: 42 } },
     }),
   ).toBe('42');
+});
+
+/** One of ComfyUI's own prompt nodes in a workflow, typed as `text`, and what ComfyUI queues. */
+function promptNode(text: string, linked = false) {
+  const live = {
+    _nodes: [
+      {
+        id: 9,
+        type: 'CLIPTextEncode',
+        widgets: [{ name: 'text', type: 'customtext', value: text, dynamicPrompts: true }],
+        inputs: [{ name: 'text', widget: { name: 'text' }, link: linked ? 4 : null }],
+      },
+    ],
+  } as unknown as ComfyGraph;
+  const sent = linked ? 'a {colors} sky' : comfyDraws(text);
+  const payload = {
+    output: { '9': { class_type: 'CLIPTextEncode', inputs: { text: sent } } },
+  };
+  const app = { graph: live };
+  const api = userdata({ 'colors.txt': 'teal' });
+  const wildcards = new ComfyWildcardPrompts(
+    () => app,
+    new WildcardLibrary(new ComfyWildcardFiles(api.fetchApi), jest.fn()),
+    drawing,
+    () => true,
+    () => '1',
+  );
+  const scenes = new ComfyWorkflowScenePrompts(
+    () => app,
+    new WorkflowSubmissionContexts(),
+    { pushToast: jest.fn() },
+    new ComfyQueuePresses(),
+    () => 'run',
+  );
+  const workflow = { nodes: [{ id: 9, widgets_values: [text] }] };
+  /** The text each queued prompt runs: through ComfyUI's queue, and as a workflow run directly. */
+  const runs = async (prompt: unknown) => {
+    const queued = (await wildcards.prompt(prompt)) as typeof payload;
+    const direct = (await wildcards.workflow(prompt, workflow)) as typeof workflow;
+    return [queued.output['9'].inputs.text, direct.nodes[0]?.widgets_values[0]];
+  };
+  return { payload, scenes, runs, api };
+}
+
+test("a prompt node's scenes split on both routes when ComfyUI drew its choices", async () => {
+  const f = promptNode('a {small|large} hat // note\n**One\nred\n**Two\nblue');
+  const prompts = f.scenes.expand(f.payload)!;
+  expect(prompts).toHaveLength(2);
+  expect(await f.runs(prompts[0])).toEqual(['a small hat\n\nred', 'a small hat\n\nred']);
+  expect(await f.runs(prompts[1])).toEqual(['a small hat\n\nblue', 'a small hat\n\nblue']);
+});
+
+test('a workflow run directly gets the choices ComfyUI drew', async () => {
+  const f = promptNode('a {small|large} hat // note');
+  expect(await f.runs(f.payload)).toEqual(['a small hat ', 'a small hat ']);
+  expect(f.api.fetchApi).not.toHaveBeenCalledWith(expect.stringContaining('colors.txt'));
+});
+
+test('a wildcard in a prompt node is resolved beside the choices ComfyUI draws', async () => {
+  const f = promptNode('a {colors} {small|large} hat, {missing}');
+  expect(await f.runs(f.payload)).toEqual([
+    'a teal small hat, missing',
+    'a teal small hat, missing',
+  ]);
+});
+
+test('scenes of one press share what ComfyUI draws beside a wildcard', async () => {
+  const f = promptNode(
+    'a {colors} {small|large} hat /*\n**Not\none*/\n**One\nred\n**Two\n{colors}',
+  );
+  const prompts = f.scenes.expand(f.payload)!;
+  drawing.draw.mockClear();
+  expect(await f.runs(prompts[0])).toEqual(['a teal small hat\n\nred', 'a teal small hat\n\nred']);
+  expect(await f.runs(prompts[1])).toEqual([
+    'a teal small hat\n\nteal',
+    'a teal small hat\n\nteal',
+  ]);
+  expect(drawing.draw).toHaveBeenCalledTimes(1);
+});
+
+test('a prompt node that takes its text from a link runs the text of its source', async () => {
+  const f = promptNode('left from before', true);
+  const queued = (await f.runs(f.payload))[0];
+  expect(queued).toBe('a teal sky');
 });

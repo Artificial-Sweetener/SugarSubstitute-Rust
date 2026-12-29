@@ -22,11 +22,17 @@ import { readExactDigits } from '../../workflow/ExactIntegerRelations.js';
 import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
 import { workflowWithPromptTexts } from '../../execution/application/WorkflowPromptTexts.js';
 import {
-  queuedPromptFields,
-  queuedSceneRun,
+  queuedPromptTexts,
+  queuedScene,
   type ComfySceneApp,
 } from '../../execution/infrastructure/ComfyWorkflowScenePrompts.js';
-import { isRecord } from '../../types/common.js';
+import type { WorkflowSceneMember } from '../../execution/domain/WorkflowScene.js';
+import type { ComfyPromptChoices } from '../../graph/ComfyPromptChoices.js';
+import {
+  promptTextOfScene,
+  type QueuedPromptText,
+} from '../../execution/application/WorkflowScenePlan.js';
+import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { ComfyGraph } from '../../types/graph.js';
 import {
   resolveWildcardTexts,
@@ -39,18 +45,22 @@ import { primarySeedInputs } from '../../relations/domain/FieldMeaning.js';
  * Give a queued run its prompt texts with every wildcard resolved.
  *
  * The texts are the multiline prompt fields of the live graph as the queued prompt carries them,
- * after scene expansion. The seed is the first seed of the queued prompt in workflow stack
- * order, which is also the global seed whenever the workflow overrides it. The workflow the
- * person authored keeps its wildcards; only what is sent to run is resolved. With resolution
- * turned off in Prompt Editing's settings, every run is sent as written.
+ * after scene expansion. ComfyUI has already drawn the `{a|b}` choices of its own prompt fields,
+ * which also takes the braces off a wildcard. Such a field is resolved from the text as typed,
+ * and ComfyUI draws the choices of the result, once for all scenes of one press. The seed is the first seed of the queued prompt in
+ * workflow stack order, which is also the global seed whenever the workflow overrides it. The
+ * workflow the person authored keeps its wildcards; only what is sent to run is resolved. With
+ * resolution turned off in Prompt Editing's settings, no wildcard is resolved.
  */
 export class ComfyWildcardPrompts {
   readonly #runEntropy = new WeakMap<object, string>();
+  readonly #runDraws = new WeakMap<object, Map<string, Promise<string>>>();
 
   /** Read the live app whose root graph constructed the prompt, and the wildcard library. */
   constructor(
     private readonly app: () => ComfySceneApp | null | undefined,
     private readonly library: WildcardCandidates,
+    private readonly choices: Pick<ComfyPromptChoices, 'draw'>,
     private readonly resolving: () => boolean,
     private readonly entropy: () => string = () =>
       String(crypto.getRandomValues(new BigUint64Array(1))[0] ?? 0n),
@@ -58,42 +68,64 @@ export class ComfyWildcardPrompts {
 
   /** Return the queued prompt with its prompt fields resolved, or the same prompt unchanged. */
   async prompt(payload: unknown): Promise<unknown> {
-    if (!isRecord(payload) || !isRecord(payload.output)) return payload;
     const graph = this.app()?.graph;
-    if (!graph) return payload;
-    const output = payload.output;
-    const fields = queuedPromptFields(graph, output).fields;
-    const resolved = await this.#resolve(graph, output, payload, fields);
+    if (!graph || !this.resolving() || !hasOutput(payload)) return payload;
+    const fields = queuedPromptTexts(graph, payload).flatMap((field) => {
+      const source = field.drawn ? field.typed : queuedText(payload.output, field);
+      return source === null ? [] : [{ ...field, source }];
+    });
+    const seed = queuedPromptSeed(graph, payload.output);
+    const scene = queuedScene(payload);
+    const run = scene?.run;
+    const resolved = await resolveWildcardTexts(
+      fields.map((field) => field.source),
+      seed,
+      seed ?? this.#entropyFor(run),
+      this.library,
+      run,
+    );
     if (!resolved.size) return payload;
-    const nodes: Record<string, unknown> = { ...output };
+    const nodes: Record<string, unknown> = { ...payload.output };
     for (const field of fields) {
-      const text = field.source === null ? undefined : resolved.get(field.source);
+      const text = resolved.get(field.source);
       const queued = nodes[field.node];
       if (text === undefined || !isRecord(queued) || !isRecord(queued.inputs)) continue;
-      nodes[field.node] = { ...queued, inputs: { ...queued.inputs, [field.input]: text } };
+      const sent = field.drawn ? await this.#draw(text, scene) : text;
+      nodes[field.node] = { ...queued, inputs: { ...queued.inputs, [field.input]: sent } };
     }
     return { ...payload, output: nodes };
   }
 
-  /** Give a workflow sent to run directly the resolved text of each of its prompt fields. */
+  /**
+   * Give a workflow sent to run directly the texts its queued prompt runs with.
+   *
+   * The queued prompt alone decides what a run says: ComfyUI's choices, its one scene and its
+   * wildcards are settled there. The workflow still holds each text as it was typed.
+   */
   async workflow(payload: unknown, workflow: unknown): Promise<unknown> {
     const graph = this.app()?.graph;
-    if (!graph || !isRecord(payload) || !isRecord(payload.output)) return workflow;
-    return workflowWithPromptTexts(workflow, await this.#resolve(graph, payload.output, payload));
+    if (!graph || !hasOutput(payload)) return workflow;
+    const fields = queuedPromptTexts(graph, payload);
+    const run = await this.prompt(payload);
+    const texts = new Map<string, string>();
+    for (const field of fields) {
+      const text = hasOutput(run) ? queuedText(run.output, field) : null;
+      if (text !== null && !texts.has(field.typed)) texts.set(field.typed, text);
+    }
+    return workflowWithPromptTexts(
+      workflow,
+      new Map([...texts].filter(([typed, text]) => typed !== text)),
+    );
   }
 
-  /** Resolve the queued prompt's field texts with the run's seed. */
-  async #resolve(
-    graph: ComfyGraph,
-    output: Readonly<Record<string, unknown>>,
-    payload: object,
-    fields = queuedPromptFields(graph, output).fields,
-  ): Promise<ReadonlyMap<string, string>> {
-    if (!this.resolving()) return new Map();
-    const texts = fields.flatMap((field) => (field.source === null ? [] : [field.source]));
-    const seed = queuedPromptSeed(graph, output);
-    const run = queuedSceneRun(payload);
-    return resolveWildcardTexts(texts, seed, seed ?? this.#entropyFor(run), this.library, run);
+  /** Have ComfyUI draw a whole text's choices, once per scene run, and cut it to the scene. */
+  async #draw(text: string, scene: WorkflowSceneMember | undefined): Promise<string> {
+    if (!scene) return await this.choices.draw(text);
+    let draws = this.#runDraws.get(scene.run);
+    if (!draws) this.#runDraws.set(scene.run, (draws = new Map()));
+    let drawn = draws.get(text);
+    if (!drawn) draws.set(text, (drawn = this.choices.draw(text)));
+    return promptTextOfScene(await drawn, scene.key);
   }
 
   /** Draw entropy once per scene run, so every scene of one queued prompt picks alike. */
@@ -106,6 +138,21 @@ export class ComfyWildcardPrompts {
     }
     return entropy;
   }
+}
+
+/** Whether a payload carries the node map ComfyUI built for the queue. */
+function hasOutput(payload: unknown): payload is UnknownRecord & { output: UnknownRecord } {
+  return isRecord(payload) && isRecord(payload.output);
+}
+
+/** Read the text a queued prompt runs in one field; null when it links the field instead. */
+function queuedText(
+  output: Readonly<Record<string, unknown>>,
+  field: Pick<QueuedPromptText, 'node' | 'input'>,
+): string | null {
+  const node = output[field.node];
+  const text = isRecord(node) && isRecord(node.inputs) ? node.inputs[field.input] : null;
+  return typeof text === 'string' ? text : null;
 }
 
 /**

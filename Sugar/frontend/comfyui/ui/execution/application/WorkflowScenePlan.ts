@@ -33,6 +33,18 @@ export interface WorkflowScenePromptField {
   readonly role: 'positive' | 'negative';
   /** The field's text, or null when the queued prompt links it from another node. */
   readonly source: string | null;
+  /** The text ComfyUI drew `source` from; null when the queue carries the text as it was typed. */
+  readonly undrawn: string | null;
+}
+
+/** Where a queued prompt runs one text of the workflow. */
+export interface QueuedPromptText {
+  readonly node: string;
+  readonly input: string;
+  /** The whole text as the workflow holds it. */
+  readonly typed: string;
+  /** Whether ComfyUI drew the queued text from the typed one. */
+  readonly drawn: boolean;
 }
 
 /** The queued-prompt node map: execution identity to `{ class_type, inputs }`. */
@@ -42,8 +54,7 @@ export type WorkflowPromptNodes = Readonly<Record<string, unknown>>;
 export interface WorkflowScenePrompt {
   readonly member: WorkflowSceneMember;
   readonly nodes: WorkflowPromptNodes;
-  /** Each scene-bearing field text, as authored, mapped to its text for this scene. */
-  readonly texts: ReadonlyMap<string, string>;
+  readonly texts: readonly QueuedPromptText[];
 }
 
 /**
@@ -96,16 +107,12 @@ export function planWorkflowScenes(
   return Object.freeze(
     scenes.map((scene) => {
       const copy: Record<string, unknown> = { ...nodes };
-      const texts = new Map<string, string>();
+      const texts: QueuedPromptText[] = [];
       for (const { field, document } of documents) {
         const node = copy[field.node];
         if (!isRecord(node) || !isRecord(node.inputs)) continue;
-        const block = document.scenes.find(
-          (candidate) =>
-            candidate.marker.normalizedKey === scene.key && !candidate.marker.duplicate,
-        );
-        const text = materializeScenePrompt(document.universalText, block?.text ?? '');
-        texts.set(field.source ?? '', text);
+        const text = sceneText(document, scene.key);
+        texts.push(queuedPromptText(field));
         copy[field.node] = { ...node, inputs: { ...node.inputs, [field.input]: text } };
       }
       return Object.freeze({
@@ -115,4 +122,27 @@ export function planWorkflowScenes(
       });
     }),
   );
+}
+
+/** Say where a queued prompt runs a field's text, and what the workflow holds for it. */
+export function queuedPromptText(field: WorkflowScenePromptField): QueuedPromptText {
+  return {
+    node: field.node,
+    input: field.input,
+    typed: field.undrawn ?? field.source ?? '',
+    drawn: field.undrawn !== null,
+  };
+}
+
+/** Cut a whole prompt text to what one scene runs of it. */
+export function promptTextOfScene(text: string, key: string): string {
+  return sceneText(parseScenes(text), key);
+}
+
+/** Join a field's universal text with its block for one scene. */
+function sceneText(document: ReturnType<typeof parseScenes>, key: string): string {
+  const block = document.scenes.find(
+    (candidate) => candidate.marker.normalizedKey === key && !candidate.marker.duplicate,
+  );
+  return materializeScenePrompt(document.universalText, block?.text ?? '');
 }

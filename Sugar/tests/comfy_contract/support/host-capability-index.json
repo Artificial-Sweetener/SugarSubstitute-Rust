@@ -1578,6 +1578,12 @@
     "host member self._prompt_server.number": [
       "submit-the-validated-six-field-entry-to"
     ],
+    "host member widget.dynamicPrompts": [
+      "have-comfy-draw-the-choices-of-a-prompt"
+    ],
+    "host member widget.serializeValue": [
+      "have-comfy-draw-the-choices-of-a-prompt"
+    ],
     "host model-root configuration module folder_paths": [
       "bind-the-model-root-installation-and-redirect"
     ],
@@ -3486,6 +3492,9 @@
     "typed host member ComfyWidget.disabled": [
       "present-and-release-native-field-visibility"
     ],
+    "typed host member ComfyWidget.dynamicPrompts": [
+      "have-comfy-draw-the-choices-of-a-prompt"
+    ],
     "typed host member ComfyWidget.element": [
       "read-the-mounted-native-field"
     ],
@@ -3506,6 +3515,9 @@
     ],
     "typed host member ComfyWidget.serialize": [
       "identify-transient-native-widget-fields"
+    ],
+    "typed host member ComfyWidget.serializeValue": [
+      "have-comfy-draw-the-choices-of-a-prompt"
     ],
     "typed host member ComfyWidget.spec": [
       "read-native-field-specification"
@@ -3911,6 +3923,9 @@
     "frontend/comfyui/ui/graph/ComfyNodeWidgets.ts": [
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native"
+    ],
+    "frontend/comfyui/ui/graph/ComfyPromptChoices.ts": [
+      "have-comfy-draw-the-choices-of-a-prompt"
     ],
     "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts": [
       "read-and-write-comfy-s-positional-widget"
@@ -5287,6 +5302,9 @@
     "native-prompt-margin-allocation": [
       "measure-native-prompt-margins"
     ],
+    "native-prompt-node-text": [
+      "have-comfy-draw-the-choices-of-a-prompt"
+    ],
     "native-prompt-socket-alias-routing": [
       "resolve-the-widget-binding-stored-on-a"
     ],
@@ -5990,6 +6008,7 @@
   },
   "by_consumer": {
     "frontend/comfyui/ui.ts": [
+      "acquire-and-replace-the-native-litegraph-node",
       "acquire-the-application-root-workflow-graph",
       "contribute-command-definitions-and-menu-placement",
       "invalidate-foreground-and-background-on-the-live",
@@ -6948,6 +6967,7 @@
       "address-native-user-files-and-preserve-each",
       "follow-each-press-of-comfy-s-run",
       "follow-native-job-execution-progress-and-preview",
+      "have-comfy-draw-the-choices-of-a-prompt",
       "search-for-a-dropped-images-run-through-the-run-images-route",
       "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
@@ -6961,6 +6981,8 @@
       "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts": [
+      "have-comfy-draw-the-choices-of-a-prompt",
+      "read-a-widget-value-from-current-and",
       "read-and-update-the-native-widget-options",
       "read-native-field-control-kinds",
       "read-project-and-restore-live-native-node",
@@ -7068,6 +7090,14 @@
     "frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts": [
       "read-and-synchronize-subgraph-boundary-definitions",
       "read-the-native-subgraph-boundary-definitions-independently"
+    ],
+    "frontend/comfyui/ui/graph/ComfyPromptChoices.ts": [
+      "consume-ordered-native-node-input-and-output",
+      "read-a-widget-value-from-current-and",
+      "read-and-preserve-the-link-ids-stored",
+      "read-project-and-restore-live-native-node",
+      "read-the-exact-identity-of-a-native",
+      "resolve-the-widget-binding-stored-on-a"
     ],
     "frontend/comfyui/ui/graph/ComfySeedMode.ts": [
       "read-and-update-the-native-widget-options"
@@ -10691,6 +10721,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui.ts",
         "frontend/comfyui/ui/SugarCubesUI.ts",
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
         "frontend/comfyui/ui/picker/ComfyCubePickerComposition.ts",
@@ -12516,6 +12547,7 @@
         "frontend/comfyui/ui/cube/node/CubeInstanceStateTransfer.ts",
         "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts",
         "frontend/comfyui/ui/cube/version/CubeVersionBoundaryMap.ts",
+        "frontend/comfyui/ui/graph/ComfyPromptChoices.ts",
         "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
         "frontend/comfyui/ui/graph/GraphQuery.ts",
         "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
@@ -14317,6 +14349,47 @@
         ],
         "contracts": [
           "native-properties-button"
+        ]
+      },
+      "aliases": []
+    },
+    "have-comfy-draw-the-choices-of-a-prompt": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13",
+        "1.62.3"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts"
+      ],
+      "interaction": "Have Comfy draw the choices of a prompt text",
+      "operation": "invoke",
+      "outcomes": {
+        "required": [
+          "native-prompt-node-text"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/graph/ComfyPromptChoices.ts",
+      "forms": [
+        "host member widget.dynamicPrompts",
+        "host member widget.serializeValue",
+        "typed host member ComfyWidget.dynamicPrompts",
+        "typed host member ComfyWidget.serializeValue"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/wildcards/integration/queued_wildcard_prompts.test.ts::scenes of one press share what ComfyUI draws beside a wildcard",
+          "tests/wildcards/integration/queued_wildcard_prompts.test.ts::a prompt node that takes its text from a link runs the text of its source",
+          "tests/comfy_contract/integration/prompt-scene-wildcards.live.ts::ComfyUI's own prompt node runs one scene, its drawn choice and its wildcard on both routes"
+        ],
+        "contracts": [
+          "native-prompt-node-text"
         ]
       },
       "aliases": []
@@ -19544,6 +19617,8 @@
       "consumers": [
         "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
         "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts",
+        "frontend/comfyui/ui/graph/ComfyPromptChoices.ts",
         "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
         "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
         "frontend/comfyui/ui/graph/Markers.ts",
@@ -20032,6 +20107,7 @@
         "frontend/comfyui/ui/cube/graph/NativeCubeConnections.ts",
         "frontend/comfyui/ui/cube/migration/LegacyCubeDefinitionSerializer.ts",
         "frontend/comfyui/ui/cube/version/ComfyCubeVersionReplacementAdapter.ts",
+        "frontend/comfyui/ui/graph/ComfyPromptChoices.ts",
         "frontend/comfyui/ui/graph/GraphQuery.ts",
         "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
         "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts",
@@ -21838,6 +21914,7 @@
         "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts",
+        "frontend/comfyui/ui/graph/ComfyPromptChoices.ts",
         "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
         "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
         "frontend/comfyui/ui/graph/Markers.ts",
@@ -22131,6 +22208,7 @@
         "frontend/comfyui/ui/cube/CubeNestedWidgetRestoration.ts",
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts",
+        "frontend/comfyui/ui/graph/ComfyPromptChoices.ts",
         "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
         "frontend/comfyui/ui/graph/DirtySnapshotter.ts",
         "frontend/comfyui/ui/graph/Markers.ts",
@@ -25547,6 +25625,7 @@
         "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
         "frontend/comfyui/ui/cube/migration/LegacyCubeDefinitionSerializer.ts",
         "frontend/comfyui/ui/cube/migration/LegacySubgraphInstanceReconciler.ts",
+        "frontend/comfyui/ui/graph/ComfyPromptChoices.ts",
         "frontend/comfyui/ui/graph/SubgraphBoundaryWidgetIdentities.ts",
         "frontend/comfyui/ui/graph/SubgraphWidgetValueRebinder.ts",
         "frontend/comfyui/ui/graph/SurfaceNodeResolver.ts",

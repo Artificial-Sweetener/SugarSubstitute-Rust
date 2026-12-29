@@ -48,6 +48,7 @@ import { findRunImages, runImagesBySource } from './RunImages.js';
 import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
 import { ComfyCubeLivePreview, } from './ComfyCubeLivePreview.js';
 import { workflowSessionKey } from './WorkflowSessionKey.js';
+import { ComfyPromptChoices } from '../../graph/ComfyPromptChoices.js';
 import { isRecord } from '../../types/common.js';
 /** Supply one result/session authority to all views and one observer to the existing queue bridge. */
 export class ComfyWorkflowExecutionRuntime {
@@ -132,7 +133,7 @@ export class ComfyWorkflowExecutionRuntime {
         const account = new ComfyUserFiles(() => options.api);
         this.wildcardFiles = new ComfyWildcardFiles((path, init) => account.fetch(path, init));
         this.wildcardLibrary = new WildcardLibrary(this.wildcardFiles, (error) => options.logger.error('SugarCubes could not read the wildcard folder.', { error }));
-        this.wildcards = new ComfyWildcardPrompts(() => options.app, this.wildcardLibrary, options.resolveWildcards);
+        this.wildcards = new ComfyWildcardPrompts(() => options.app, this.wildcardLibrary, new ComfyPromptChoices(options.createNode), options.resolveWildcards);
         this.previews = new ComfyWorkflowPreviewDelivery(this.results, options.logger, (frame) => this.canvases.preview(frame));
         this.#cubePreviews = new ComfyCubeLivePreview(this.sessions, this.results, this.previews, options.previewUrls, () => options.clock.now(), options.previewVisibility);
         this.outputs = new ComfyWorkflowOutputProjection(this.#cubePreviews, this.sessions, this.results);

@@ -631,6 +631,7 @@
     "native-projected-numeric-edits"
   ],
   "prompt-scene-wildcards.live.ts": [
+    "native-prompt-node-text",
     "scene-press-shares-seed",
     "scene-press-shares-unseeded-draw"
   ],

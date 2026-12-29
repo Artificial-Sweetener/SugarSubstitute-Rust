@@ -18,7 +18,10 @@
 import { jest } from '@jest/globals';
 import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
 import { ComfyQueuePresses } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.js';
-import { ComfyWorkflowScenePrompts } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.js';
+import {
+  ComfyWorkflowScenePrompts,
+  queuedPromptTexts,
+} from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.js';
 import { WorkflowSubmissionContexts } from '../../../frontend/comfyui/ui/execution/application/WorkflowSubmissionContexts.js';
 import { workflowSessionId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
 import { cubeFacePromptRole } from '../../../frontend/comfyui/ui/surface/CubeFacePromptPolicy.js';
@@ -216,16 +219,15 @@ test('scenes expand on a plain-HTTP origin, where crypto.randomUUID does not exi
 });
 
 test('a scene prompt keeps its scene texts through preparation copies for direct execution', () => {
-  const f = fixture('a castle\n\n**Morning\nsunrise\n\n**Night\nstars');
+  const typed = 'a castle\n\n**Morning\nsunrise\n\n**Night\nstars';
+  const f = fixture(typed);
   const [, night] = f.scenes.expand(f.payload) ?? [];
-  const prepared = { ...(night as object), extra_data: { saving: true } };
+  const prepared = { ...(night as { output: Record<string, unknown> }), extra_data: { a: 1 } };
   expect(f.scenes.expand(prepared)).toBeNull();
-  expect(
-    f.scenes.workflow(prepared, {
-      nodes: [{ id: 6, widgets_values: ['a castle\n\n**Morning\nsunrise\n\n**Night\nstars'] }],
-    }),
-  ).toEqual({ nodes: [{ id: 6, widgets_values: ['a castle\n\nstars'] }] });
-  expect(JSON.stringify(prepared)).not.toContain('sceneTexts');
+  expect(queuedPromptTexts(graph('edited since'), prepared)).toEqual([
+    { node: '6', input: 'text', typed, drawn: false },
+  ]);
+  expect(JSON.stringify(prepared)).not.toContain('Morning');
 });
 
 test('a refused scene queue tells the user why and queues nothing', async () => {

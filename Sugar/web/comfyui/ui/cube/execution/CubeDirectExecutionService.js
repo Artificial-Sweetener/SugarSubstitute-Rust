@@ -43,15 +43,12 @@ export class CubeDirectExecutionService {
      */
     async capture(comfyPayload, queueOptions = {}, submission = {}) {
         const { stack, workflow: serialized } = this.#page(submission);
-        const scene = this.options.sceneWorkflow
-            ? this.options.sceneWorkflow(comfyPayload, serialized)
+        const resolved = this.options.resolveWorkflow
+            ? await this.options.resolveWorkflow(comfyPayload, serialized)
             : serialized;
-        const authored = this.options.resolveWorkflow
-            ? await this.options.resolveWorkflow(comfyPayload, scene)
-            : scene;
         const preparation = this.options.prepareInputs
-            ? await this.options.prepareInputs({ workflow: authored }, submission)
-            : { payload: { workflow: authored } };
+            ? await this.options.prepareInputs({ workflow: resolved }, submission)
+            : { payload: { workflow: resolved } };
         const prepared = preparation.payload;
         if (!isRecord(prepared) || !isRecord(prepared.workflow))
             throw new Error('Canvas input preparation returned an invalid workflow.');
@@ -119,7 +116,6 @@ export function createCubeDirectExecution(options) {
         getGraph: options.getGraph,
         getStack: options.getStack,
         ...(options.prepareInputs ? { prepareInputs: options.prepareInputs } : {}),
-        ...(options.sceneWorkflow ? { sceneWorkflow: options.sceneWorkflow } : {}),
         ...(options.resolveWorkflow ? { resolveWorkflow: options.resolveWorkflow } : {}),
     });
 }

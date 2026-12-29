@@ -23,6 +23,10 @@ export type NumericVector = number[] | Float32Array | Float64Array;
 
 export interface ComfyWidget {
   isVisible?: unknown;
+  /** Marks a text field whose `{a|b}` choices ComfyUI draws when it queues the field. */
+  dynamicPrompts?: unknown;
+  /** Returns the value ComfyUI queues for this field. */
+  serializeValue?: unknown;
   name: string;
   value?: unknown;
   last_value?: unknown;

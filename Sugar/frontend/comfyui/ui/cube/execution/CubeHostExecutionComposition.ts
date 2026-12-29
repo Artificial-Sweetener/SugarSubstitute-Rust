@@ -50,13 +50,12 @@ export interface CubeHostExecutionOptions {
   prepareCanvasInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
 }
 
-/** Expand prompt scenes and give directly executed workflows their scene's prompt texts. */
+/** Expand prompt scenes. */
 export interface CubeHostScenePrompts {
   expand(payload: unknown): readonly unknown[] | null;
-  workflow(payload: unknown, workflow: unknown): unknown;
 }
 
-/** Resolve the wildcards of a queued prompt and of a workflow sent to run directly. */
+/** Resolve a queued prompt's wildcards, and give a workflow sent to run directly its texts. */
 export interface CubeHostWildcardPrompts {
   prompt(payload: unknown): Promise<unknown>;
   workflow(payload: unknown, workflow: unknown): Promise<unknown>;
@@ -84,7 +83,6 @@ export function createCubeHostExecution(options: CubeHostExecutionOptions): Cube
     getGraph: options.getGraph,
     getStack: options.getStack,
     ...(options.prepareCanvasInputs ? { prepareInputs: options.prepareCanvasInputs } : {}),
-    sceneWorkflow: (payload, workflow) => scenes.workflow(payload, workflow),
     resolveWorkflow: (payload, workflow) => wildcards.workflow(payload, workflow),
   });
   const transport = new ComfyDirectPromptTransport({ api: options.api });

@@ -33,6 +33,7 @@ import { ComfyCubeRuntimeLifecycle } from './ui/cube/ComfyCubeRuntimeLifecycle.j
 import { projectCubeProximityPreviewLinks } from './ui/surface/CubeProximityPreviewLinks.js';
 import { CubeAuthoringHostCommands } from './ui/cube/CubeAuthoringHostCommands.js';
 import { createCubeHostExecution } from './ui/cube/execution/CubeHostExecutionComposition.js';
+import { createLiveComfyNode } from './ui/graph/ComfyNodeFactoryHost.js';
 import { createWorkflowCanvasComposition } from './ui/relations/WorkflowCanvasComposition.js';
 import { ComfyCanvasHistoryAdapter } from './ui/surface/ComfyCanvasHistoryAdapter.js';
 import { proximityWorkflowConnections } from './ui/overlays/proximity/ProximityWorkflowConnections.js';
@@ -119,6 +120,7 @@ const {
   app: appRef,
   document: documentRef ?? document,
   getLiteGraph: () => adapter.getLiteGraph?.(),
+  createNode: (type) => createLiveComfyNode(adapter.getLiteGraph(), type),
   stackControls: () => workflowWorkspace.masonry.stackControls(),
   stopSending: () => promptQueueBridge.stopSending(),
   getCubeOrder: () => cubeRuntimeLifecycle.current()?.chain.order() ?? null,

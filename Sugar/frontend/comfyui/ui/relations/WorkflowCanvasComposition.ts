@@ -37,6 +37,7 @@ import {
   OwnReleaseNotesSource,
   comfyReleaseNotesBackend,
 } from '../core/release_notes/OwnReleaseNotesSource.js';
+import type { ComfyNode } from '../types/graph.js';
 import type { DimensionFieldTarget } from '../editor_actions/application/CanvasDimensionFields.js';
 import type { ContextMenuEntry } from '../menus/ContextMenu.js';
 import { ComfyWorkflowWorkspace } from '../surface/ComfyWorkflowWorkspace.js';
@@ -59,6 +60,8 @@ export function createWorkflowCanvasComposition(
   > & {
     api: unknown;
     logger: Pick<Console, 'error' | 'warn'>;
+    /** Create a ComfyUI node outside every graph, or null when ComfyUI cannot. */
+    createNode: (type: string) => ComfyNode | null;
     /** Show a non-blocking notification through the product's toast owner. */
     notify(severity: 'error' | 'warn', title: string, message: string): void;
   },
@@ -107,6 +110,7 @@ export function createWorkflowCanvasComposition(
     api: options.api,
     logger: options.logger,
     notify: options.notify,
+    createNode: options.createNode,
     resolveWildcards: () => promptPreferences.current().resolveOnGeneration,
   });
   const danbooru = new DanbooruRoutes((path, init) => {
