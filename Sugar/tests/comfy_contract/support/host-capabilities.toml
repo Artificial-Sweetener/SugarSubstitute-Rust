@@ -2834,6 +2834,22 @@ consumers = [
 ]
 
 [[capability]]
+id = "notice-graph-changes-that-call-no-graph"
+interaction = "Notice graph changes that call no graph callback"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["host-browser-members", "installed-socket-ownership-refresh"]
+consumers = ["frontend/comfyui/ui/overlays/OverlayManager.ts"]
+
+[[capability]]
 id = "open-comfy-s-node-menu-for-the"
 interaction = "Open Comfy's node menu for the selected Cube"
 operation = "invoke"

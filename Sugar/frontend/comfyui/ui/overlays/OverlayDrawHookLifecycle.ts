@@ -224,7 +224,7 @@ export class OverlayDrawHookLifecycle {
    */
   private refreshProximityAfterGraphChange(graph: ComfyGraph): void {
     if (!graph) return;
-    const version: unknown = Reflect.get(graph, '_version');
+    const version = graph._version;
     if (!this.graphVersions.has(graph)) {
       this.graphVersions.set(graph, version);
       return;

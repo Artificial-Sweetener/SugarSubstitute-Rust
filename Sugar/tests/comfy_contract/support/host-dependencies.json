@@ -3548,15 +3548,17 @@
     "owner import frontend/comfyui/ui/graph/GroupMetadata.ts"
   ],
   "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": [
-    "dynamic member _version",
     "host member canvas.graph",
     "host member canvas.onDrawBackground",
     "host member canvas.onDrawForeground",
+    "host member graph._version",
     "host member liteGraph?.LGraphCanvas",
     "host member liteGraph?.LGraphCanvas?.prototype",
+    "host private member _version",
     "host prototype member LGraphCanvas.drawForeground",
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
     "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
+    "typed host member ComfyGraph._version",
     "typed host member LiteGraphHost.LGraphCanvas"
   ],
   "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": [

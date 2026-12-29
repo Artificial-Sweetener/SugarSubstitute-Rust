@@ -127,6 +127,8 @@ export interface ComfyGraph extends ComfyGraphExtraOwner {
   links?: Record<string, ComfyLink> | Map<GraphId, ComfyLink> | ComfyLink[];
   _links?: Record<string, ComfyLink> | Map<GraphId, ComfyLink> | ComfyLink[];
   _subgraphs?: Map<GraphId, unknown>;
+  /** Moves with every change of the graph's nodes and links. */
+  readonly _version?: unknown;
   canvas?: ComfyCanvas;
   add?(item: ComfyNode | ComfyGroup): void;
   remove?(item: ComfyNode | ComfyGroup): void;

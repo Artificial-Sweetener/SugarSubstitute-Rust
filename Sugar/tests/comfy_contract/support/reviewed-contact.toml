@@ -398,7 +398,6 @@ held_by = "The consuming module's tests for its allowed keys and a malformed val
 "frontend/comfyui/ui/graph/ComfyStoredFieldAddress.ts" = ["dynamic member widgetId"]
 "frontend/comfyui/ui/graph/ComfyWidgetLabel.ts" = ["dynamic member label"]
 "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts" = ["dynamic member 0", "dynamic member 1"]
-"frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts" = ["dynamic member _version"]
 "frontend/comfyui/ui/picker/ComfyCubePickerCreationAdapter.ts" = ["dynamic member create"]
 "frontend/comfyui/ui/picker/vue/CubeStackCart.ts" = ["dynamic member value"]
 "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts" = ["dynamic member value"]

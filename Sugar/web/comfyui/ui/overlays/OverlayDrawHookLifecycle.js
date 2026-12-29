@@ -195,7 +195,7 @@ export class OverlayDrawHookLifecycle {
     refreshProximityAfterGraphChange(graph) {
         if (!graph)
             return;
-        const version = Reflect.get(graph, '_version');
+        const version = graph._version;
         if (!this.graphVersions.has(graph)) {
             this.graphVersions.set(graph, version);
             return;

@@ -792,6 +792,13 @@ behavior = "Retain the host canvas receiver and native drawing order. Install on
 fixtures = ["tests/comfy_contract/integration/prototypes.live.ts::upstream LiteGraph prototypes retain their native descriptors before SugarCubes installs its hooks", "tests/frontend_core/integration/ui_hooks.test.ts::overlay hook leaves native connection drawing untouched"]
 
 [[interaction]]
+name = "Notice graph changes that call no graph callback"
+owner = "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts"
+dependencies = ["host member graph._version", "host private member _version", "typed host member ComfyGraph._version"]
+behavior = "Compare the revision of the graph on screen with the one seen at the last draw, and schedule the proximity preview when it moved. Comfy redraws after a disconnect but calls no graph callback for it."
+fixtures = ["tests/comfy_contract/integration/native-overlay-lifecycle.live.ts::native socket connect and disconnect update both ends and the installed proximity preview", "tests/comfy_contract/integration/host-members.live.ts::live host members consumed by SugarCubes remain reachable on the representative graph"]
+
+[[interaction]]
 name = "Track native node collapse transitions"
 owner = "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts"
 dependencies = ["host prototype member LGraphNode.collapse", "typed host member LiteGraphHost.LGraphNode"]

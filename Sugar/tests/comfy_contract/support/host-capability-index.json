@@ -1536,6 +1536,9 @@
     "host member graph.__sugarcubes_proximity_mutation_wrapped": [
       "own-the-native-proximity-graph-subscription"
     ],
+    "host member graph._version": [
+      "notice-graph-changes-that-call-no-graph"
+    ],
     "host member graph.contains": [
       "bind-active-toolbar"
     ],
@@ -1832,6 +1835,9 @@
     ],
     "host private member _subgraphs": [
       "read-live-native-subgraph-registries"
+    ],
+    "host private member _version": [
+      "notice-graph-changes-that-call-no-graph"
     ],
     "host private member _vnode": [
       "read-vue-s-native-render-tree-from"
@@ -3309,6 +3315,9 @@
     "typed host member ComfyGraph._links": [
       "resolve-and-enumerate-native-graph-links"
     ],
+    "typed host member ComfyGraph._version": [
+      "notice-graph-changes-that-call-no-graph"
+    ],
     "typed host member ComfyGraph.afterChange": [
       "enter-and-finish-changes-on-the-native"
     ],
@@ -3981,6 +3990,7 @@
       "render-managed-group-title-icons"
     ],
     "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts": [
+      "notice-graph-changes-that-call-no-graph",
       "paint-overlays-during-the-native-canvas-foreground"
     ],
     "frontend/comfyui/ui/overlays/OverlayGraphHookLifecycle.ts": [
@@ -4559,6 +4569,7 @@
     ],
     "host-browser-members": [
       "capture-the-native-workflow-tab-reorder-action",
+      "notice-graph-changes-that-call-no-graph",
       "read-and-assign-the-native-socket-indices",
       "read-the-native-workflow-tabs-in-host",
       "resolve-and-assign-native-link-endpoint-ids",
@@ -4666,6 +4677,9 @@
     ],
     "installed-sidebar-scrollbar": [
       "replace-native-scrollpanel-bars"
+    ],
+    "installed-socket-ownership-refresh": [
+      "notice-graph-changes-that-call-no-graph"
     ],
     "installed-widget-components": [
       "identify-native-vue-components-in-mounted-trees",
@@ -7847,6 +7861,7 @@
     ],
     "frontend/comfyui/ui/overlays/OverlayManager.ts": [
       "mark-the-active-graph-dirty-subscription",
+      "notice-graph-changes-that-call-no-graph",
       "own-the-native-proximity-graph-subscription",
       "paint-overlays-during-the-native-canvas-foreground",
       "select-the-displayed-canvas-graph-before-a",
@@ -17935,6 +17950,45 @@
         "contracts": [
           "background-model-choice-refresh",
           "mounted-loader-combo-refresh"
+        ]
+      },
+      "aliases": []
+    },
+    "notice-graph-changes-that-call-no-graph": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/overlays/OverlayManager.ts"
+      ],
+      "interaction": "Notice graph changes that call no graph callback",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "host-browser-members",
+          "installed-socket-ownership-refresh"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/overlays/OverlayDrawHookLifecycle.ts",
+      "forms": [
+        "host member graph._version",
+        "host private member _version",
+        "typed host member ComfyGraph._version"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/comfy_contract/integration/native-overlay-lifecycle.live.ts::native socket connect and disconnect update both ends and the installed proximity preview",
+          "tests/comfy_contract/integration/host-members.live.ts::live host members consumed by SugarCubes remain reachable on the representative graph"
+        ],
+        "contracts": [
+          "host-browser-members",
+          "installed-socket-ownership-refresh"
         ]
       },
       "aliases": []
