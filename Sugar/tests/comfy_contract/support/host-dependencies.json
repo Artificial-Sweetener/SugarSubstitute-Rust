@@ -6173,6 +6173,7 @@
     "owner import frontend/comfyui/ui/core/ComfyVueComponents.ts"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeFieldRowStyles.ts": [
+    "native selector consumer [data-testid=\"node-widget\"]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "product CSS custom property --sc-control-bottom-stroke",
     "product CSS custom property --sc-control-stroke",

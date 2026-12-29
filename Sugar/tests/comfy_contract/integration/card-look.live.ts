@@ -104,7 +104,8 @@ function measureCard(card: Element, captions: readonly string[]): Look {
     if (title) look.title = `${type(title)} at ${place(title)}`;
   }
   for (const caption of captions) {
-    const row = [...card.querySelectorAll('[data-testid="node-widget"]')].find((candidate) =>
+    // The row in the field list: the field itself, or the grid some versions wrap it in.
+    const row = [...card.querySelectorAll('[data-testid="node-widgets"] > *')].find((candidate) =>
       shows(candidate, caption),
     );
     const label = row && shows(row, caption);

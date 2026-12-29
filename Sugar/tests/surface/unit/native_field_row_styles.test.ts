@@ -136,6 +136,21 @@ test('a graph text box keeps its socket where a workspace text box hides it', ()
   expect(styled(workspaceSocket, 'display:none')).toBe(true);
 });
 
+test('a text box a host wraps twice stands beside its socket, and fills a workspace row', () => {
+  const row =
+    '<div data-sc-style-row data-sc-style-kind="multiline"><div data-testid="node-widget"><div class="socket"></div><div class="wrapper"><div data-sc-style-control><textarea></textarea></div></div></div></div>';
+  for (const surface of ['graph', 'workspace'] as const) {
+    const fields = mountCard(surface, row);
+    const field = fields.querySelector('[data-testid="node-widget"]')!;
+    expect(styled(field, 'display:none')).toBe(false);
+    expect(styled(field, 'display:block')).toBe(surface === 'workspace');
+    expect(styled(fields.querySelector('.socket')!, 'display:none')).toBe(surface === 'workspace');
+    expect(styled(fields.querySelector('.wrapper')!, 'display:contents')).toBe(true);
+    const box = fields.querySelector('[data-sc-style-control]')!;
+    expect(styled(box, 'grid-column:2 / -1')).toBe(true);
+  }
+});
+
 test('a widget a theme mounts outside the field list keeps its own layout', () => {
   const fields = mountCard(
     'graph',

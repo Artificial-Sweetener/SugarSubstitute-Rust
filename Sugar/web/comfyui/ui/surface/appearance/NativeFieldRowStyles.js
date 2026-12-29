@@ -17,7 +17,7 @@
  * Lay out a themed card's field rows as the workspace shows them, on the graph as in the
  * workspace: the caption at the row's start and the value at its own size against the row's end.
  */
-import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_FIELDS, COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { FIELD_SOCKET_INSET, nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
 import { GROWING_LIST, GROWING_ROW, GROWING_ROW_SHARE } from './NativeGrowingRows.js';
 /** A card projected into the workspace. */
@@ -43,9 +43,12 @@ const LAYOUT_ROW = `${ROW}[data-sc-style-layout]`;
  */
 const GRAPH_FIELDS = `${COMFY_NODE_CARD} [data-sc-style-fields]:not(${WORKSPACE_CARD} *)`;
 const GRAPH_ROW = `${GRAPH_FIELDS} > [data-sc-style-row]`;
-/** The width of a row's socket column on the graph, where the card's edge holds the socket. */
+/** A text box's row, and the host's own grid inside it on a host that puts one there. */
+const TEXT_ROW = '[data-sc-style-row][data-sc-style-kind="multiline"]';
+const NESTED_FIELD = `> ${COMFY_CARD_FIELDS.row}`;
 /** The least height a field takes in its row, inside the row's padding. */
 const FIELD_MIN_HEIGHT = '33px';
+/** The width of a row's socket column on the graph, where the card's edge holds the socket. */
 const GRAPH_SOCKET_COLUMN = '30px';
 /** The width of a row's socket column in the workspace, beside the row's own inset. */
 const WORKSPACE_SOCKET_COLUMN = '20px';
@@ -64,8 +67,10 @@ export function nativeFieldRowCss() {
     ${ROW}[data-sc-style-kind="multiline"] { padding-right:10px; }
     /* A workspace card shows no sockets, so its text boxes take the whole row. The workspace
        sizes a text box by its text, not by the height the host states for its node. */
-    ${WORKSPACE_CARD} [data-sc-style-row][data-sc-style-kind="multiline"] { display:block; height:auto !important; }
-    ${WORKSPACE_CARD} [data-sc-style-row][data-sc-style-kind="multiline"] > :first-child { display:none; }
+    ${WORKSPACE_CARD} ${TEXT_ROW} { display:block; height:auto !important; }
+    ${WORKSPACE_CARD} ${TEXT_ROW} ${NESTED_FIELD} { display:block; }
+    ${WORKSPACE_CARD} ${TEXT_ROW} > :first-child:not(${COMFY_CARD_FIELDS.row}),
+    ${WORKSPACE_CARD} ${TEXT_ROW} ${NESTED_FIELD} > :first-child { display:none; }
     ${ROW} > [data-sc-style-control], ${ROW} [data-sc-style-layout]:where(:not([data-sc-style-row], ${VALUE_CHOICE})) {
       min-width:0; width:100%; height:auto; min-height:${FIELD_MIN_HEIGHT};
       grid-column:2;
@@ -74,6 +79,9 @@ export function nativeFieldRowCss() {
     :where(${ROW_FORMS}) :not([data-sc-style-row]):has(> [data-sc-style-layout]:not(${VALUE_CHOICE})) {
       display:block; grid-column:2 / -1; grid-row:1; min-width:0;
     }
+    /* Such a host wraps a text box twice; the box itself takes the wrapper's place. */
+    ${ROW}[data-sc-style-kind="multiline"] ${NESTED_FIELD} > :has(> [data-sc-style-control]) { display:contents; }
+    ${ROW}[data-sc-style-kind="multiline"] ${NESTED_FIELD} > * > [data-sc-style-control] { grid-column:2 / -1; }
     /* A row that is its own layout holds the field's height in its socket column, inside the
        row's padding, as the layout inside a row holds it elsewhere. */
     ${LAYOUT_ROW} { ${FIELD_SOCKET_INSET}:${WORKSPACE_SOCKET_COLUMN}; }
