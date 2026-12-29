@@ -125,6 +125,22 @@ impl ResourceCoordinator {
         Ok(())
     }
 
+    /// Give up a failed association together with the successor another client's retry may
+    /// have admitted for it. The caller checked that this outage belongs to its client.
+    pub(super) fn abandon_outage(
+        &mut self,
+        failed: LeaseKey,
+        transition: &mut ResourceTransition,
+    ) -> Result<(), LifecycleRejection> {
+        let successor = self.outages.remove(&failed.id).and_then(|outage| outage.replacement);
+        for lease in [Some(failed), successor].into_iter().flatten() {
+            if self.live_lease(lease) {
+                self.release_lease(lease, transition)?;
+            }
+        }
+        Ok(())
+    }
+
     fn checked_outage(
         &self,
         binding: ClientBinding,

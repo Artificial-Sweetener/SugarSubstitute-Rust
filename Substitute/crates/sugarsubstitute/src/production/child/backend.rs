@@ -41,6 +41,8 @@ pub(super) struct RunningBackendBinding {
     retry_expired: bool,
     retry_admitted: bool,
     awaiting_positive: Option<LeaseReference>,
+    /// The parent accepted the user's restart; this backend still runs but is on its way out.
+    restarting: bool,
 }
 impl RunningBackendBinding {
     pub(super) fn new(
@@ -60,7 +62,22 @@ impl RunningBackendBinding {
             retry_expired: false,
             retry_admitted: false,
             awaiting_positive: None,
+            restarting: false,
         })
+    }
+    /// The parent accepted a restart of this backend.
+    pub(super) fn restart_accepted(&mut self) {
+        self.restarting = true;
+    }
+    /// Whether a backend is on its way back without anyone having to ask for it.
+    pub(super) fn returning(&self) -> bool {
+        self.restarting
+            || self.awaiting_positive.is_some()
+            || (self.retry.is_some() && !self.retry_expired)
+    }
+    /// Whether the mounted backend died and no successor has answered yet.
+    pub(super) fn lost(&self) -> bool {
+        self.outage.is_some()
     }
     /// Select the current healthy lease without granting Root or browser authority.
     pub(super) fn reload_lease(&self, identity: MainIdentity) -> Result<LeaseReference> {
@@ -74,9 +91,10 @@ impl RunningBackendBinding {
         Ok(self.current)
     }
     /// Rebind presentation only; backend lease, connection and output custody are retained.
+    /// A backend that died meanwhile stays the reload's to report.
     pub(super) fn reload_main(&mut self, previous: MainIdentity, next: MainIdentity) -> Result<()> {
-        self.reload_lease(previous)?;
-        if previous.run != next.run
+        if previous != self.identity
+            || previous.run != next.run
             || next.launch.get() <= previous.launch.get()
             || next.navigation.get() <= previous.navigation.get()
         {
@@ -119,6 +137,7 @@ impl RunningBackendBinding {
         let previous =
             self.outage.filter(|old| old.failed != failed).map(|old| self.key(old.failed));
         self.awaiting_positive = None;
+        self.restarting = false;
         self.outage =
             Some(Outage { failed, ready: ready && !self.retry_expired, displayed: state });
         Ok(changed.then_some((state, previous)))

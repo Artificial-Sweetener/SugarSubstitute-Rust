@@ -152,6 +152,9 @@ impl StartupBackend for ProductionChild {
     ) -> BackendResult<()> {
         ProductionChild::retry_attempt(self, identity, prepared)
     }
+    fn reload_waits(&self, reason: sugarsubstitute_desktop::MainReloadReason) -> bool {
+        ProductionChild::reload_waits(self, reason)
+    }
     fn advance_reload(&mut self, prepared: &mut Self::Prepared) -> BackendResult<()> {
         ProductionChild::advance_reload(self, prepared)
     }

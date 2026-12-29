@@ -108,6 +108,13 @@ impl ProductionChild {
                 Control::MainRetired(_) => self.shutdown.main_retirement_ack = true,
                 Control::ExitIntent => self.shutdown.intent_done = true,
                 Control::ExitCompleted => self.shutdown.completed_done = true,
+                Control::RestartBackend(identity, _)
+                    if refused_restart.is_none() && identity == self.identity =>
+                {
+                    if let Some(running) = &mut self.running_backend {
+                        running.restart_accepted();
+                    }
+                }
                 _ => {}
             }
             self.shutdown.pending = None;

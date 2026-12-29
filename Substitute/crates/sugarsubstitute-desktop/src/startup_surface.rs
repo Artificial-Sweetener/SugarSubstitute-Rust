@@ -108,6 +108,10 @@ impl Splash {
         self.initialize(options, target, proxy, content, None)?;
         Ok(receipt)
     }
+    /// Whether the user sees this splash: it showed its first frame and has not begun to go.
+    pub(super) fn shown(&self) -> bool {
+        self.presented && !self.retiring
+    }
     /// Bind a retry to fresh pixels; an exposed prior-launch frame cannot submit this launch.
     pub(super) fn bind_launch(&mut self, launch: sugarsubstitute_contracts::startup::LaunchId) {
         if self.launch != launch && !self.retiring {
@@ -310,11 +314,13 @@ mod tests {
         splash.state.retained = Some(validator.finish()?);
         splash.bind_launch(first);
         assert!(splash.presented);
+        assert!(splash.shown());
         assert!(splash.state.retained.is_some());
         assert_eq!(released.load(Ordering::SeqCst), 0);
         splash.bind_launch(next);
         assert_eq!(splash.launch, next);
         assert!(!splash.presented);
+        assert!(!splash.shown());
         assert!(splash.state.retained.is_none());
         assert_eq!(released.load(Ordering::SeqCst), 1);
         splash.presented = true;
@@ -322,6 +328,7 @@ mod tests {
         splash.bind_launch(first);
         assert_eq!(splash.launch, next);
         assert!(splash.presented);
+        assert!(!splash.shown(), "a splash on its way out no longer replaces the window");
         // No native slots exist in this fixture; retirement still cannot invent a frame receipt.
         assert!(splash.retire_step().is_err());
         assert!(splash.retired);

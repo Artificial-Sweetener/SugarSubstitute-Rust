@@ -108,14 +108,21 @@ impl ProductionChild {
         }
         self.bootstrap.channel_mut().consume_reply(header)?;
         self.acquire = None;
-        self.failed = true;
         self.grant = None;
+        self.fail_attempt(StartupFailure::new(cause.classification(), Box::new(cause)))
+    }
+    /// End the current attempt over `failure`, once. Whatever fails after it follows from it or
+    /// from its cleanup, and the application already decided.
+    pub(super) fn fail_attempt(&mut self, failure: StartupFailure) -> Result<()> {
+        if self.failed || self.attempt.is_some() {
+            tracing::info!(operation="startup_attempt_later_failure",identity=?self.identity,
+                failure=%failure,"The attempt had already failed");
+            return Ok(());
+        }
+        self.failed = true;
         self.push_event(StartupEvent::new(
             self.identity.launch,
-            StartupObservation::Failed(StartupFailure::new(
-                cause.classification(),
-                Box::new(cause),
-            )),
+            StartupObservation::Failed(failure),
         ))
     }
     /// Close only this attempt's finite main/output work; capture and channel stay live.

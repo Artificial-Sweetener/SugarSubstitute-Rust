@@ -126,6 +126,62 @@ fn retry_waits_for_settlement_and_original_cause_transfer_then_replays_exactly()
     Ok(())
 }
 
+/// The backend died while its page still loaded. That start gives up its outage, and the next
+/// one acquires the same target again.
+#[test]
+fn an_attempt_that_lost_its_backend_releases_the_target_for_the_next_one() -> TestResult {
+    for settled_first in [false, true] {
+        let (mut coordinator, old) = failed_granted()?;
+        if settled_first {
+            observe(&mut coordinator, ResourceObservation::Settled(old.resource))?;
+        }
+        let mut transition = ResourceTransition::default();
+        coordinator.release_attempt(binding(1)?, old, &mut transition)?;
+        assert!(transition.effects.is_empty(), "the dead backend's own cleanup already runs");
+        assert_eq!(
+            coordinator.invalidated_lease(binding(1)?, old),
+            Err(LifecycleRejection::StaleIdentity)
+        );
+        assert_eq!(coordinator.retained_lease_associations(), 0);
+        if !settled_first {
+            assert!(!coordinator.attempt_released(binding(1)?, old)?);
+            observe(&mut coordinator, ResourceObservation::Settled(old.resource))?;
+        }
+        assert!(coordinator.take_failure(old.resource)?.is_some());
+        let again = request(1, 2, ResourceCommand::Acquire(target(8188, true)?))?;
+        let next = lease(&submit(&mut coordinator, again)?)?;
+        assert!(next.resource.generation > old.resource.generation);
+        assert!(coordinator.attempt_released(binding(1)?, old)?);
+    }
+    Ok(())
+}
+
+/// Another window's restart already brought a successor for the attempt that ends; it goes too.
+#[test]
+fn an_attempt_that_ends_during_another_windows_restart_releases_its_successor() -> TestResult {
+    let mut coordinator = ResourceCoordinator::new(owner()?);
+    register(&mut coordinator, 1, "restarting-window")?;
+    register(&mut coordinator, 2, "loading-window")?;
+    let shared = target(8188, true)?;
+    let acquire = |run| request(run, 1, ResourceCommand::Acquire(shared.clone()));
+    let first = lease(&submit(&mut coordinator, acquire(1)?)?)?;
+    let second = lease(&submit(&mut coordinator, acquire(2)?)?)?;
+    ready(&mut coordinator, first, 8188, true)?;
+    observe(&mut coordinator, death(first, 7)?)?;
+    let _cause = settled_cause(&mut coordinator, first.resource)?;
+    let restart = request(1, 2, ResourceCommand::RetryDead(first))?;
+    let successor = lease(&submit(&mut coordinator, restart)?)?;
+    assert_eq!(coordinator.snapshot().leases, 2);
+    let mut transition = ResourceTransition::default();
+    coordinator.release_attempt(binding(2)?, second, &mut transition)?;
+    assert!(transition.effects.is_empty(), "the other window keeps its restarted backend");
+    assert_eq!(coordinator.snapshot().leases, 1);
+    assert!(coordinator.attempt_released(binding(2)?, second)?);
+    assert_eq!(coordinator.invalidated_lease(binding(1)?, first)?, InvalidatedLeaseState::Retrying);
+    ready(&mut coordinator, successor, 8188, true)?;
+    Ok(())
+}
+
 #[test]
 fn rejected_dead_facts_return_owned_causes_and_generic_failure_does_not_authorize_retry()
 -> TestResult {

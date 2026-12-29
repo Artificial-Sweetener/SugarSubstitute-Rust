@@ -14,7 +14,9 @@ mod tests;
 /// The bounded reason a backend preparation failed, shown to the person waiting at the splash:
 /// no backend answered in time, it serves another ComfyUI frontend version, or it does not
 /// serve SugarCubes. Any other cause stays a plain preparation failure.
-pub(super) fn preparation_code(cause: &(dyn Error + 'static)) -> LifecycleFailureCode {
+pub(in crate::production) fn preparation_code(
+    cause: &(dyn Error + 'static),
+) -> LifecycleFailureCode {
     use sugarsubstitute_comfy::{
         readiness_campaign::CampaignError, readiness_transport::ReadinessTransportError,
     };

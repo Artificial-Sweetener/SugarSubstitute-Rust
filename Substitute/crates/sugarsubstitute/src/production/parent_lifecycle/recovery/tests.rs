@@ -262,48 +262,15 @@ fn held_timeout_at_original_cutoff_never_admits_effect_or_renews_header() -> Tes
 }
 
 #[test]
-fn native_reload_owner_preserves_current_backend_and_rejects_stale_creation() -> TestResult {
+fn a_reload_matches_the_current_backend_and_rejects_a_replaced_one() -> TestResult {
     let (mut owner, a, b) = initial()?;
-    let backend = Cell::new(a);
-    let main = Cell::new(1_u32);
-    let calls = Cell::new(0);
-    assert_eq!(
-        owner.reload(super::super::replies::reference(a), |lease| {
-            assert_eq!(lease, a);
-            calls.set(calls.get() + 1);
-            main.set(2);
-            Ok(())
-        })?,
-        ()
-    );
-    assert_eq!(calls.get(), 1);
-    assert_eq!(backend.get(), a);
-    assert_eq!(main.get(), 2);
+    let reference = super::super::replies::reference;
+    assert_eq!(owner.reload_lease(reference(a))?, ReloadLease::Live(a));
     let h = pending(&mut owner, a, b)?;
     owner.written(h)?;
     owner.consume_binding(b, None, |_, _| Ok(()))?;
-    backend.set(b);
-    assert_eq!(
-        owner.reload(super::super::replies::reference(b), |lease| {
-            assert_eq!(lease, b);
-            calls.set(calls.get() + 1);
-            backend.set(b);
-            main.set(3);
-            Ok(())
-        })?,
-        ()
-    );
-    assert!(
-        owner
-            .reload(super::super::replies::reference(a), |_| {
-                calls.set(calls.get() + 1);
-                Ok(())
-            })
-            .is_err()
-    );
-    assert_eq!(calls.get(), 2);
-    assert_eq!(backend.get(), b);
-    assert_eq!(main.get(), 3);
+    assert_eq!(owner.reload_lease(reference(b))?, ReloadLease::Live(b));
+    assert!(owner.reload_lease(reference(a)).is_err());
     assert_eq!(owner.running.ok_or(ParentError::WrongPhase)?.lease, b);
     Ok(())
 }
@@ -334,7 +301,9 @@ fn invalidated_release_accepts_only_the_exact_failed_interest() -> TestResult {
     assert_eq!(owner.invalidated_release(super::super::replies::reference(a))?, Some(a));
     assert!(owner.invalidated_release(super::super::replies::reference(b)).is_err());
     assert!(owner.live_lease().is_none());
-    assert!(owner.reload(super::super::replies::reference(a), |_| Ok(())).is_err());
+    // The desktop asks for its reload before it can know that the backend died.
+    assert_eq!(owner.reload_lease(super::super::replies::reference(a))?, ReloadLease::Lost(a));
+    assert!(owner.reload_lease(super::super::replies::reference(b)).is_err());
     assert_eq!(owner.outage.ok_or("Outage cause lost")?.failed, a);
     Ok(())
 }

@@ -15,24 +15,32 @@ pub(crate) const fn replaceable(
 /// One current actor's fixed pending intent; no page or native capability is stored here.
 #[derive(Default)]
 pub(crate) struct ReloadAdmission {
-    pending: bool,
+    pending: Option<MainReloadReason>,
 }
 impl ReloadAdmission {
     /// MainActor supplies whether its window may be replaced; duplicates have no further effect.
+    /// A browser that dies after a reload was asked for is said too: the application may have
+    /// kept the page up until ComfyUI is back, and that page is now gone.
     pub(crate) fn request(
         &mut self,
         replaceable: bool,
         reason: MainReloadReason,
     ) -> Option<MainReloadReason> {
-        if self.pending || !replaceable {
+        let news = match self.pending {
+            None => true,
+            Some(pending) => {
+                pending == MainReloadReason::Navigation && reason == MainReloadReason::ProcessFailed
+            }
+        };
+        if !news || !replaceable {
             return None;
         }
-        self.pending = true;
+        self.pending = Some(reason);
         Some(reason)
     }
     /// Whether this actor asked for the reload that is retiring it.
     pub(crate) fn pending(&self) -> bool {
-        self.pending
+        self.pending.is_some()
     }
 }
 #[cfg(test)]
@@ -64,11 +72,21 @@ mod tests {
     }
     #[test]
     fn navigation_and_process_failure_coalesce_for_one_revealed_actor() {
-        for first in [MainReloadReason::Navigation, MainReloadReason::ProcessFailed] {
-            let mut admission = ReloadAdmission::default();
-            assert_eq!(admission.request(true, first), Some(first));
-            assert_eq!(admission.request(true, MainReloadReason::Navigation), None);
-            assert_eq!(admission.request(true, MainReloadReason::ProcessFailed), None);
-        }
+        let mut admission = ReloadAdmission::default();
+        let failed = Some(MainReloadReason::ProcessFailed);
+        assert_eq!(admission.request(true, MainReloadReason::ProcessFailed), failed);
+        assert_eq!(admission.request(true, MainReloadReason::Navigation), None);
+        assert_eq!(admission.request(true, MainReloadReason::ProcessFailed), None);
+    }
+    /// The page asked for a reload while ComfyUI was away, so it stayed up; then it died.
+    #[test]
+    fn a_browser_that_dies_while_its_reload_waits_is_still_reported_once() {
+        let mut admission = ReloadAdmission::default();
+        let (asked, died) = (MainReloadReason::Navigation, MainReloadReason::ProcessFailed);
+        assert_eq!(admission.request(true, asked), Some(asked));
+        assert_eq!(admission.request(true, asked), None);
+        assert_eq!(admission.request(true, died), Some(died));
+        assert_eq!(admission.request(true, died), None);
+        assert!(admission.pending());
     }
 }

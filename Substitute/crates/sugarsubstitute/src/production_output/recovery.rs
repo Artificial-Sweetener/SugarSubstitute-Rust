@@ -49,7 +49,7 @@ pub(super) fn notice(
     let result = match reply {
         ReplyOutcome::BackendUnavailable {
             failed, status, affected_clients, retry_ready, ..
-        } if matches!(pending.kind, RequestKind::Pull(Some(_)))
+        } if matches!(pending.kind, RequestKind::Pull(_))
             && failed == binding.lease
             && (1..=64).contains(&affected_clients) =>
         {

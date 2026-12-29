@@ -35,7 +35,7 @@ pub(super) fn drain(
             }
         }
         if let Some(addressed) = command.page_delivery() {
-            let owner = session.main.as_ref().map(|owner| (owner.identity(), owner.closing()));
+            let owner = session.main.as_ref().map(|owner| (owner.identity(), owner.page_gone()));
             if !crate::host_contract::page_receives(addressed, content.main_identity(), owner) {
                 continue;
             }

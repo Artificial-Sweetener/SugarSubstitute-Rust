@@ -249,5 +249,37 @@ fn frontend_reload_rebinds_only_current_main_and_preserves_exact_backend_interes
     owner.unavailable(binding.lease, true)?;
     assert!(owner.reload_lease(next).is_err());
     assert_eq!(owner.current, binding.lease);
+    // A backend that dies while its page retires leaves the reload to say so.
+    let last = MainIdentity { launch: LaunchId::new(3)?, navigation: Generation::new(3)?, ..old };
+    owner.reload_main(next, last)?;
+    assert!(owner.lost());
+    Ok(())
+}
+
+#[test]
+fn a_backend_is_returning_only_while_something_brings_it_back() -> Result<()> {
+    let (identity, binding) = fixture()?;
+    let mut running = RunningBackendBinding::new(identity, binding)?;
+    let state = |running: &RunningBackendBinding| (running.returning(), running.lost());
+    assert_eq!(state(&running), (false, false));
+    running.restart_accepted();
+    assert_eq!(state(&running), (true, false));
+    running.unavailable(binding.lease, true)?;
+    assert_eq!(state(&running), (false, true));
+    let failed = running.key(binding.lease);
+    running.retry(identity, failed, Moment::from_nanos(10))?;
+    assert_eq!(state(&running), (true, true));
+    let next = successor(2)?;
+    running.replacing(identity, binding.lease, next)?;
+    running.replaced(identity, binding.lease, next)?;
+    assert_eq!(state(&running), (true, true));
+    running.positive(next)?;
+    assert_eq!(state(&running), (false, false));
+    // A start that failed brings nothing back until someone asks again.
+    running.unavailable(next, true)?;
+    let failed = running.key(next);
+    running.retry(identity, failed, Moment::from_nanos(20))?;
+    running.retry_failed()?;
+    assert_eq!(state(&running), (false, true));
     Ok(())
 }

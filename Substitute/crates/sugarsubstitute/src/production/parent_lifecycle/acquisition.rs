@@ -343,8 +343,9 @@ impl Acquisition {
         {
             return Err(ParentError::ForeignPeer);
         }
-        let old_main_retired = main_identity
-            .is_none_or(|old| old.run == identity.run && old.launch.get() < identity.launch.get());
+        let replaced =
+            |old: MainIdentity| old.run == identity.run && old.launch.get() < identity.launch.get();
+        let old_main_retired = main_identity.is_none_or(replaced);
         let provisional = self.disposition != Some(Disposition::Granted)
             && self.progress == Progress::Written
             && self.lease.is_some()
@@ -354,8 +355,11 @@ impl Acquisition {
         if ((!self.sent || self.disposition.is_none()) && !provisional && !retired_original)
             || (self.retiring && !self.retirement_written())
             || !self.final_write.closed()
+            // A reload that ended before its page was authorized leaves the Main it replaced
+            // as the last one, checked retired.
             || (self.disposition == Some(Disposition::Granted)
-                && (current_lease != self.lease || main_identity != Some(self.identity)))
+                && (current_lease != self.lease
+                    || !main_identity.is_some_and(|main| main == identity || replaced(main))))
             || (self.lease.is_none()
                 && !matches!(
                     self.disposition,

@@ -205,6 +205,8 @@ pub trait StartupBackend {
         identity: MainIdentity,
         prepared: &mut Self::Prepared,
     ) -> BackendResult<()>;
+    /// Whether a reload asked for now has to wait until ComfyUI is back.
+    fn reload_waits(&self, reason: sugarsubstitute_desktop::MainReloadReason) -> bool;
     /// Advance current frontend replacement while preserving the same configuration guard.
     fn advance_reload(&mut self, prepared: &mut Self::Prepared) -> BackendResult<()>;
     /// Start only the existing capture measurement while retaining the current page for final workspace capture.

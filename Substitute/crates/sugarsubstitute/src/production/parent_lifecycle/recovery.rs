@@ -83,6 +83,14 @@ pub(super) struct Retry {
     pub(super) outcome: Option<sugarsubstitute_contracts::lifecycle::RequestOutcome>,
     pub(super) expired: bool,
 }
+/// What the lease a reload names still stands for.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum ReloadLease {
+    /// The healthy current backend interest, which the reload keeps.
+    Live(LeaseKey),
+    /// The current backend interest whose backend died before the reload arrived.
+    Lost(LeaseKey),
+}
 /// These fixed slots store only this one Main's checked lineage, never a second resource policy.
 #[derive(Clone, Copy, Default)]
 pub(super) struct Recovery {
@@ -232,22 +240,22 @@ impl Recovery {
         }
         Ok(Some(outage.failed))
     }
-    /// Preserve only a current healthy running lease as explicit Release/Reload authority.
+    /// Preserve only a current healthy running lease as explicit Release/Restart authority.
     pub(super) fn live_lease(&self) -> Option<LeaseKey> {
         self.outage.is_none().then(|| self.running.map(|value| value.lease)).flatten()
     }
-    /// Admit reload only for the exact healthy current backend interest.
+    /// Match a reload to the exact current backend interest. The desktop cannot know yet that
+    /// a backend died a moment ago, so a dead one is told apart instead of rejected.
     /// Completed handoffs preserve the mounted document; stale and pending interests cannot act.
-    pub(super) fn reload<T>(
+    pub(super) fn reload_lease(
         &self,
         reference: sugarsubstitute_supervision::lifecycle_protocol::LeaseReference,
-        effect: impl FnOnce(LeaseKey) -> Result<T>,
-    ) -> Result<T> {
-        let lease = self.live_lease().ok_or(ParentError::WrongPhase)?;
+    ) -> Result<ReloadLease> {
+        let lease = self.running.ok_or(ParentError::WrongPhase)?.lease;
         if super::replies::reference(lease) != reference {
             return Err(ParentError::ForeignPeer.into());
         }
-        effect(lease)
+        Ok(if self.outage.is_some() { ReloadLease::Lost(lease) } else { ReloadLease::Live(lease) })
     }
     /// Validate the exact mounted current Main without recreating a browser/profile or authorization.
     pub(super) fn main_identity(owner: &ParentLifecycle, identity: MainIdentity) -> Result<()> {

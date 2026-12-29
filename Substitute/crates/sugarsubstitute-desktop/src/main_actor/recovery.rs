@@ -113,9 +113,9 @@ impl MainActor {
         }
     }
     /// Tell the current document how the backend stands; the page offers the retry itself.
-    /// A page that is not revealed, or is closing, is told when it next asks.
+    /// A page that is not revealed, or is gone, is told when it or its successor next asks.
     fn tell_backend_page(&mut self) -> Result<(), DesktopError> {
-        if self.admission.closing()
+        if self.page_gone()
             || self.retired
             || !self.revealed
             || self.readiness.as_ref().and_then(MainReadiness::panel_context).is_none()

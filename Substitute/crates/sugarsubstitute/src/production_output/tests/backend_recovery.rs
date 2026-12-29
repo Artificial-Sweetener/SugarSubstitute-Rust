@@ -33,7 +33,8 @@ fn classified(
     )?)
 }
 #[test]
-fn authenticated_notice_codec_rejects_pre_main_foreign_header_and_wrong_old_lease() -> TestResult {
+fn authenticated_notice_codec_accepts_a_death_before_the_page_and_rejects_foreign_identities()
+-> TestResult {
     let rig = Rig::new()?;
     let mut owner = output(&rig)?;
     let binding = binding()?;
@@ -46,7 +47,11 @@ fn authenticated_notice_codec_rejects_pre_main_foreign_header_and_wrong_old_leas
         affected_clients: 1,
         retry_ready: true,
     };
-    assert!(classified(&owner, h, reply).is_err());
+    // ComfyUI can die while the page still loads.
+    assert!(matches!(
+        classified(&owner, h, reply)?,
+        Some(BackendNotice::Unavailable { status: 259, .. })
+    ));
     drop(owner);
     drop(rig.owner);
     let rig = Rig::new()?;

@@ -58,18 +58,22 @@ impl DesktopStartupCommand {
             Self::SendSurface(reply) => Some(reply.identity()),
             Self::SendSurfacePresentation(change) => Some(change.identity()),
             Self::CompletePanelIngress(receipt) => Some(receipt.identity()),
+            Self::MeasureBrowser(identity) | Self::SetBrowserMemoryTarget { identity, .. } => {
+                Some(*identity)
+            }
             _ => None,
         }
     }
 }
 
 /// Whether a page-bound delivery still has its page: the navigation it is addressed to is the
-/// current one and its Main is open. `owner` is the Main lifetime and whether it is closing.
+/// current one and its Main still holds a page. `owner` is the Main lifetime and whether its
+/// page is gone, because the window closes or its browser died.
 pub(crate) fn page_receives(
     addressed: MainIdentity,
     current: Option<MainIdentity>,
     owner: Option<(MainIdentity, bool)>,
 ) -> bool {
     current == Some(addressed)
-        && owner.is_some_and(|(identity, closing)| identity == addressed && !closing)
+        && owner.is_some_and(|(identity, gone)| identity == addressed && !gone)
 }

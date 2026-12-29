@@ -304,8 +304,9 @@ pub(super) fn dispatch(
     }
     presentation::reconcile(session, content, context.timings)?;
     activity(session, content)?;
-    // A frame kept for a reload that will never finish is retired with the application.
-    if session.closing
+    // A frame kept for a reload that will never finish is retired with the application, or once
+    // the splash is back on screen to start again.
+    if (session.closing || session.splash.shown())
         && let Some(main) = &mut session.main
         && main.retired()
     {

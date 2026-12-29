@@ -96,6 +96,8 @@ impl StartupPolicy {
         self.closing
     }
     /// Deliver a genuine child-owner event; the application retains all ordering checks.
+    /// An attempt fails once. A backend that dies takes its page with it, and both report it:
+    /// the later report changes nothing and is only logged.
     /// # Errors
     /// Returns the unchanged rejected event and its actual typed cause.
     pub(super) fn observe(
@@ -103,6 +105,17 @@ impl StartupPolicy {
         event: StartupEvent,
         session: &mut StartupSession,
     ) -> Result<StartupRoute, Box<dyn Error>> {
+        if event.launch() == session.launch()
+            && let StartupObservation::Failed(later) = event.observation()
+            && matches!(
+                session.phase(),
+                StartupPhase::Failed | StartupPhase::Cancelling | StartupPhase::Stopped
+            )
+        {
+            tracing::info!(operation = "startup_later_failure", launch = ?session.launch(),
+                failure = %later, "A start that already ended reported another failure");
+            return Ok(StartupRoute::None);
+        }
         Ok(match session.observe(event)? {
             Some(effect) => StartupRoute::Effect(effect),
             None => StartupRoute::None,

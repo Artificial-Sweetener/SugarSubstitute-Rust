@@ -3210,7 +3210,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Fai
 [[records]]
 path = "crates/sugarsubstitute/src/production/parent_lifecycle/recovery.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:f4ed4ddd0063088401ce132b8755df6d9739c0b366c54a9ea7b13a4742cf4508"
+source_sha256 = "sha256:79945d8898468e597b0e664b0be0208a8f089ea81eca4b71f2eca3918c3b396c"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Retain one mounted Main's actual backend lineage independently of its creation authorization. This receiver does not inspect filesystem state."
@@ -4435,7 +4435,7 @@ rationale = "Owned temporary PNG outputs are read into the fixture cache as enco
 [[records]]
 path = "crates/sugarsubstitute/src/startup/platform_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:4863efeb9e8180b2ca43b805c160ec362d508108802ca3186d1bf61cbd41958f"
+source_sha256 = "sha256:f4309134f30ea7d3272a1cd07a200b647f8981d9856088357229ba56f0546e94"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary cache anchor verifies platform startup rejects invalid canvas scope and path configurations."

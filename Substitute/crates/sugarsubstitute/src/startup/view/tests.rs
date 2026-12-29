@@ -237,6 +237,19 @@ fn a_settled_failure_is_retried_five_times_by_itself_then_asked_about() -> Resul
     Ok(())
 }
 
+/// Only failures in a row count: a start that succeeded in between begins the count again.
+#[test]
+fn a_start_that_succeeded_begins_the_count_of_retries_again() -> Result<(), Box<dyn Error>> {
+    let mut view = view(true)?;
+    for _ in 0..12 {
+        view.observe(StartupPhase::Stopped, None);
+        assert!(view.take_retry());
+        view.begin_retry();
+        view.observe(StartupPhase::Running, None);
+    }
+    Ok(())
+}
+
 /// A failure retrying cannot fix is asked about at once, never tried again by itself, even when
 /// the start fails and settles before any frame is drawn in between.
 #[test]

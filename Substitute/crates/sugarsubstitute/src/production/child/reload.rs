@@ -4,6 +4,7 @@
 use super::*;
 use std::time::Duration;
 use sugarsubstitute_application::startup::{ConnectionBudget, ConnectionBudgetKind, StartupPhase};
+use sugarsubstitute_desktop::MainReloadReason;
 use sugarsubstitute_supervision::lifecycle_protocol::{
     DecodedPayload, FrameCodec, ReplyOutcome, WireMessage, WirePayload,
 };
@@ -63,6 +64,25 @@ impl ProductionChild {
             }
         }
     }
+    /// The current lease as the parent knows it, whether or not its backend still lives.
+    fn running_reload_lease(&self, identity: MainIdentity) -> Result<LeaseReference> {
+        if self.running_backend.as_ref().is_some_and(backend::RunningBackendBinding::lost) {
+            return self.lease.ok_or_else(|| "Current backend lease absent".into());
+        }
+        self.reload_backend_lease(identity)
+    }
+    /// End the attempt over a backend that could not serve the reloaded page. Its page is
+    /// gone, so the start window returns and starts ComfyUI and the page again.
+    fn reload_failed(
+        &mut self,
+        header: WireHeader,
+        cause: attempt::AcquisitionFailure,
+    ) -> Result<()> {
+        self.bootstrap.channel_mut().consume_reply(header)?;
+        self.grant = None;
+        self.reload = None;
+        self.fail_attempt(StartupFailure::new(cause.classification(), Box::new(cause)))
+    }
     /// Allow a reload the whole preparation budget of the connection it reuses.
     ///
     /// The parent inspects the installed frontend and probes the backend again before it
@@ -70,6 +90,16 @@ impl ProductionChild {
     fn reload_until(&self, now: Moment) -> Result<Moment> {
         let kind = self.connection_budget.ok_or("Current connection budget absent")?.kind();
         Ok(ConnectionBudget::new(kind, now)?.until())
+    }
+    /// Whether a reload waits for ComfyUI to be back. A page that is still there keeps its work
+    /// and its offer to restart ComfyUI, so its reload waits however ComfyUI went away. A page
+    /// whose browser died offers nothing: its reload waits only for a ComfyUI that is already
+    /// returning, and otherwise fails the attempt, which starts both again.
+    pub(in crate::production) fn reload_waits(&self, reason: MainReloadReason) -> bool {
+        self.running_backend.as_ref().is_some_and(|running| {
+            let returning = running.returning() || self.shutdown.restart_unanswered();
+            returning || (running.lost() && matches!(reason, MainReloadReason::Navigation))
+        })
     }
     /// Coalesce this exact native request without closing the backend/output/capture owners.
     /// The Main replaced is the running one, or a replacement whose browser failed before its
@@ -100,7 +130,7 @@ impl ProductionChild {
             if !replaceable {
                 return Err("Frontend reload requires the actual current running Main".into());
             }
-            self.reload_backend_lease(identity)?
+            self.running_reload_lease(identity)?
         } else {
             let Some(session) = prepared.map(PreparedChildStartup::session) else {
                 return Ok(());
@@ -238,10 +268,10 @@ impl ProductionChild {
             if !self.shutdown.main_retired || !self.shutdown.main_retirement_ack {
                 return Ok(());
             }
-            let (previous, next, lease) = (reload.previous, reload.next, reload.lease);
-            if self.reload_backend_lease(previous)? != lease {
-                return Err("Frontend reload backend lease changed during retirement".into());
-            }
+            let (previous, next) = (reload.previous, reload.next);
+            // The backend may have died while its page retired. The parent knows, and answers
+            // this request accordingly.
+            let lease = self.running_reload_lease(previous)?;
             let mut input = self.main.take_reusable_input()?;
             if let Err(cause) = prepared.restore_main_input(&mut input) {
                 self.main.restore_reusable_input(&mut input)?;
@@ -258,7 +288,6 @@ impl ProductionChild {
             self.panel_deliveries.clear();
             self.identity = next;
             self.phase = Some(prepared.session().phase());
-            self.lease = Some(self.reload.as_ref().ok_or("Reload absent")?.lease);
             self.main = main::MainPreparation::new(self.main.settings);
             self.grant_header = None;
             self.shutdown.main_retired = false;
@@ -269,6 +298,7 @@ impl ProductionChild {
             self.bootstrap.channel_mut().frontend_reload(header)?;
             let reload = self.reload.as_mut().ok_or("Reload absent")?;
             reload.until = until;
+            reload.lease = lease;
             reload.origin = prepared.session().connection_origin();
             reload.stage = Stage::Request { header, admitted: false };
         }
@@ -293,8 +323,15 @@ impl ProductionChild {
         self.grant = self.bootstrap.channel_mut().take_frame();
         let frame =
             FrameCodec::decode(self.grant.as_ref().ok_or("Reload reply absent")?.as_bytes())?;
-        let DecodedPayload::Reply(ReplyOutcome::Reloaded(context)) = frame.payload else {
-            return Err("Reload did not receive current frontend authorization".into());
+        let context = match frame.payload {
+            DecodedPayload::Reply(ReplyOutcome::Reloaded(context)) => context,
+            DecodedPayload::Reply(ReplyOutcome::Failed(code)) if frame.header == header => {
+                return self.reload_failed(header, attempt::AcquisitionFailure::Failed(code));
+            }
+            DecodedPayload::Reply(ReplyOutcome::Rejected(code)) if frame.header == header => {
+                return self.reload_failed(header, attempt::AcquisitionFailure::Rejected(code));
+            }
+            _ => return Err("Reload did not receive current frontend authorization".into()),
         };
         if frame.header != header
             || context.identity != next

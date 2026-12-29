@@ -243,14 +243,18 @@ impl ParentLifecycle {
                 self.advance_backend_commands(resources)?;
             }
             DecodedPayload::Reload { lease: reference, identity } => {
-                let policy = self.recovery;
-                policy.reload(reference, |lease| {
-                    self.hold_backend_command(
-                        index,
-                        super::history::HeldBackendCommand::Reload { identity, lease },
-                    )?;
-                    self.advance_backend_commands(resources)
-                })?;
+                match self.recovery.reload_lease(reference)? {
+                    super::recovery::ReloadLease::Live(lease) => {
+                        self.hold_backend_command(
+                            index,
+                            super::history::HeldBackendCommand::Reload { identity, lease },
+                        )?;
+                        self.advance_backend_commands(resources)?;
+                    }
+                    super::recovery::ReloadLease::Lost(lease) => {
+                        self.refuse_lost_reload(index, identity, lease)?;
+                    }
+                }
             }
             DecodedPayload::RequestedProfileFolder(fragment) => {
                 let next = self.folders.requested(fragment, resources.requested_profile)?;
@@ -412,6 +416,10 @@ impl ParentLifecycle {
         {
             return Err(ParentError::WrongPhase.into());
         }
+        // The backend may have died while this command waited for its turn.
+        if self.recovery.outage.is_some() {
+            return self.refuse_lost_reload(index, identity, lease);
+        }
         self.acquisition.as_ref().ok_or(ParentError::WrongPhase)?.check_reload(
             identity,
             self.lease.ok_or(ParentError::WrongPhase)?,
@@ -428,12 +436,39 @@ impl ParentLifecycle {
             },
             resources,
         )?;
+        self.adopt_reload(identity, lease)
+    }
+    /// Move this run's attempt to the reload's identity, which its answer and its later
+    /// settlement both name.
+    fn adopt_reload(
+        &mut self,
+        identity: sugarsubstitute_contracts::startup::MainIdentity,
+        lease: LeaseKey,
+    ) -> Result<()> {
         self.acquisition.as_mut().ok_or(ParentError::WrongPhase)?.reload(
             identity,
             self.lease.ok_or(ParentError::WrongPhase)?,
             lease,
         )?;
         self.lease = Some(lease);
+        Ok(())
+    }
+    /// Answer a reload whose backend died before it could be verified again. The desktop ends
+    /// this attempt with that failure and starts the next one with a fresh backend.
+    pub(in crate::production::parent_lifecycle) fn refuse_lost_reload(
+        &mut self,
+        index: usize,
+        identity: sugarsubstitute_contracts::startup::MainIdentity,
+        lease: LeaseKey,
+    ) -> Result<()> {
+        self.adopt_reload(identity, lease)?;
+        tracing::warn!(operation="frontend_reload_refused",run=?self.run,identity=?identity,
+            lease=?lease,"The backend a reload reuses had died; the desktop starts again");
+        let record = self.requests.get_mut(index)?;
+        record.identity = Some(identity);
+        record.reply = Some(Reply::Failed(
+            sugarsubstitute_contracts::lifecycle::LifecycleFailureCode::UnexpectedExit,
+        ));
         Ok(())
     }
 }

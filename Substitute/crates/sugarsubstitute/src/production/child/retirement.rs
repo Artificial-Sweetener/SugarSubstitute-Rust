@@ -188,6 +188,12 @@ impl ChildShutdown {
                 .pending
                 .is_some_and(|pending| matches!(pending.control, Control::CheckForUpdates))
     }
+    /// Whether the user's restart of ComfyUI still waits for the parent's answer.
+    pub(super) fn restart_unanswered(&self) -> bool {
+        let restart = |control: &Control| matches!(control, Control::RestartBackend(..));
+        self.queued.iter().flatten().any(restart)
+            || self.pending.as_ref().is_some_and(|pending| restart(&pending.control))
+    }
     fn queue(&mut self, control: Control) -> Result<()> {
         // Only unsent activity is a replaceable snapshot. Keep the prepared request and
         // every finite control in order, including controls between successive snapshots.

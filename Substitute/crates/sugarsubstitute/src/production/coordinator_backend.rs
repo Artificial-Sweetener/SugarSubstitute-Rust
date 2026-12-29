@@ -21,7 +21,7 @@ mod custody_capture_tests;
 #[path = "coordinator_backend/cutoff_tests.rs"]
 mod cutoff_tests;
 #[path = "coordinator_backend/failure.rs"]
-mod failure;
+pub(in crate::production) mod failure;
 #[path = "coordinator_backend/frontend_reload.rs"]
 mod frontend_reload;
 use failure::{FailureKind, FailureObservation, OutputTerminalFailure, RootExit, Stopped};

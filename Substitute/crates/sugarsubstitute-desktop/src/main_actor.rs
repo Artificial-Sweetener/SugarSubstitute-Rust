@@ -238,6 +238,11 @@ impl MainActor {
     pub(crate) fn retired(&self) -> bool {
         self.retired
     }
+    /// Whether nothing can reach this window's page anymore: the window closes, or its browser
+    /// died and the window stays only until the application replaces it.
+    pub(crate) fn page_gone(&self) -> bool {
+        self.closing() || self.events().is_ok_and(|events| events.process_failed().is_some())
+    }
     /// Whether nothing native is left: retired, with no frame kept for a successor.
     pub(crate) fn settled(&self) -> bool {
         self.retired && self.kept_frame.is_none()
@@ -405,6 +410,11 @@ impl MainActor {
                 identity: self.identity(),
                 reason,
             }));
+        }
+        if self.reload.pending() && self.page_gone() {
+            // The application replaces this window once ComfyUI is back. Until then it can be
+            // closed, and nothing else of it is left to serve.
+            return Ok(None);
         }
         if self.revealed
             && self.receivers()?.take_reload_after_reveal()

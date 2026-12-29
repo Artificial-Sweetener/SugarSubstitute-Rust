@@ -65,7 +65,8 @@ pub(super) struct FrontendRefresh {
     /// Admission refused the inspection for capacity in use; a wake submits it again.
     awaiting_inspection: bool,
     source_failure: Option<FrontendSourceError>,
-    cancelled_reply: bool,
+    /// The reload's request has its final answer.
+    answered: bool,
     source_lease: Option<InstalledFrontendLease>,
     source_close: SourceClose,
     campaign: ReadinessCampaign,
@@ -225,17 +226,17 @@ impl FrontendRefresh {
         if self.inspecting {
             match self.source.take_inspection() {
                 Ok(Some(source)) => {
+                    self.inspecting = false;
+                    self.source_lease = Some(source.clone());
                     if self.shutdown.is_none() {
                         // Revalidate the retained backend/source/listener before lifting preparation expiry.
                         let _input = resources.backend.frontend_reload_probe(
                             self.lease.resource,
-                            source.clone(),
+                            source,
                             resources.execution,
                         )?;
                         self.campaign.admit_readiness_wait(resources.finite, now)?;
                     }
-                    self.source_lease = Some(source);
-                    self.inspecting = false;
                 }
                 Ok(None) => (),
                 Err(cause) => {
@@ -371,7 +372,10 @@ impl ParentLifecycle {
             return Err(ParentError::WrongPhase.into());
         }
         trace_memory_holdings(resources.execution.client);
-        let (source, target) = resources.backend.frontend_reload_source(lease.resource)?;
+        let (source, target) = match resources.backend.frontend_reload_source(lease.resource) {
+            Ok(current) => current,
+            Err(cause) => return self.answer_failed_refresh(index, identity, cause.as_ref()),
+        };
         let now = resources.execution.client.now()?;
         let kind = match resources.target {
             BackendTarget::Managed(_) => ConnectionBudgetKind::Managed,
@@ -394,7 +398,7 @@ impl ParentLifecycle {
             inspecting: !awaiting_inspection,
             awaiting_inspection,
             source_failure: None,
-            cancelled_reply: false,
+            answered: false,
             source_lease: None,
             source_close: SourceClose::default(),
             campaign,
@@ -403,6 +407,20 @@ impl ParentLifecycle {
             shutdown: None,
             absent_ack: None,
         });
+        Ok(())
+    }
+    /// Tell the desktop why its reload could not reuse the running backend, for the person
+    /// waiting to read; the attempt it belongs to ends there and settles like any failed start.
+    fn answer_failed_refresh(
+        &mut self,
+        index: usize,
+        identity: MainIdentity,
+        cause: &(dyn Error + 'static),
+    ) -> Result<()> {
+        let code = crate::production::coordinator_backend::failure::preparation_code(cause);
+        tracing::warn!(operation="frontend_refresh_failed",run=?self.run,identity=?identity,
+            ?code,cause=%cause,"A reload could not verify its backend; the desktop starts again");
+        self.requests.get_mut(index)?.reply = Some(Reply::Failed(code));
         Ok(())
     }
     pub(super) fn progress_frontend_refresh(
@@ -418,11 +436,21 @@ impl ParentLifecycle {
                 self.cleanup.unwrap_or(ShutdownBudget::new(resources.execution.client.now()?)?),
             );
         }
-        if refresh.shutdown.is_some() && !refresh.published && !refresh.cancelled_reply {
+        if refresh.shutdown.is_some() && !refresh.published && !refresh.answered {
             self.requests.get_mut(refresh.index)?.reply = Some(Reply::Cancelled);
-            refresh.cancelled_reply = true;
+            refresh.answered = true;
         }
-        let ready = refresh.progress(batch, resources)?;
+        let ready = match refresh.progress(batch, resources) {
+            Err(cause) if refresh.shutdown.is_none() && !refresh.published => {
+                // Only this reload failed: its own work retires, and the desktop starts again.
+                refresh.answered = true;
+                refresh.close(ShutdownBudget::new(resources.execution.client.now()?)?);
+                refresh.schedule_cleanup(resources)?;
+                let (index, identity) = (refresh.index, refresh.identity);
+                return self.answer_failed_refresh(index, identity, cause.as_ref());
+            }
+            progress => progress?,
+        };
         if refresh.retired()
             && let Some(index) = refresh.absent_ack
         {

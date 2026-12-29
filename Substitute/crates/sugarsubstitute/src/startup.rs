@@ -31,6 +31,8 @@ mod consume_diagnostic;
 mod delivery;
 #[path = "startup/execution.rs"]
 mod execution;
+#[path = "startup/held_reload.rs"]
+mod held_reload;
 #[path = "startup/held_reveal.rs"]
 mod held_reveal;
 #[cfg(all(windows, any(feature = "windows-native-host", test)))]
@@ -175,6 +177,11 @@ pub struct StartupHost<B: StartupBackend> {
     /// The splash retirement or main reveal held while the coordinator restarts into an update
     /// prepared before the window opened, so the user never sees a window that then closes.
     held_reveal: Option<sugarsubstitute_contracts::startup::StartupEffect>,
+    /// A reload asked for while ComfyUI is away, with the window it belongs to.
+    held_reload: Option<(
+        sugarsubstitute_contracts::startup::MainIdentity,
+        sugarsubstitute_desktop::MainReloadReason,
+    )>,
     next_deadline: Option<Instant>,
     shutdown: shutdown::ShutdownTransaction,
     /// Why the application closes; the first close request decides it.
@@ -290,6 +297,7 @@ impl<B: StartupBackend> StartupHost<B> {
             finished: false,
             commands: commands::StartupCommands::new(),
             held_reveal: None,
+            held_reload: None,
             next_deadline: None,
             shutdown: shutdown::ShutdownTransaction::new(),
             close_reason:

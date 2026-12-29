@@ -238,12 +238,14 @@ fn a_delivery_for_a_closing_or_replaced_page_is_dropped() -> Result {
     )?;
     let command = DesktopStartupCommand::SendSession(command);
     assert_eq!(command.page_delivery(), Some(reloaded));
+    // A browser that died answers no measurement either.
+    assert_eq!(DesktopStartupCommand::MeasureBrowser(reloaded).page_delivery(), Some(reloaded));
     assert_eq!(DesktopStartupCommand::RevealMain(reloaded).page_delivery(), None);
     assert_eq!(DesktopStartupCommand::Close.page_delivery(), None);
 
     // The open current page receives its traffic.
     assert!(page_receives(reloaded, Some(reloaded), Some((reloaded, false))));
-    // Its Main began retiring for a reload: admission is closed, nothing receives it.
+    // Its page is gone, because the window retires for a reload or its browser died.
     assert!(!page_receives(reloaded, Some(reloaded), Some((reloaded, true))));
     // The reload replaced it: the delivery is for a page that is gone.
     assert!(!page_receives(reloaded, Some(current), Some((current, false))));

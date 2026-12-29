@@ -88,6 +88,7 @@ impl<B: StartupBackend> StartupHost<B> {
         let canvas = super::delivery::resolve(canvas, composition);
         let frame = super::consume_diagnostic::delivery::<B, _>(render, child, canvas)?;
         self.end_unshown_cleanup_failure()?;
+        observed_consume::<B, _>(ConsumeStage::FrontendReload, self.advance_held_reload())?;
         if let Some(prepared) = &mut self.startup {
             observed_consume::<B, _>(
                 ConsumeStage::FrontendReload,
@@ -178,6 +179,9 @@ impl<B: StartupBackend> StartupHost<B> {
     pub(super) fn route(&mut self, route: StartupRoute) -> Result<(), Box<dyn Error>> {
         match route {
             StartupRoute::Native(observation) => {
+                let Some(observation) = self.hold_reload(observation) else {
+                    return Ok(());
+                };
                 #[cfg(all(windows, feature = "native-composition"))]
                 let observation = if let Some(workspace) = &mut self.workspace {
                     let Some(observation) = workspace.observe(observation, self.clock.now())?

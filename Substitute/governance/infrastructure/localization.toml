@@ -192,7 +192,7 @@ rationale = "Native boundary: Present bounded final Root failure details after i
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_surface.rs"
-source_sha256 = "sha256:a90c249f969e452922ecde198e3aff25e167ec045cf087ca66c77cd2de5cf1c7"
+source_sha256 = "sha256:fc923d595a486dc345fb6ec46bfa21d87fd6215967a40449cceab4d44be67f39"
 kind = "native"
 rationale = "Native boundary: Own accepted splash presentation independently of backend and main lifetimes.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -390,13 +390,13 @@ rationale = "Reapply caption/recovery labels from the authenticated configuratio
 
 [[records]]
 path = "crates/sugarsubstitute/src/startup/view.rs"
-source_sha256 = "sha256:32cf9b7d75e805138be0a778c30968cff53d5b1332e1898ab801910d17c6e54d"
+source_sha256 = "sha256:49f7903235e398c8869890cb8a6cbd2df42276b2cfae65597815219d64009b18"
 kind = "presentation"
 rationale = "Startup View binds output, cancel and retry accessible controls to its existing Messages record; state changes select fields without authoring copy."
 
 [[records]]
 path = "crates/sugarsubstitute/src/startup.rs"
-source_sha256 = "sha256:60ed457934345be484001af8833dd08225e175179c0e8e24c04abf708f9d8de5"
+source_sha256 = "sha256:2f9407f2a76ade008e5f63daf17b0ac66ef03155b35a6332f60c4907d5c3be1d"
 kind = "presentation"
 rationale = "WindowContent returns the authoritative startup View accessible controls. This composing owner introduces no label literals."
 
@@ -438,7 +438,7 @@ rationale = "The native startup session retains DesktopOptions from the host and
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_events.rs"
-source_sha256 = "sha256:f0e2efb3e6fa057c57d77cbb533b20c6a58c1906511e0f6ab5ac0fc8d4dcbcf7"
+source_sha256 = "sha256:fff700a26c4cb13e531fb68556e7f58623fcb4e54e3e27746fa444107bc18e26"
 kind = "native"
 rationale = "Event dispatch hands the host's DesktopOptions to the splash it reopens for a retried start and passes the host title on to the main window and update owners; it does not create product copy."
 
@@ -702,7 +702,7 @@ rationale = "Native placement fixture uses fixed caption labels only to construc
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_session_contract/tests.rs"
-source_sha256 = "sha256:28a7e279b442afb22b5fd6baa18cc7f659d6279806b1c75db1f9ca289dfdee62"
+source_sha256 = "sha256:bb7ec6deb3ffe95a5b2e0ecb5c96f82638ce777f939154e81334adfaea08df4c"
 kind = "fixture"
 rationale = "Session admission fixture uses fixed caption labels while testing exact scope, profile and bridge rejection."
 

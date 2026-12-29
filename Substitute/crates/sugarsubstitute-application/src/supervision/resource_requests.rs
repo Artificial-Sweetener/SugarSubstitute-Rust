@@ -98,6 +98,8 @@ impl ResourceCoordinator {
         Ok(None)
     }
     /// Release the original authenticated attempt lease without disconnecting its run.
+    /// An attempt whose backend died has only its retained outage to give up; without that
+    /// the run's next attempt could never acquire the same target again.
     /// # Errors
     /// Rejects foreign/stale binding or lease before changing the actual resource.
     pub fn release_attempt(
@@ -107,6 +109,9 @@ impl ResourceCoordinator {
         transition: &mut ResourceTransition,
     ) -> Result<(), LifecycleRejection> {
         self.check_run(binding.run, binding.connection)?;
+        if self.invalidated_lease(binding, lease).is_ok() {
+            return self.abandon_outage(lease, transition);
+        }
         if lease.run != binding.run
             || lease.connection != binding.connection
             || lease.resource.owner != self.owner
@@ -118,9 +123,10 @@ impl ResourceCoordinator {
         }
         self.release_lease(lease, transition)
     }
-    /// Observe a released attempt while remaining clients retain a ready shared resource.
+    /// Observe a released attempt while remaining clients retain a ready shared resource, or
+    /// one whose generation was already succeeded, which only a settled generation can be.
     /// # Errors
-    /// Rejects foreign binding or another resource generation.
+    /// Rejects foreign binding or a generation this owner never admitted.
     pub fn attempt_released(
         &self,
         binding: ClientBinding,
@@ -133,14 +139,15 @@ impl ResourceCoordinator {
         {
             return Err(LifecycleRejection::StaleIdentity);
         }
-        let resource = self
-            .resources
-            .get(&lease.resource.id)
-            .filter(|resource| resource.key == lease.resource)
-            .ok_or(LifecycleRejection::StaleIdentity)?;
-        Ok(resource.phase == ResourcePhase::Ready
-            && !resource.leases.contains_key(&lease.id)
-            && !resource.leases.is_empty())
+        let resource =
+            self.resources.get(&lease.resource.id).ok_or(LifecycleRejection::StaleIdentity)?;
+        match resource.key.generation.get().cmp(&lease.resource.generation.get()) {
+            std::cmp::Ordering::Less => Err(LifecycleRejection::StaleIdentity),
+            std::cmp::Ordering::Greater => Ok(true),
+            std::cmp::Ordering::Equal => Ok(resource.phase == ResourcePhase::Ready
+                && !resource.leases.contains_key(&lease.id)
+                && !resource.leases.is_empty()),
+        }
     }
     pub(super) fn acquire(
         &mut self,

@@ -68,15 +68,29 @@ impl ProductionChild {
             return Ok(false);
         };
         self.ensure_running_backend()?;
-        if self.running_backend.is_none() {
+        let shown = self.phase == Some(sugarsubstitute_application::startup::StartupPhase::Running);
+        if self.running_backend.is_none() && shown {
             return Err("Backend notice precedes actual mounted Main".into());
         }
         match notice {
+            BackendNotice::Unavailable { failed, status, .. } if !shown => {
+                tracing::warn!(operation="starting_backend_unavailable",identity=?self.identity,
+                    failed=?failed,status,
+                    "The backend died before its page was shown; this start failed");
+                self.fail_attempt(StartupFailure::new(
+                    StartupFailureCode::ProcessExited,
+                    Box::new(std::io::Error::other(format!(
+                        "ComfyUI ended with status {status} before its page was shown"
+                    ))),
+                ))?;
+            }
             BackendNotice::Unavailable { failed, status, affected_clients, retry_ready } => {
                 let running = self.running_backend.as_mut().ok_or("Mounted backend absent")?;
                 let changed = running.unavailable(failed, retry_ready)?;
                 let failed = running.key(failed);
-                if let Some((state, previous)) = changed {
+                // A Main that is being replaced shows nothing more; its reload learns the loss
+                // from the parent.
+                if let Some((state, previous)) = changed.filter(|_| self.reload.is_none()) {
                     let command = match previous {
                         Some(previous) => DesktopStartupCommand::ReplaceBackendOutage {
                             identity: self.identity,

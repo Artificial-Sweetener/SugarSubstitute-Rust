@@ -195,8 +195,8 @@ impl StartupView {
     fn retries_by_itself(&self) -> bool {
         self.appearance.retries_by_itself() && self.retries < MAXIMUM_AUTOMATIC_RETRIES
     }
-    /// Start counting tries again, after the person chose Retry in the dialog.
-    #[cfg(any(windows, test))]
+    /// Start counting tries again, after a start succeeded or the person chose Retry in the
+    /// dialog.
     pub(crate) fn reset_retries(&mut self) {
         self.retries = 0;
     }
@@ -215,6 +215,10 @@ impl StartupView {
         failure: Option<sugarsubstitute_contracts::startup::StartupFailureCode>,
     ) {
         self.appearance.failure = failure;
+        if phase == StartupPhase::Running {
+            // The start succeeded, so a later failure begins a row of its own.
+            self.reset_retries();
+        }
         if self.appearance.status.offers_retry() && phase == StartupPhase::SplashFirstFrame {
             self.wait_started = self.elapsed;
             self.reset_wait_on_sample = true;

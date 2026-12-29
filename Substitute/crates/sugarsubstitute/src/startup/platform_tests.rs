@@ -43,6 +43,10 @@ pub(super) struct Platform {
     accents: Vec<Option<sugarsubstitute_contracts::appearance::AccentColor>>,
     pub(in crate::startup) start_allowed: bool,
     reload_failure: Option<Box<dyn Error>>,
+    /// The reasons for which this fake child keeps a reload waiting, as while ComfyUI is away.
+    pub(in crate::startup) waiting_reloads: Vec<sugarsubstitute_desktop::MainReloadReason>,
+    /// The reloads this fake child was asked to carry out.
+    pub(in crate::startup) reloads: Vec<(MainIdentity, sugarsubstitute_desktop::MainReloadReason)>,
     /// The coordinator status this fake child last received.
     pub(in crate::startup) update_status:
         Option<sugarsubstitute_contracts::update::status::UpdateStatus>,
@@ -88,6 +92,9 @@ impl StartupBackend for Platform {
                 );
             }
             self.revealed.push(identity);
+        }
+        if let DesktopStartupObservation::MainReloadRequested { identity, reason } = observation {
+            self.reloads.push((identity, reason));
         }
         if matches!(observation, DesktopStartupObservation::NativeRetired(_)) {
             if prepared.is_some_and(|value| !value.released) {
@@ -157,6 +164,9 @@ impl StartupBackend for Platform {
     }
     fn retry_attempt(&mut self, _: MainIdentity, _: &mut Prepared) -> BackendResult<()> {
         Err("retry must remain fenced".into())
+    }
+    fn reload_waits(&self, reason: sugarsubstitute_desktop::MainReloadReason) -> bool {
+        self.waiting_reloads.contains(&reason)
     }
     fn advance_reload(&mut self, _: &mut Prepared) -> BackendResult<()> {
         self.reload_failure.take().map_or(Ok(()), Err)
@@ -299,6 +309,34 @@ fn host_reports_main_reveal_only_after_frontend_readiness_and_never_after_close(
         host.finish_shutdown()?;
     }
     Ok(())
+}
+/// An inert host whose window was revealed, as after a normal start.
+pub(super) fn running_host() -> BackendResult<StartupHost<Platform>> {
+    let mut host = host()?;
+    let launch = host.launch_id();
+    let origin = LoopbackOrigin::parse("http://127.0.0.1:8188", 8188)?;
+    let mut session = StartupSession::new(
+        launch,
+        Generation::new(1)?,
+        StartupConfiguration::new(
+            ConnectionConfiguration::Attach(origin),
+            ProfileId::new("running-test".into())?,
+            Presentation::new("en", Theme::Dark, true)?,
+        ),
+    );
+    for observation in [
+        StartupObservation::SplashPresented,
+        StartupObservation::ConnectionReady(origin),
+        StartupObservation::FrontendNavigationStarted(Generation::new(1)?),
+        StartupObservation::FrontendReceipt(ReadinessReceipt::parse(br#"{"schema_version":1,"launch_id":1,"navigation_generation":1,"outcome":{"status":"ready","evidence":{"frontend_version":"1.0.0","sugarcubes_version":"1.0.0","app_graph_ready":true,"canvas_connected":true,"loading_finished":true,"sugarcubes_registered":true,"sugarcubes_ready":true}}}"#)?),
+        StartupObservation::SplashRetired,
+    ] {
+        session.observe(StartupEvent::new(launch, observation))?;
+    }
+    host.startup = Some(Prepared { session, released: false });
+    let identity = host.main_identity().ok_or("Main identity absent")?;
+    host.observe(DesktopStartupObservation::MainRevealed(identity))?;
+    Ok(host)
 }
 pub(super) fn host() -> BackendResult<StartupHost<Platform>> {
     host_with_clock(MonotonicClock::new())

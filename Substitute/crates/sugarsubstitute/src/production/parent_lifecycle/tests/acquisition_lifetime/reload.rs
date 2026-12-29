@@ -27,6 +27,32 @@ fn reload_preflight_keeps_original_acquisition_and_rejects_stale_or_foreign_gene
     Ok(())
 }
 
+/// ComfyUI died before the reload arrived. The reload is answered instead of ending the whole
+/// application, and its attempt then settles under the identity the desktop gave it.
+#[test]
+fn a_reload_whose_backend_died_is_answered_and_its_attempt_settles() -> Result<()> {
+    let mut parent = granted()?;
+    churn(&mut parent)?;
+    retire(&mut parent, identity()?)?;
+    let next =
+        MainIdentity { launch: LaunchId::new(2)?, navigation: Generation::new(2)?, ..identity()? };
+    let h = WireHeader { request: Some(RequestId::new(4500)?), ..acquisition_header()? };
+    let (index, _) = parent.requests.admit(h, b"reload of a dead backend")?;
+    parent.refuse_lost_reload(index, next, lease()?).map_err(|cause| cause as Box<dyn Error>)?;
+    assert!(matches!(
+        parent.requests.get(index)?.reply,
+        Some(Reply::Failed(
+            sugarsubstitute_contracts::lifecycle::LifecycleFailureCode::UnexpectedExit
+        ))
+    ));
+    parent.requests.get_mut(index)?.sent = true;
+    let budget = prepare(&mut parent, next, RequestId::new(3)?)?;
+    assert_eq!(budget.settle_until, moment(235));
+    let cleanup = parent.attempt_cleanup.as_ref().ok_or("Cleanup absent")?;
+    assert_eq!((cleanup.identity, cleanup.lease), (next, Some(lease()?)));
+    Ok(())
+}
+
 #[test]
 fn admitted_reload_reply_keeps_original_header_and_one_finite_final_transfer() -> Result<()> {
     let mut parent = actor()?;

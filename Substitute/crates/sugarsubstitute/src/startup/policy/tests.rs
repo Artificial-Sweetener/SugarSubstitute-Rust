@@ -259,8 +259,7 @@ fn normal_running_close_is_role_retirement_without_a_second_startup_cancel_trans
     Ok(())
 }
 #[test]
-fn first_native_failure_keeps_typed_source_and_later_rejected_failure_keeps_its_own_cause()
--> TestResult {
+fn an_attempt_fails_once_and_keeps_its_first_cause() -> TestResult {
     let (mut p, mut session) = policy(false)?;
     let failure = StartupFailure::new(
         StartupFailureCode::Presentation,
@@ -273,19 +272,22 @@ fn first_native_failure_keeps_typed_source_and_later_rejected_failure_keeps_its_
         )?,
         StartupRoute::Effect(StartupEffect::CleanupConnection { .. })
     ));
-    let rejected = p
-        .native(
-            DesktopStartupObservation::Failed {
-                identity: Some(p.identity(&session)),
-                failure: StartupFailure::new(
-                    StartupFailureCode::Presentation,
-                    Box::new(std::io::Error::other("second native cause")),
-                ),
-            },
-            Some(&mut session),
+    // ComfyUI dies and takes its page with it: both the page and the backend report it.
+    let later = || {
+        StartupFailure::new(
+            StartupFailureCode::ProcessExited,
+            Box::new(std::io::Error::other("later cause")),
         )
-        .err()
-        .ok_or("Later failure accepted")?;
+    };
+    let identity = p.identity(&session);
+    for _ in 0..2 {
+        let native =
+            DesktopStartupObservation::Failed { identity: Some(identity), failure: later() };
+        assert!(matches!(p.native(native, Some(&mut session))?, StartupRoute::None));
+    }
+    let event = StartupEvent::new(session.launch(), StartupObservation::Failed(later()));
+    assert!(matches!(p.observe(event, &mut session)?, StartupRoute::None));
+    assert_eq!(session.phase(), StartupPhase::Failed);
     assert_eq!(
         session
             .failure()
@@ -295,15 +297,6 @@ fn first_native_failure_keeps_typed_source_and_later_rejected_failure_keeps_its_
             .ok_or("First source lost")?
             .to_string(),
         "first native cause"
-    );
-    assert_eq!(
-        rejected
-            .source()
-            .and_then(Error::source)
-            .and_then(|e| e.downcast_ref::<std::io::Error>())
-            .ok_or("Rejected source lost")?
-            .to_string(),
-        "second native cause"
     );
     Ok(())
 }

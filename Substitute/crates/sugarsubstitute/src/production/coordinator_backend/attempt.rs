@@ -29,9 +29,13 @@ impl CoordinatorBackend {
         if binding.run != lease.run || binding.connection != lease.connection {
             return Err(LifecycleRejection::StaleIdentity.into());
         }
-        if self.policy.resource_phase(lease.resource)
-            == Some(sugarsubstitute_application::supervision::ResourcePhase::Uncertain)
-            || self.attempt_settled(lease.resource)
+        // A backend that died keeps this client's outage until the attempt gives it up here,
+        // whether or not its native cleanup has already settled.
+        let outage = self.policy.invalidated_lease(binding, lease).is_ok();
+        if !outage
+            && (self.policy.resource_phase(lease.resource)
+                == Some(sugarsubstitute_application::supervision::ResourcePhase::Uncertain)
+                || self.attempt_settled(lease.resource))
         {
             return Ok(ResourceTransition::default());
         }
