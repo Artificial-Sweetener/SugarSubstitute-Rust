@@ -27,14 +27,23 @@ export function withholdBrowserMenu(event) {
     if (event.target.closest(ownedMenuSurfaces))
         event.preventDefault();
 }
-/** End a control's right-click at the control, so the card around it does not answer for it. */
-export function containMenuGesture(control) {
-    const contain = (event) => {
-        withholdBrowserMenu(event);
+/**
+ * End a right-click at an embedded control. The control answers first, `rest` takes what it leaves,
+ * and the card around it is never asked.
+ */
+export function containMenuGesture(control, rest = withholdBrowserMenu) {
+    const { contained } = dispatcher(control.ownerDocument);
+    const end = (event) => {
+        if (!event.defaultPrevented)
+            rest(event);
         event.stopPropagation();
     };
-    control.addEventListener('contextmenu', contain);
-    return () => control.removeEventListener('contextmenu', contain);
+    contained.add(control);
+    control.addEventListener('contextmenu', end);
+    return () => {
+        contained.delete(control);
+        control.removeEventListener('contextmenu', end);
+    };
 }
 /** Carry the keyboard anchor directly to matching handlers without synthesizing a second DOM gesture. */
 class KeyboardRequest extends MouseEvent {
@@ -51,6 +60,7 @@ class KeyboardRequest extends MouseEvent {
 /** Surface keys follow the DOM lifetime. Document-wide owners explicitly release their leases. */
 class MenuDispatcher {
     surfaces = new WeakMap();
+    contained = new WeakSet();
     routes = {
         card: new Set(),
         field: new Set(),
@@ -108,7 +118,7 @@ class MenuDispatcher {
                 return;
         for (const element of path) {
             const route = this.surfaces.get(element);
-            if (route && offer(route, element))
+            if ((route && offer(route, element)) || this.contained.has(element))
                 return;
         }
     }

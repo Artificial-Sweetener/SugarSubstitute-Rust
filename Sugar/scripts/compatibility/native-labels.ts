@@ -186,7 +186,9 @@ export function componentLookup(
 export function retainedFunctionName(checker: ts.TypeChecker, node: ts.Node): string | undefined {
   if (
     ts.isStringLiteralLike(node) &&
-    ['extractVueNodeData', 'requestSlotLayoutSyncForAllNodes'].includes(node.text)
+    ['extractVueNodeData', 'requestSlotLayoutSyncForAllNodes', 'showNodeOptions'].includes(
+      node.text,
+    )
   )
     return node.text;
   if (!ts.isIdentifier(node) && !ts.isStringLiteralLike(node)) return;

@@ -232,6 +232,7 @@ describe('CubeSurfacePresenter', () => {
     expect(faceHost?.querySelector('[data-cube-resize-edge]')).toBeNull();
     expect(faceHost?.querySelector('[data-cube-port-direction]')).toBeNull();
     expect(mount).toHaveBeenCalledWith(expect.any(HTMLElement), internalNode, {
+      cube: node,
       presentationGeometry: true,
       allowRename: false,
       preserveNativeBody: true,
@@ -529,6 +530,7 @@ describe('CubeSurfacePresenter', () => {
     await flushMount();
 
     expect(mount).toHaveBeenLastCalledWith(expect.any(HTMLElement), second, {
+      cube: node,
       presentationGeometry: true,
       allowRename: false,
       preserveNativeBody: true,

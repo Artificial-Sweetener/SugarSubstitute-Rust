@@ -79,6 +79,8 @@ export interface CubeSurfacePresenterOptions {
   nodes: CubeNodeCatalog;
   setDirtyCanvas?(foreground?: boolean, background?: boolean): void;
   setDropTarget?(node: ComfyNode): void;
+  /** Make a Cube part of Comfy's selection and report whether it is. */
+  selectCube?(node: ComfyNode): boolean;
   logger: Pick<Console, 'debug' | 'error' | 'warn'>;
   /** Page-lifetime decoded images borrowed by the Nodes 1.0 host. */
   images: CubeCanvasImageStores;
@@ -180,6 +182,7 @@ export class CubeSurfacePresenter {
     this.#renderers = new CubeSurfaceRendererLifecycle({
       document: options.document,
       logger: options.logger,
+      ...(options.selectCube ? { selectCube: options.selectCube } : {}),
       ...(options.renderer ? { renderer: options.renderer } : {}),
       ...(options.createRenderer ? { createRenderer: options.createRenderer } : {}),
     });

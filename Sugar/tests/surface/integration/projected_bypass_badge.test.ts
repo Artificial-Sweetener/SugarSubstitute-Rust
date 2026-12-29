@@ -71,6 +71,7 @@ test.each(['native', 'cube', 'masonry'])(
     const renderer = new ComfyVueNodeCardRenderer({
       component: {},
       appContext: {},
+      openCubeMenu: () => undefined,
       runtime: {
         h: () => ({}),
         extractVueNodeData: () => ({ id: 'test', mode: node.mode }),

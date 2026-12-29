@@ -351,6 +351,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     setDropTarget: (node) => {
       app.dragOverNode = node;
     },
+    selectCube: (node) => canvasSelection.include(node),
     logger: options.logger,
     images: options.caches.images,
     previewCatalog: new ComfyCubePreviewCatalog({

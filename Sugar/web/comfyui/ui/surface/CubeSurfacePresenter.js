@@ -109,6 +109,7 @@ export class CubeSurfacePresenter {
         this.#renderers = new CubeSurfaceRendererLifecycle({
             document: options.document,
             logger: options.logger,
+            ...(options.selectCube ? { selectCube: options.selectCube } : {}),
             ...(options.renderer ? { renderer: options.renderer } : {}),
             ...(options.createRenderer ? { createRenderer: options.createRenderer } : {}),
         });

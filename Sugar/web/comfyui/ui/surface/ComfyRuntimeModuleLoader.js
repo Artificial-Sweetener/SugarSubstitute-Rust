@@ -21,6 +21,7 @@ import { comfyRuntimeDiscovery } from './ComfyRuntimeDiscovery.js';
 import { isRecord } from '../types/common.js';
 import { comfyRuntimeFunctionName, exportsComfyNodeData, comfyVueFactoryExport, isNodeDataOwner, isGlobalSlotOwner, resolveComfyVueRenderRuntime, resolveComfyNodeDataFunction, resolveComfySlotLayoutFunction, } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
+import { loadComfyNodeMenu } from './ComfyNodeMenu.js';
 import { deferredRestyledCardSlotRemeasure, loadRestyledCardSlotRemeasure, } from './ComfySlotOffsetSync.js';
 import { comfyNodeFieldRecords, comfyNodeStateLookup, registeredComfyNodeState, } from './ComfyNodeStateStore.js';
 import { discoverComfyFrontendModules, discoverModules, requireModule, NativeRendererCompatibilityError, hasInstalledImport, resolveComfyModuleReferences, isComfyVendorModule, } from './ComfyFrontendModuleGraph.js';
@@ -215,6 +216,7 @@ export async function loadComfyVueRuntime(documentRef, fetchText = comfyRuntimeD
         requestSlotLayoutSync: globalSync
             ? () => globalSync()
             : deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, graphView.url),
+        loadNodeMenu: () => loadComfyNodeMenu(graphView.url, fetchText, importModule),
     };
 }
 /** Load a retained private node-data function when the chunk does not export it. */

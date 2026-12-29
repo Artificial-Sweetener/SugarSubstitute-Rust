@@ -29,6 +29,7 @@ test('coalesces loads and retains only immutable component/runtime capabilities 
       return {};
     },
     requestSlotLayoutSync() {},
+    loadNodeMenu: async () => () => undefined,
   };
   const loadComponent = jest.fn(async () => component);
   const loadRuntime = jest.fn(async () => runtime);
@@ -55,6 +56,7 @@ test('shares concurrent acquisitions and retains failures until replacement', as
         return {};
       },
       requestSlotLayoutSync() {},
+      loadNodeMenu: async () => () => undefined,
     });
   const assets = new ComfyNativeNodeAssets(loadComponent, loadRuntime);
   const first = assets.runtime();

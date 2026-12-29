@@ -28,6 +28,8 @@ export interface NativeNodeCardMount {
 export interface NativeNodeCardMountOptions {
   allowCollapse?: boolean;
   allowRename?: boolean;
+  /** The Cube on the graph that shows this card. A right-click on the card opens its menu. */
+  cube?: ComfyNode;
   headerAccessory?: HTMLElement;
   presentationGeometry?: boolean;
   preserveNativeBody?: boolean;

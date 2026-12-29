@@ -37,6 +37,7 @@ import {
   type ComfyVueRenderRuntime,
 } from './ComfyRuntimeFunctions.js';
 import { extractNativeVueNodeData } from './NativeVueNodeData.js';
+import { loadComfyNodeMenu, type ComfyNodeMenuOpener } from './ComfyNodeMenu.js';
 import {
   deferredRestyledCardSlotRemeasure,
   type CardRemeasure,
@@ -89,6 +90,7 @@ export interface ComfyVueNodeRenderRuntime extends ComfyVueRenderRuntime {
 
 export interface ComfyVueRuntime extends ComfyVueNodeRenderRuntime {
   requestSlotLayoutSync: CardRemeasure;
+  loadNodeMenu(): Promise<ComfyNodeMenuOpener>;
 }
 
 export type RuntimeModuleImporter = (url: string) => Promise<UnknownRecord>;
@@ -362,6 +364,7 @@ export async function loadComfyVueRuntime(
     requestSlotLayoutSync: globalSync
       ? () => globalSync()
       : deferredRestyledCardSlotRemeasure(documentRef, fetchText, importModule, graphView.url),
+    loadNodeMenu: () => loadComfyNodeMenu(graphView.url, fetchText, importModule),
   };
 }
 

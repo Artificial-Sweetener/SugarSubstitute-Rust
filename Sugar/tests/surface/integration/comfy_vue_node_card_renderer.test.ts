@@ -63,6 +63,7 @@ describe('ComfyVueNodeCardRenderer', () => {
       const renderer = new ComfyVueNodeCardRenderer({
         component: { __name: 'LGraphNode' },
         appContext: {},
+        openCubeMenu: jest.fn(),
         runtime: {
           h: (_component, props) => ({ props }),
           extractVueNodeData: () => ({ widgets: extracted ? [{ name: 'text' }] : [] }),
@@ -123,6 +124,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         h,
         render: (vnode) => {
@@ -177,6 +179,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode !== null) target.append(root);
@@ -243,6 +246,7 @@ describe('ComfyVueNodeCardRenderer', () => {
       const renderer = new ComfyVueNodeCardRenderer({
         component: {},
         appContext: {},
+        openCubeMenu: jest.fn(),
         runtime: {
           render() {},
           h: (_component, props) => {
@@ -299,6 +303,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: () => target.append(root),
         h: () => ({}),
@@ -330,6 +335,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: jest.fn(),
         h,
@@ -369,6 +375,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component,
       appContext,
+      openCubeMenu: jest.fn(),
       runtime: { render, h, extractVueNodeData },
     });
     const target = document.createElement('div');
@@ -414,6 +421,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: jest.fn(),
         h,
@@ -451,6 +459,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render,
         h,
@@ -489,6 +498,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode !== null) target.append(root);
@@ -549,6 +559,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render,
         h: () => ({ type: 'node' }),
@@ -605,6 +616,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         h: (_component, props) => {
           nativeKeys.push(props.key);
@@ -674,6 +686,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode === null) return;
@@ -722,6 +735,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode !== null) target.append(nativeRoot);
@@ -791,6 +805,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode !== null) target.append(root);
@@ -831,6 +846,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode !== null) target.append(nativeRoot);
@@ -869,6 +885,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode !== null) {
@@ -906,6 +923,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: jest.fn(),
         h,
@@ -950,6 +968,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode !== null) target.append(nativeRoot);
@@ -986,6 +1005,7 @@ describe('ComfyVueNodeCardRenderer', () => {
     const renderer = new ComfyVueNodeCardRenderer({
       component: { __name: 'LGraphNode' },
       appContext: {},
+      openCubeMenu: jest.fn(),
       runtime: {
         render: (vnode) => {
           if (vnode !== null) target.append(nativeRoot);
@@ -1047,6 +1067,7 @@ test('delegates settled socket synchronization to the native geometry owner with
   const renderer = new ComfyVueNodeCardRenderer({
     component: {},
     appContext: {},
+    openCubeMenu: jest.fn(),
     runtime: { render, h: () => ({}), extractVueNodeData: () => ({}), requestSlotLayoutSync },
   });
   renderer.requestSlotLayoutSync();

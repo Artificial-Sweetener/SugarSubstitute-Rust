@@ -54,4 +54,10 @@ export class ComfyCanvasSelectionStateAdapter {
     }
     this.#logger?.debug(`SugarCubes restored ${String(items.length)} selected surface item(s).`);
   }
+
+  /** Select one item as a right-click on the graph does: a selection that has it stays as it is. */
+  include(item: unknown): boolean {
+    if (!this.#selectedItems.has(item)) this.restore([item]);
+    return this.#selectedItems.has(item);
+  }
 }

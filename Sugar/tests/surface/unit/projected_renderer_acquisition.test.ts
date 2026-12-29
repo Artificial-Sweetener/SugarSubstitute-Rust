@@ -27,6 +27,7 @@ const runtime: ComfyVueRuntime = {
   render: () => undefined,
   extractVueNodeData: () => ({}),
   requestSlotLayoutSync: () => undefined,
+  loadNodeMenu: async () => () => undefined,
 };
 jest.unstable_mockModule(
   '../../../frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.js',

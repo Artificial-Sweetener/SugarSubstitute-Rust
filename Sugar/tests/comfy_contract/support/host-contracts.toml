@@ -78,9 +78,17 @@ repair = "Trace the host menu hook, active canvas and selection object and check
 id = "projected-card-native-menu"
 evidence = { kind = "measured", states = [{ opened = "object" }] }
 test = "a right-click on a projected card's fields opens Comfy's node menu"
-owners = ["frontend/comfyui/ui/menus/MenuDispatcher.ts", "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
-assumption = "A right click on a projected card that no SugarCubes menu claims reaches Comfy's own handler, on the field's row before frontend 1.62 and on the card from then on, and opens its node menu."
-repair = "Check that the page-wide right-click owner withholds the browser's menu only after Comfy's card handler ran, then compare the card's context-menu listener in LGraphNode.vue and the menu it opens."
+owners = ["frontend/comfyui/ui/menus/MenuDispatcher.ts", "frontend/comfyui/ui/surface/NativeCardMenu.ts", "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts"]
+assumption = "A right click on the caption or the row edge of a projected card's field, which no SugarCubes menu claims, opens Comfy's own node menu."
+repair = "Check what NativeCardMenu.ts claims for the card, then how ComfyNodeMenu.ts follows the handleContextMenu handler of LGraphNode.vue to the function that opens the menu."
+
+[[contract]]
+id = "projected-card-cube-menu"
+evidence = { kind = "measured", states = [{ opened = "object" }] }
+test = "a right-click on a card opens the node menu of the Cube that shows it"
+owners = ["frontend/comfyui/ui/surface/NativeCardMenu.ts", "frontend/comfyui/ui/surface/ComfyNodeMenu.ts", "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts", "frontend/comfyui/ui/surface/ComfyCanvasSelectionStateAdapter.ts", "frontend/comfyui/ui/affordance/CubeAffordanceHostIntegration.ts"]
+assumption = "With two Cubes on the graph and the other one selected, a right click on a card selects the Cube that shows the card and opens Comfy's node menu for it with the Save Cube entry, on the graph and in masonry."
+repair = "Compare the selection after canvas.selectItems with the Cube, then the handler of LGraphNode.vue with CARD_MENU_HANDLER in ComfyNodeMenu.ts, then how the node menu collects getNodeMenuItems for a selected node opened without a node id."
 
 [[contract]]
 id = "native-dimension-actions"

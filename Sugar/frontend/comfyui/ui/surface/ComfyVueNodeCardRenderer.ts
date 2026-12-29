@@ -55,6 +55,7 @@ import { ComfyVueNodeHeaderAccessoryHost } from './ComfyVueNodeHeaderAccessoryHo
 import { NativeProjectedNodeCollapse } from './NativeProjectedNodeCollapse.js';
 import { CardDisclosureMotion } from './motion/CardDisclosureMotion.js';
 import { NativeCardContentDisclosure } from './NativeCardContentDisclosure.js';
+import { NativeCardMenu } from './NativeCardMenu.js';
 import { NativeProjectedAdvancedInputs } from './NativeProjectedAdvancedInputs.js';
 import { NativeProjectedNodeScrollBoundary } from './NativeProjectedNodeScrollBoundary.js';
 import { NativeProjectedNodeTitleBoundary } from './NativeProjectedNodeTitleBoundary.js';
@@ -71,6 +72,7 @@ export interface ComfyVueNodeCardRendererOptions {
   component: UnknownRecord;
   appContext: UnknownRecord;
   runtime: ComfyVueNodeRenderRuntime;
+  openCubeMenu(cube: ComfyNode, event: MouseEvent): void;
 }
 
 /** Own native Vue mounts while leaving component rendering and widget UI to Comfy. */
@@ -78,6 +80,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
   readonly #component: UnknownRecord;
   readonly #appContext: UnknownRecord;
   readonly #runtime: ComfyVueNodeRenderRuntime;
+  readonly #openCubeMenu: (cube: ComfyNode, event: MouseEvent) => void;
   readonly #mounts = new Set<NativeNodeCardMount>();
   readonly #interactiveRoots = new WeakSet<HTMLElement>();
 
@@ -86,6 +89,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
     this.#component = options.component;
     this.#appContext = options.appContext;
     this.#runtime = options.runtime;
+    this.#openCubeMenu = (cube, event) => options.openCubeMenu(cube, event);
   }
 
   /** Resynchronize native socket caches after presentation styles or borrowed controls settle. */
@@ -105,6 +109,11 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
       ? new ComfyVueNodeHeaderAccessoryHost(options.headerAccessory)
       : null;
     const promptTextareaScope = new CubePromptTextareaScope(target);
+    const { cube } = options;
+    const menu = cube
+      ? new NativeCardMenu(target, (event) => this.#openCubeMenu(cube, event))
+      : null;
+    const shownNodes = [node, ...(options.widgetSources ?? []).map((source) => source.node)];
     const scrollBoundary = new NativeProjectedNodeScrollBoundary();
     const titleBoundary = new NativeProjectedNodeTitleBoundary(
       target,
@@ -210,6 +219,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         }
         vnodeValue.appContext = scopedContext;
         this.#runtime.render(vnodeValue, target);
+        menu?.reconcile(shownNodes);
         if (!target.classList.contains('sugarcubes-native-node-card'))
           target.classList.add('sugarcubes-native-node-card');
         if (target.dataset.cubeFaceNative !== 'nodes-2') target.dataset.cubeFaceNative = 'nodes-2';
@@ -266,7 +276,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
     renderCard();
     const releaseNativeRefresh = subscribeNativeNodeCardRefresh(
       target.ownerDocument,
-      [node, ...(options.widgetSources ?? []).map((source) => source.node)],
+      shownNodes,
       renderCard,
       () => {
         pending = prepareCard();
@@ -287,6 +297,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         target
           .querySelector(COMFY_NODE_CARD)
           ?.dispatchEvent(new Event(NATIVE_NODE_CARD_DISPOSE_EVENT));
+        menu?.dispose();
         promptTextareaScope.dispose();
         collapseHost.dispose();
         disclosureMotion.dispose();

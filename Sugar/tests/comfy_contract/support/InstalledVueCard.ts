@@ -170,6 +170,7 @@ export async function mountedNativeCards(page: Page, setup: ProjectionSetup = {}
         new ComfyVueNodeCardRenderer({
           component,
           appContext: context,
+          openCubeMenu: () => undefined,
           runtime: { ...rendering, extractVueNodeData: () => instance.props.nodeData },
         });
       const target = document.createElement('div');

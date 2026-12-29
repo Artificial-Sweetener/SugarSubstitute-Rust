@@ -59,6 +59,7 @@ describe('workflow masonry sections', () => {
     expect(projection()).toEqual(
       decisions().map((card) => ({
         ...card,
+        cube,
         cubeId: 'cube',
         widgetSources: [],
         prompt: false,

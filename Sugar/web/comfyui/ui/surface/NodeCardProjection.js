@@ -36,7 +36,7 @@ export function projectNodeCards(nodes, state, graph, cube) {
         const presentedNode = presentCubeCardNode(card.node, widgetSources);
         return {
             ...card,
-            ...(cube ? { cubeId: displayInstanceId(cube) } : {}),
+            ...(cube ? { cube, cubeId: displayInstanceId(cube) } : {}),
             widgetSources,
             prompt: findCubeFacePromptWidget(presentedNode) !== null,
             columnSpan: cubeFaceCardColumnSpan(presentedNode),

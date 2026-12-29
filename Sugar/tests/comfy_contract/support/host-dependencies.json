@@ -4624,6 +4624,10 @@
   "frontend/comfyui/ui/surface/ComfyNodeCardProps.ts": [
     "host Vue card data nodeData"
   ],
+  "frontend/comfyui/ui/surface/ComfyNodeMenu.ts": [
+    "owner import frontend/comfyui/ui/surface/ComfyFrontendModuleGraph.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"
+  ],
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts": [
     "dynamic member rootGraph",
     "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
@@ -4665,11 +4669,13 @@
     "host runtime function h",
     "host runtime function render",
     "host runtime function requestSlotLayoutSyncForAllNodes",
+    "host runtime function showNodeOptions",
     "native function consumer defineComponent",
     "native function consumer extractVueNodeData",
     "native function consumer h",
     "native function consumer render",
-    "native function consumer requestSlotLayoutSyncForAllNodes"
+    "native function consumer requestSlotLayoutSyncForAllNodes",
+    "native function consumer showNodeOptions"
   ],
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": [
     "bundle discovery 'sugarcubesExtractVueNodeData'",
@@ -5228,6 +5234,10 @@
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
     "owner import frontend/comfyui/ui/surface/ComfyWidgetDisclosure.ts",
     "typed host member ComfyWidget.advanced"
+  ],
+  "frontend/comfyui/ui/surface/NativeCardMenu.ts": [
+    "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetPresentation.ts"
   ],
   "frontend/comfyui/ui/surface/NativeChoicePreparation.ts": [
     "DOM lookup '[role=\"combobox\"]'",

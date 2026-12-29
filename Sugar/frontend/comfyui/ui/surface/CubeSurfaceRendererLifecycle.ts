@@ -19,12 +19,16 @@ import { queryVueMount } from '../core/ComfyVueMount.js';
 import type { ComfyVueRuntime } from './ComfyRuntimeModuleLoader.js';
 import { comfyNativeNodeAssets, type ComfyNativeNodeAssets } from './ComfyNativeNodeAssets.js';
 import { ComfyVueNodeCardRenderer } from './ComfyVueNodeCardRenderer.js';
+import { ComfyCubeMenu } from './ComfyNodeMenu.js';
 import { findComfyNodeCardProvisions, findComfyVueAppContext } from './ComfyVueTree.js';
 import type { NativeNodeCardRenderer } from './NativeNodeCardRenderer.js';
+import type { ComfyNode } from '../types/graph.js';
 
 interface CubeSurfaceRendererLifecycleOptions {
   document: Document;
   logger: Pick<Console, 'warn'>;
+  /** Make a Cube part of Comfy's selection and report whether it is. */
+  selectCube?(cube: ComfyNode): boolean;
   renderer?: NativeNodeCardRenderer;
   createRenderer?(): Promise<NativeNodeCardRenderer>;
 }
@@ -110,10 +114,17 @@ export class CubeSurfaceRendererLifecycle {
     if (assets !== this.#assets || !assets.active || findComfyVueAppContext(vueRoot) !== appContext)
       throw new Error('Comfy application changed during renderer acquisition.');
     const provides = findComfyNodeCardProvisions(vueRoot);
+    const menu = new ComfyCubeMenu({
+      select: (cube) => this.options.selectCube?.(cube) ?? false,
+      load: () => runtime.loadNodeMenu(),
+      logger: this.options.logger,
+    });
+    menu.prepare();
     return new ComfyVueNodeCardRenderer({
       component,
       appContext: provides ? { ...appContext, provides } : appContext,
       runtime,
+      openCubeMenu: (cube, event) => void menu.open(cube, event),
     });
   }
 }

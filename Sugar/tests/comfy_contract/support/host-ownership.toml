@@ -834,6 +834,13 @@ behavior = "Verify graph and widget extraction and the scheduler's node enumerat
 fixtures = ["tests/surface/unit/comfy_runtime_module_loader.test.ts::the live export table must agree with the installed graph scheduler", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exports retained private node data from the installed floor GraphView chunk", "tests/surface/unit/comfy_runtime_module_loader.test.ts::exposes Comfy native slot remeasurement with the other Vue runtime capabilities", "tests/surface/unit/comfy_runtime_module_loader.test.ts::keeps floor Nodes 2 usable when global slot remeasurement is unavailable", "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"]
 
 [[interaction]]
+name = "Open Comfy's node menu for the selected Cube"
+owner = "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"
+dependencies = ["host runtime function showNodeOptions"]
+behavior = "Follow the right-click handler of Comfy's card component to the one module it opens the node menu with, and bind showNodeOptions there under its retained name and unique live identity. Select the Cube first and pass only the event, so that every Comfy builds the menu for the selection. Without the function the right-click opens nothing and the reason is logged."
+fixtures = ["tests/surface/unit/comfy_node_menu.test.ts::follows the card of ComfyUI %s to its menu and opens it for the selection", "tests/surface/unit/comfy_node_menu.test.ts::refuses to guess when %s", "tests/surface/unit/comfy_node_menu.test.ts::selects the Cube, then opens the menu, and searches for the opener once", "tests/surface/unit/comfy_node_menu.test.ts::reports a missing opener on the right-click that needs it and searches again", "tests/comfy_contract/integration/menus.live.ts::a right-click on a card opens the node menu of the Cube that shows it"]
+
+[[interaction]]
 name = "Enter a Cube's native subgraph"
 owner = "frontend/comfyui/ui/surface/ComfySubgraphNavigation.ts"
 dependencies = ["host canvas graph transition openSubgraph"]

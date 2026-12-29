@@ -28,6 +28,7 @@ import { presentCubeCardNode, resolveCubeCardWidgetSources } from './CubeCardWid
 import { cubeFaceCardColumnSpan, findCubeFacePromptWidget } from './CubeFacePromptPolicy.js';
 
 export interface ProjectedNodeCard extends CubeFaceCardDecision {
+  cube?: CubeNode;
   cubeId?: string;
   prompt?: boolean;
   widgetSources?: readonly NativeNodeWidgetSource[];
@@ -63,7 +64,7 @@ export function projectNodeCards(
       const presentedNode = presentCubeCardNode(card.node, widgetSources);
       return {
         ...card,
-        ...(cube ? { cubeId: displayInstanceId(cube) } : {}),
+        ...(cube ? { cube, cubeId: displayInstanceId(cube) } : {}),
         widgetSources,
         prompt: findCubeFacePromptWidget(presentedNode) !== null,
         columnSpan: cubeFaceCardColumnSpan(presentedNode),

@@ -450,6 +450,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts",
   "frontend/comfyui/ui/surface/CubePromptTextareaScope.ts",
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/NativeCardMenu.ts",
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
   "frontend/comfyui/ui/surface/NativeNodeFields.ts",
   "frontend/comfyui/ui/surface/NativePresentationWidgets.ts",
@@ -525,6 +526,7 @@ consumers = [
   "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts",
   "frontend/comfyui/ui/surface/CubePromptTextareaScope.ts",
   "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+  "frontend/comfyui/ui/surface/NativeCardMenu.ts",
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
   "frontend/comfyui/ui/surface/NativeNodeFields.ts",
   "frontend/comfyui/ui/surface/NativePresentationWidgets.ts",
@@ -2484,6 +2486,7 @@ outcomes.required = ["native-components", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+  "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
@@ -2801,6 +2804,7 @@ outcomes.required = [
   "native-vue-render",
 ]
 consumers = [
+  "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
 ]
@@ -2824,6 +2828,27 @@ outcomes.required = [
   "native-vue-render",
 ]
 consumers = [
+  "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
+  "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+  "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
+]
+
+[[capability]]
+id = "open-comfy-s-node-menu-for-the"
+interaction = "Open Comfy's node menu for the selected Cube"
+operation = "invoke"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "reversible"
+outcomes.required = ["projected-card-cube-menu"]
+consumers = [
+  "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
 ]
@@ -5604,6 +5629,7 @@ outcomes.required = ["native-components", "native-components-slow-delivery", "pr
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+  "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
@@ -7522,6 +7548,7 @@ outcomes.required = ["native-components", "projected-cube-port-layout"]
 consumers = [
   "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
   "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+  "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
@@ -7986,6 +8013,7 @@ consumers = [
   "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
   "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+  "frontend/comfyui/ui/surface/NativeCardMenu.ts",
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts",
 ]

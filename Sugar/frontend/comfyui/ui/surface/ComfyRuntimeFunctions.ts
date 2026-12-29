@@ -25,6 +25,7 @@ export const comfyRuntimeFunctionName = {
   createVNode: 'h',
   nodeData: 'extractVueNodeData',
   slotLayout: 'requestSlotLayoutSyncForAllNodes',
+  nodeMenu: 'showNodeOptions',
 } as const;
 
 export interface ComfyVueRenderRuntime {
@@ -130,6 +131,25 @@ export function resolveComfySlotLayoutFunction(
   return bindings
     ? verifiedFunction(module, bindings, comfyRuntimeFunctionName.slotLayout, 0)
     : null;
+}
+
+/** Recognize the one module that declares Comfy's node menu opener. */
+export function declaresComfyNodeMenu(source: string): boolean {
+  return source.includes('function ' + comfyRuntimeFunctionName.nodeMenu + '(');
+}
+
+/** The event comes first on every Comfy. What follows names a field, in one argument or in two. */
+export function resolveComfyNodeMenuFunction(
+  module: UnknownRecord,
+  source: string,
+): InstalledComfyFunction | null {
+  const bindings = installedExports(source);
+  if (!bindings) return null;
+  const { nodeMenu } = comfyRuntimeFunctionName;
+  return (
+    verifiedFunction(module, bindings, nodeMenu, 2) ??
+    verifiedFunction(module, bindings, nodeMenu, 3)
+  );
 }
 
 /** Require the zero-argument scheduler to enumerate the installed layout's node ids. */

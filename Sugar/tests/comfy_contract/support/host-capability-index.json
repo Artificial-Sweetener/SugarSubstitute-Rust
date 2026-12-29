@@ -2034,6 +2034,9 @@
     "host runtime function requestSlotLayoutSyncForAllNodes": [
       "resolve-installed-node-data-extraction-and-socket"
     ],
+    "host runtime function showNodeOptions": [
+      "open-comfy-s-node-menu-for-the"
+    ],
     "host runtime module folder_paths": [
       "acquire-the-native-folder-registry-for-the"
     ],
@@ -4083,6 +4086,7 @@
     ],
     "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts": [
       "bind-the-installed-vue-renderer-by-its",
+      "open-comfy-s-node-menu-for-the",
       "resolve-installed-node-data-extraction-and-socket"
     ],
     "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts": [
@@ -5659,6 +5663,9 @@
     ],
     "project-file-commands": [
       "contribute-command-definitions-and-menu-placement"
+    ],
+    "projected-card-cube-menu": [
+      "open-comfy-s-node-menu-for-the"
     ],
     "projected-cube-edit": [
       "apply-a-native-widget-edit-within-its",
@@ -8612,6 +8619,14 @@
       "recognize-the-installed-vue-and-primevue-vendor",
       "recognize-the-native-frontend-entry-script-and"
     ],
+    "frontend/comfyui/ui/surface/ComfyNodeMenu.ts": [
+      "bind-the-installed-vue-renderer-by-its",
+      "open-comfy-s-node-menu-for-the",
+      "rebase-a-copied-comfy-module-s-imports",
+      "recognize-the-installed-vue-and-primevue-vendor",
+      "recognize-the-native-frontend-entry-script-and",
+      "resolve-installed-node-data-extraction-and-socket"
+    ],
     "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts": [
       "locate-comfy-s-vue-mount-within-the",
       "notify-and-observe-comfy-node-widget-changes",
@@ -8667,6 +8682,7 @@
       "evaluate-rebased-comfy-module-from-temporary-url",
       "have-comfy-measure-a-cube-card-s",
       "identify-native-vue-components-in-mounted-trees",
+      "open-comfy-s-node-menu-for-the",
       "rebase-a-copied-comfy-module-s-imports",
       "recognize-the-installed-vue-and-primevue-vendor",
       "recognize-the-native-frontend-entry-script-and",
@@ -8675,6 +8691,7 @@
     "frontend/comfyui/ui/surface/ComfySettingsComponents.ts": [
       "bind-the-installed-vue-renderer-by-its",
       "identify-native-vue-components-in-mounted-trees",
+      "open-comfy-s-node-menu-for-the",
       "preserve-the-live-node-layout-when-the",
       "rebase-a-copied-comfy-module-s-imports",
       "rebase-installed-renderer-module-imports-and-expose",
@@ -9158,6 +9175,11 @@
       "read-and-override-native-advanced-widget-disclosure",
       "read-and-update-the-native-widget-options",
       "resolve-the-graph-to-which-a-native"
+    ],
+    "frontend/comfyui/ui/surface/NativeCardMenu.ts": [
+      "read-project-and-restore-live-native-node",
+      "read-the-exact-identity-of-a-native",
+      "read-the-mounted-native-field"
     ],
     "frontend/comfyui/ui/surface/NativeChoiceRestrictions.ts": [
       "find-the-native-vue-select-trigger-and",
@@ -11773,6 +11795,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
         "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
       ],
@@ -18318,6 +18341,46 @@
       },
       "aliases": []
     },
+    "open-comfy-s-node-menu-for-the": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
+        "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
+        "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
+      ],
+      "interaction": "Open Comfy's node menu for the selected Cube",
+      "operation": "invoke",
+      "outcomes": {
+        "required": [
+          "projected-card-cube-menu"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts",
+      "forms": [
+        "host runtime function showNodeOptions"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/comfy_node_menu.test.ts::follows the card of ComfyUI %s to its menu and opens it for the selection",
+          "tests/surface/unit/comfy_node_menu.test.ts::refuses to guess when %s",
+          "tests/surface/unit/comfy_node_menu.test.ts::selects the Cube, then opens the menu, and searches for the opener once",
+          "tests/surface/unit/comfy_node_menu.test.ts::reports a missing opener on the right-click that needs it and searches again",
+          "tests/comfy_contract/integration/menus.live.ts::a right-click on a card opens the node menu of the Cube that shows it"
+        ],
+        "contracts": [
+          "projected-card-cube-menu"
+        ]
+      },
+      "aliases": []
+    },
     "open-current-graph-errors-while-the-native": {
       "applicability": [
         "1.57.6",
@@ -21693,6 +21756,7 @@
         "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts",
         "frontend/comfyui/ui/surface/CubePromptTextareaScope.ts",
         "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+        "frontend/comfyui/ui/surface/NativeCardMenu.ts",
         "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
         "frontend/comfyui/ui/surface/NativeNodeFields.ts",
         "frontend/comfyui/ui/surface/NativePresentationWidgets.ts",
@@ -21985,6 +22049,7 @@
         "frontend/comfyui/ui/surface/CubeFaceWidgetPolicy.ts",
         "frontend/comfyui/ui/surface/CubePromptTextareaScope.ts",
         "frontend/comfyui/ui/surface/CubeSurfaceSignatures.ts",
+        "frontend/comfyui/ui/surface/NativeCardMenu.ts",
         "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
         "frontend/comfyui/ui/surface/NativeNodeFields.ts",
         "frontend/comfyui/ui/surface/NativePresentationWidgets.ts",
@@ -22348,6 +22413,7 @@
         "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeDomWidgetHost.ts",
         "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts",
+        "frontend/comfyui/ui/surface/NativeCardMenu.ts",
         "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
         "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts"
       ],
@@ -22923,6 +22989,7 @@
       "consumers": [
         "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+        "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
         "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
@@ -23265,6 +23332,7 @@
       "consumers": [
         "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+        "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
         "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
@@ -23310,6 +23378,7 @@
       "consumers": [
         "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts",
         "frontend/comfyui/ui/surface/ComfyNativeWidgetRuntime.ts",
+        "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
         "frontend/comfyui/ui/surface/ComfySettingsComponents.ts",
@@ -24485,6 +24554,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui/surface/ComfyNodeMenu.ts",
         "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
         "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"
       ],

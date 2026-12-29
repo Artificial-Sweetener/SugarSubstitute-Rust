@@ -31,6 +31,7 @@ function titleFixture(allowRename?: boolean, surface?: 'cube face' | 'workflow m
   const renderer = new ComfyVueNodeCardRenderer({
     component: { __name: 'LGraphNode' },
     appContext: {},
+    openCubeMenu: () => undefined,
     runtime: {
       h: () => ({}),
       extractVueNodeData: () => ({ id: node.id }),

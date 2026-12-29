@@ -181,6 +181,7 @@
     "native-cube-toolbox-visibility",
     "native-dimension-actions",
     "native-menu-properties",
+    "projected-card-cube-menu",
     "projected-card-native-menu"
   ],
   "model-catalog-roots.live.ts": [

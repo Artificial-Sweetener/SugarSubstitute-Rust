@@ -141,6 +141,70 @@ test(
 );
 
 test(
+  'a right-click on a card opens the node menu of the Cube that shows it',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    const source = 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as ';
+    await importIntoBlank(page, `${source}First\n${source}Second`);
+    const entries = page.getByRole('menuitem');
+    const select = (title: string) =>
+      page.evaluate(async (wanted) => {
+        const { app } = await import('/scripts/app.js');
+        interface Item {
+          title: string;
+        }
+        const host = app as unknown as {
+          graph: { _nodes: Item[] };
+          canvas: { selectItems(items: Item[]): void };
+        };
+        host.canvas.selectItems(host.graph._nodes.filter((node) => node.title === wanted));
+      }, title);
+    const selected = () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const host = app as unknown as { canvas: { selectedItems: Set<{ title: string }> } };
+        return [...host.canvas.selectedItems].map((item) => item.title);
+      });
+    const opened: Record<string, string[]> = {};
+    const surfaces = [
+      ['graph', '.sugarcubes-cube-face'],
+      ['wall', '.sugarcubes-workflow-masonry'],
+    ] as const;
+    for (const [surface, root] of surfaces) {
+      if (surface === 'wall') await command(page, 'SugarCubes.ToggleMasonry');
+      const captions = page
+        .locator(root)
+        .getByTestId('node-widget')
+        .filter({ has: page.getByText(/^batch_size$/i) })
+        .getByText(/^batch_size$/i);
+      await expect(captions).toHaveCount(2);
+      for (const [index, owner, other] of [
+        [0, 'First', 'Second'],
+        [1, 'Second', 'First'],
+      ] as const) {
+        await select(other);
+        await captions.nth(index).click({ button: 'right' });
+        await expect(
+          entries.filter({ hasText: /^\s*Save Cube\b/ }),
+          `the menu of ${owner} on the ${surface} has the Cube's own entry`,
+        ).toBeVisible();
+        expect(await selected(), `the menu on the ${surface} acts on ${owner}`).toEqual([owner]);
+        opened[`${surface}: ${owner}`] = (await entries.allInnerTexts()).map((label) =>
+          label.trim(),
+        );
+        await page.keyboard.press('Escape');
+        await expect(entries).toHaveCount(0);
+      }
+    }
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ opened }),
+    });
+  },
+);
+
+test(
   'projected dimension menu swaps both native field values as one user action',
   { tag: '@browser' },
   async ({ loaded: page }, info) => {

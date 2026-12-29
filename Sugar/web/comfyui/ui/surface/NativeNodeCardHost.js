@@ -81,6 +81,7 @@ export class NativeNodeCardHost {
             presentationGeometry: true,
             preserveNativeBody: cubeFaceNodeHasVisibleWidgets(node) || widgetSources.length > 0,
             widgetSources,
+            ...(card.cube ? { cube: card.cube } : {}),
             ...options,
             allowRename: false,
             ...(activation ? { headerAccessory: activation.root } : {}),

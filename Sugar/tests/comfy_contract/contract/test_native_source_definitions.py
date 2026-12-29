@@ -260,18 +260,24 @@ def test_private_renderer_exports_retain_upstream_source_and_delegating_callers(
             "capabilities.ts": [
                 "host runtime function extractVueNodeData",
                 "host runtime function requestSlotLayoutSyncForAllNodes",
+                "host runtime function showNodeOptions",
                 "host runtime function render",
                 "host runtime function h",
             ],
             "loader.ts": [
                 "native function consumer extractVueNodeData",
                 "native function consumer requestSlotLayoutSyncForAllNodes",
+                "native function consumer showNodeOptions",
             ],
         }
     )
     assert consumers == {
         name: {"capabilities.ts", "loader.ts"}
-        for name in ("extractVueNodeData", "requestSlotLayoutSyncForAllNodes")
+        for name in (
+            "extractVueNodeData",
+            "requestSlotLayoutSyncForAllNodes",
+            "showNodeOptions",
+        )
     }
     assert anchors == set(consumers)
 
