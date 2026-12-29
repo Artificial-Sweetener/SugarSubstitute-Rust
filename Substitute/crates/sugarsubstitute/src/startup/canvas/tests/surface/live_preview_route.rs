@@ -117,29 +117,35 @@ fn drive(
 /// input image opens: nothing was ever selected for the Output route.
 fn input_shown_without_output() -> Result<(Fixture, Heard), Box<dyn Error>> {
     let mut fixture = Fixture::empty()?;
-    image(&fixture.output("base.png"), 8, 6, [90, 120, 200])?;
     fixture.send(3, "surface.commit", json!({}))?;
     fixture.canvas.hidden(fixture.identity)?;
     fixture.take(3, "applied")?;
     let mut heard = Heard::default();
+    show_input(&mut fixture, &mut heard)?;
+    Ok((fixture, heard))
+}
+
+/// Provide the workflow's input image and bring its document on screen.
+fn show_input(fixture: &mut Fixture, heard: &mut Heard) -> Result<(), Box<dyn Error>> {
+    image(&fixture.output("base.png"), 8, 6, [90, 120, 200])?;
     let surfaces = json!([{
         "key":"image", "label":"Load Image", "masks":[],
         "base":{"kind":"file", "file":{"filename":"base.png", "subfolder":"", "type":"input"}}
     }]);
-    workflow(&mut fixture, 10, json!({"type":"sync", "workflow":WORKFLOW, "surfaces":surfaces}))?;
-    drive(&mut fixture, &mut heard, |heard| heard.result(10).is_some())?;
+    workflow(fixture, 10, json!({"type":"sync", "workflow":WORKFLOW, "surfaces":surfaces}))?;
+    drive(fixture, heard, |heard| heard.result(10).is_some())?;
     assert_eq!(heard.result(10).map(|result| &result["kind"]), Some(&json!("synced")));
     workflow(
-        &mut fixture,
+        fixture,
         11,
         json!({"type":"activate", "workflow":WORKFLOW, "route":"input", "surface":"image", "mask":null}),
     )?;
-    drive(&mut fixture, &mut heard, |heard| heard.result(11).is_some())?;
+    drive(fixture, heard, |heard| heard.result(11).is_some())?;
     // The route reply precedes the swap; wait until the Input document is actually on screen.
     fixture.settle()?;
     let shown = fixture.canvas.session.as_ref().is_some_and(|session| session.input_shown());
     assert!(shown, "The Input document never reached the screen");
-    Ok((fixture, heard))
+    Ok(())
 }
 
 /// Ask for the Output route.
@@ -180,6 +186,40 @@ fn empty_output_route() -> Result<(Fixture, Heard), Box<dyn Error>> {
         "The empty Output document never replaced the Input document"
     );
     Ok((fixture, heard))
+}
+
+#[test]
+fn the_input_document_opens_after_an_output_that_could_not_be_loaded() -> Result<(), Box<dyn Error>>
+{
+    let mut fixture = Fixture::empty()?;
+    fixture.send(3, "surface.commit", json!({}))?;
+    fixture.canvas.hidden(fixture.identity)?;
+    fixture.take(3, "applied")?;
+    let mut heard = Heard::default();
+    fixture.select(5, "missing.png")?;
+    drive(&mut fixture, &mut heard, |heard| heard.answered(5))?;
+    let refused = heard.surface.iter().find(|reply| reply["requestId"] == 5);
+    assert_eq!(refused.map(|reply| &reply["status"]), Some(&json!("error")));
+    show_input(&mut fixture, &mut heard)?;
+    fixture.viewport(21, json!({"type":"native"}))?;
+    let camera = fixture.complete(21)?;
+    assert_eq!(camera["viewport"]["mode"], "native");
+    fixture.finish()
+}
+
+#[test]
+fn an_output_that_cannot_be_loaded_leaves_the_shown_input_document_working()
+-> Result<(), Box<dyn Error>> {
+    let (mut fixture, mut heard) = input_shown_without_output()?;
+    fixture.select(20, "missing.png")?;
+    drive(&mut fixture, &mut heard, |heard| heard.answered(20))?;
+    let refused = heard.surface.iter().find(|reply| reply["requestId"] == 20);
+    assert_eq!(refused.map(|reply| &reply["status"]), Some(&json!("error")));
+    assert!(fixture.canvas.session.as_ref().is_some_and(|session| session.input_shown()));
+    fixture.viewport(21, json!({"type":"native"}))?;
+    let camera = fixture.complete(21)?;
+    assert_eq!(camera["viewport"]["mode"], "native");
+    fixture.finish()
 }
 
 #[test]

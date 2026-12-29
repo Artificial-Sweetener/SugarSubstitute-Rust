@@ -13,6 +13,7 @@ mod deferral;
 mod ingress;
 mod loads;
 mod ordering;
+mod ownership;
 mod reload;
 mod shutdown;
 mod stale;

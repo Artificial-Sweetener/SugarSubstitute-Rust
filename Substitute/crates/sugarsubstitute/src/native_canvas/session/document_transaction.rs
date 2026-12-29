@@ -21,6 +21,9 @@ pub(super) struct RetainedDocument {
     document: Box<document::DocumentState>,
     selection: u64,
     title: String,
+    /// Why the document's own source could not be shown, if it could not. It leaves the screen
+    /// with the document, so it neither stops the one shown instead nor is lost on return.
+    failure: Option<Box<dyn Error>>,
 }
 
 #[derive(Clone, Copy, Eq, PartialEq)]
@@ -63,11 +66,7 @@ impl Session {
         self.document_sequence = next;
         self.document_transaction = Some(Transaction {
             token,
-            previous: RetainedDocument {
-                document,
-                selection: self.selection,
-                title: self.title.clone(),
-            },
+            previous: self.set_aside(document),
             phase: Phase::Preparing,
         });
         self.document_suspended = false;
@@ -215,7 +214,7 @@ impl Session {
                 self.inputs.stow(previous);
             }
             self.pending_retirement = Some(Retired {
-                _retained_document: Some(transaction.previous),
+                _retained_document: Some(transaction.previous.document),
                 ..Default::default()
             });
             self.retirement_deadline = cutoff;
@@ -237,7 +236,7 @@ impl Session {
         self.document_suspended = false;
         self.selection = transaction.previous.selection;
         self.title = transaction.previous.title;
-        if let Some(cause) = self.failed.take() {
+        if let Some(cause) = std::mem::replace(&mut self.failed, transaction.previous.failure) {
             tracing::debug!(operation="canvas_document_restored", cause=%cause,
                 "Restored the preceding document after candidate failure");
         }
@@ -273,8 +272,18 @@ impl Session {
     }
 
     /// Transfer any retained predecessor with the closing document to the existing worker.
-    pub(super) fn take_retained_document(&mut self) -> Option<RetainedDocument> {
-        self.document_transaction.take().map(|transaction| transaction.previous)
+    pub(super) fn take_retained_document(&mut self) -> Option<Box<document::DocumentState>> {
+        self.document_transaction.take().map(|transaction| transaction.previous.document)
+    }
+
+    /// Set the outgoing `document` aside with its source intent and its own failure.
+    fn set_aside(&mut self, document: Box<document::DocumentState>) -> RetainedDocument {
+        RetainedDocument {
+            document,
+            selection: self.selection,
+            title: self.title.clone(),
+            failure: self.failed.take(),
+        }
     }
 }
 

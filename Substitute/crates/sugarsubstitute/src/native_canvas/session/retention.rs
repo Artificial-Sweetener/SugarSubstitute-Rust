@@ -541,7 +541,7 @@ impl Session {
     fn restore_retained(&mut self, key: RetentionKey, intent: u64) -> Result<bool, Box<dyn Error>> {
         let frame = self.selection_frame(intent);
         if let Err(cause) = self.validate_retained_selection_camera(&key, frame) {
-            self.fail(cause);
+            self.fail_selection(cause);
             return Ok(false);
         }
         if self.input_shown() {

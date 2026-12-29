@@ -109,7 +109,10 @@ impl NativeSurface {
             }
             CameraSettlement::Failed => {
                 let pending = self.pending.take().ok_or("Failed viewport request disappeared")?;
-                let message = failure_message(session);
+                let message = session
+                    .source_failure()
+                    .map(failure_message)
+                    .ok_or("Failed viewport request lost its cause")?;
                 return self.reply_error(
                     pending.identity,
                     &pending.request,

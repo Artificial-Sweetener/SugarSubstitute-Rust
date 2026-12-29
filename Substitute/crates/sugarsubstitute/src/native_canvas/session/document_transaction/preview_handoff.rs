@@ -211,11 +211,7 @@ impl Session {
         document.native_presented = Some(target);
         let previous = std::mem::replace(&mut self.document, document);
         let retired_document = if self.preview.parked.is_none() {
-            self.preview.parked = Some(RetainedDocument {
-                document: previous,
-                selection: self.selection,
-                title: self.title.clone(),
-            });
+            self.preview.parked = Some(self.set_aside(previous));
             None
         } else {
             Some(previous)
@@ -317,6 +313,10 @@ impl Session {
         if !replacing {
             self.selection = previous.selection;
             self.title = previous.title;
+            // Its page was told when it failed; a close reports only what closing left undone.
+            if !self.closing {
+                self.failed = previous.failure;
+            }
         }
         self.preview.shown = None;
         self.preview.restoring = false;

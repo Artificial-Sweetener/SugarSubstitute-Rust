@@ -35,6 +35,7 @@ pub(crate) use super::work::{
 pub(crate) use acknowledgement::{Ignored, Rejection, Unaccepted};
 #[cfg(feature = "native-composition")]
 pub(crate) use document_transaction::{DocumentToken, PreviewOffer, PreviewStatus, PreviewToken};
+mod failure;
 mod gpu;
 #[cfg(all(windows, feature = "native-composition"))]
 mod host_graphics;
@@ -137,7 +138,7 @@ struct Retired {
     _scene: Option<Scene>,
     _document: Option<Box<document::DocumentState>>,
     #[cfg(feature = "native-composition")]
-    _retained_document: Option<document_transaction::RetainedDocument>,
+    _retained_document: Option<Box<document::DocumentState>>,
     #[cfg(feature = "native-composition")]
     _preview: Option<document_transaction::PreviewRetired>,
     #[cfg(feature = "native-composition")]
@@ -325,10 +326,13 @@ pub(crate) struct Session {
 }
 impl Session {
     /// Report completed storage and document initialization without claiming a visible frame.
+    /// A picture that cannot be shown is its own document's failure; the canvas keeps serving
+    /// previews, input documents and every other request. Only a drawing device that never
+    /// became ready leaves nothing to serve.
     pub(crate) fn initialized(&self) -> bool {
         self.resources.is_some()
             && self.initializing.is_none()
-            && self.failed.is_none()
+            && (self.gpu_ready || self.failed.is_none())
             && !self.closing
     }
     /// Present CPU frames for the rest of this session, recording why GPU frames are unavailable.
@@ -479,28 +483,6 @@ impl Session {
             last_stats: Default::default(),
             last_surface_work: Default::default(),
         })
-    }
-    /// Adopt one original error without destroying the currently displayed image.
-    fn fail(&mut self, cause: impl Into<Box<dyn Error>>) {
-        let cause = cause.into();
-        let mut current = Some(cause.as_ref());
-        while let Some(error) = current {
-            if let Some(memory) = error.downcast_ref::<MemoryClaimError>() {
-                tracing::error!(
-                    operation = "canvas_viewer_memory",
-                    requested_bytes = memory.requested_bytes,
-                    available_bytes = memory.available_bytes,
-                    "Canvas allocation exceeded its original execution admission"
-                );
-                break;
-            }
-            current = error.source();
-        }
-        tracing::error!(operation="canvas_viewer_work", cause_chain = %crate::diagnostics::CauseChain(cause.as_ref()), "Canvas operation failed");
-        if self.failed.is_none() {
-            self.failed = Some(cause);
-        }
-        self.title = self.labels.failed.to_owned();
     }
     /// Consume one terminal delivery and its exact identity; resource claims travel inside values.
     fn take<T>(slot: &mut Option<OwnedJob<T, WorkError>>) -> Option<JobOutcome<T, WorkError>> {

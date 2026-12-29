@@ -119,13 +119,12 @@ impl Session {
                         self.navigation_time(),
                     ) {
                         self.retire(Retired { _scene: Some(scene), ..Default::default() })?;
-                        self.fail(cause);
+                        self.fail_selection(cause);
                         return retirement;
                     }
                     #[cfg(feature = "native-composition")]
                     if self.input_shown() {
                         self.park_loaded_output(scene, loading.retention, loading.intent)?;
-                        self.failed = None;
                         return retirement;
                     }
                     #[cfg(feature = "native-composition")]
@@ -154,7 +153,8 @@ impl Session {
             Err(cause) if !current => {
                 tracing::debug!(operation="canvas_source_stopped", cause=%cause, "Superseded canvas source reached a terminal outcome")
             }
-            Err(cause) => self.fail(cause),
+            Err(cause) if loading.expected.is_some() => self.fail(cause),
+            Err(cause) => self.fail_selection(cause),
         }
         retirement
     }

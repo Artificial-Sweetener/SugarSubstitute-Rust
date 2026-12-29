@@ -107,17 +107,14 @@ struct Binding {
 /// Longest reply message the surface protocol carries.
 const REPLY_MESSAGE_CHARS: usize = 512;
 
-/// Say what the session's retained failure was, with its redacted cause chain, within the reply
-/// message bound.
-fn failure_message(session: &Session) -> String {
-    const STOPPED: &str = "The canvas stopped after an earlier operation failed";
-    let cause = session
-        .source_failure()
-        .map(|cause| crate::diagnostics::CauseChain(cause).to_string())
-        .unwrap_or_default();
+/// Say what a retained failure was, with its redacted cause chain, within the reply message
+/// bound.
+fn failure_message(cause: &(dyn Error + 'static)) -> String {
+    const UNSHOWN: &str = "The canvas could not show its picture";
+    let cause = crate::diagnostics::CauseChain(cause).to_string();
     let cause = cause.trim();
     let message =
-        if cause.is_empty() { format!("{STOPPED}.") } else { format!("{STOPPED}: {cause}") };
+        if cause.is_empty() { format!("{UNSHOWN}.") } else { format!("{UNSHOWN}: {cause}") };
     message.chars().take(REPLY_MESSAGE_CHARS).collect()
 }
 

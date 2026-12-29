@@ -9,6 +9,8 @@ mod presentation;
 mod repair;
 mod source_fencing;
 mod surface;
+#[cfg(feature = "native-composition")]
+mod withdrawal;
 use super::refinement::Wake;
 use super::*;
 use sugarsubstitute_canvas::{BackingCoverage, Document, ViewProjection};

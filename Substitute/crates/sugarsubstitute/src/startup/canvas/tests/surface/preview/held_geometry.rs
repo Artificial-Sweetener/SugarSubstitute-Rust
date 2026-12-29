@@ -33,6 +33,19 @@ fn geometry_held_for_a_refit_is_answered_when_a_newer_transfer_is_cancelled()
 }
 
 #[test]
+fn a_preview_over_a_picture_that_could_not_be_shown_can_be_resized() -> Result<(), Box<dyn Error>> {
+    let mut fixture = Fixture::new()?;
+    fixture.commit(4)?;
+    fixture.select(5, "missing.png")?;
+    fixture.wait_reply(5, "error")?;
+    show_first_preview(&mut fixture)?;
+    fixture.geometry(324, 60, 30)?;
+    settle_geometry(&mut fixture, 324)?;
+    drain(&mut fixture)?;
+    fixture.finish()
+}
+
+#[test]
 fn geometry_is_answered_after_the_shown_preview_is_withdrawn_over_an_empty_canvas()
 -> Result<(), Box<dyn Error>> {
     let mut fixture = Fixture::empty()?;

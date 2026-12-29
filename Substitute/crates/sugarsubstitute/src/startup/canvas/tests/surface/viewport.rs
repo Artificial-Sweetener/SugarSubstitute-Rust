@@ -232,7 +232,12 @@ fn current_native_failure_terminates_the_shared_camera_request_without_losing_th
     assert_eq!(terminal["revision"], 5);
     assert!(terminal.get("viewport").is_none());
     assert!(fixture.canvas.take_command().is_none());
-    fixture.finish_failed(87)
+    let retained = fixture.canvas.session.as_ref().and_then(|session| session.source_failure());
+    let code = retained
+        .and_then(|cause| cause.downcast_ref::<std::io::Error>())
+        .and_then(std::io::Error::raw_os_error);
+    assert_eq!(code, Some(87));
+    fixture.finish()
 }
 
 #[test]

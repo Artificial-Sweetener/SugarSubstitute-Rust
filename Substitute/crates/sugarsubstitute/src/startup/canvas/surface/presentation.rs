@@ -82,12 +82,16 @@ impl NativeSurface {
         }
         self.follow_rebuilt_selection(session);
         let Some(pending) = &self.pending else { return Ok(()) };
-        if !matches!(pending.kind, PendingKind::Hide) && session.source_failed() {
+        let failure = match pending.kind {
+            PendingKind::Hide => None,
+            PendingKind::Select => session.selection_failure(),
+            _ => session.source_failure(),
+        };
+        if let Some(message) = failure.map(failure_message) {
             let pending = self.pending.take().ok_or("Pending canvas request disappeared")?;
             if let Some(binding) = &mut self.binding {
                 binding.selected = false;
             }
-            let message = failure_message(session);
             return self.reply_error(pending.identity, &pending.request, &message, pending.claim);
         }
         if matches!(pending.kind, PendingKind::Select)

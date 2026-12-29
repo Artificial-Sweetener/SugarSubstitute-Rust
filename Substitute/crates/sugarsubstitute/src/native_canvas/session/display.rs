@@ -299,6 +299,9 @@ impl Session {
         Self::observe_terminal(&job, &completion.outcome);
         let now = self.navigation_time();
         let current_source = self.admitted_source_is_current(document, source_revision);
+        // Nothing but this session stops its own drawing, and then only because it withdrew it.
+        let withdrawn =
+            matches!(completion.outcome, JobOutcome::Cancelled | JobOutcome::Coalesced { .. });
         match Self::terminal(completion.outcome) {
             Ok(drawing) => {
                 let matching = drawing.target == target
@@ -418,7 +421,8 @@ impl Session {
                 let restoring = self.restoring_document();
                 #[cfg(not(feature = "native-composition"))]
                 let restoring = false;
-                if self.closing
+                if withdrawn
+                    || self.closing
                     || self.pending_open.is_some()
                     || restoring
                     || !current_source

@@ -4315,7 +4315,7 @@ rationale = "Owned temporary directories keep viewer document and refinement fix
 [[records]]
 path = "crates/sugarsubstitute/src/native_canvas/session/tests/display.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:0e77bebbfb1b2c113c168bbe7d1e63d38a98e2a6ecea2b0dc56f63a002d9bccd"
+source_sha256 = "sha256:44a8999bc227bcb222edadaf69c2c73f0ab0d901bb2fec6efe6f69d240426c89"
 capabilities = ["tempfile::TempDir"]
 disposition = "fixture"
 rationale = "The admitted document and display publication fixture retains its isolated temporary directory through the actual session and execution lifetime. Temporary directory construction remains in the shared viewer test helper."
@@ -4419,7 +4419,7 @@ rationale = "An owned temporary cache anchor exercises backend revocation while 
 [[records]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests/surface/viewport/fixture.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:2a78781a42c60b096153e237567bae237f546c2f79ed2a8663787ab7f767ae38"
+source_sha256 = "sha256:91c441b75323df98fad7fd2fa1c9ffbfa629b15436c0d6a52d7dc780c91d26d1"
 capabilities = ["std::fs::File::create", "std::fs::create_dir", "tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary PNG and JPEG fixtures exercise shared viewport commands through real canvas execution and native presentation acknowledgement without accessing user storage."

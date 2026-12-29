@@ -523,7 +523,7 @@ impl EmbeddedCanvas {
             if !self.surface.preview_custody_settled() {
                 return Ok(());
             }
-            session.close_until(cutoff)?;
+            close_session(session, cutoff)?;
         }
         Ok(())
     }
@@ -538,7 +538,7 @@ impl EmbeddedCanvas {
             if !self.surface.preview_custody_settled() {
                 return Ok(false);
             }
-            session.close_until(cutoff)?;
+            close_session(session, cutoff)?;
         }
         match &mut self.session {
             None => Ok(true),
@@ -555,4 +555,12 @@ impl EmbeddedCanvas {
         self.session = None;
         Ok(())
     }
+}
+
+/// Close the session under the application's cutoff. A picture that could not be shown was
+/// answered to its page when that happened, so it is no failure of the close.
+fn close_session(session: &mut Session, cutoff: Moment) -> Result<(), Box<dyn Error>> {
+    #[cfg(feature = "native-composition")]
+    session.end_answered_failure();
+    session.close_until(cutoff)
 }

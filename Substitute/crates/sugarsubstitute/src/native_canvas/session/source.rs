@@ -250,7 +250,10 @@ impl Session {
             presenting.job.cancel();
         }
         #[cfg(feature = "native-composition")]
-        self.follow_selection();
+        {
+            self.follow_selection();
+            self.inputs.output_failure = None;
+        }
         self.failed = None;
         Ok(Some(next))
     }

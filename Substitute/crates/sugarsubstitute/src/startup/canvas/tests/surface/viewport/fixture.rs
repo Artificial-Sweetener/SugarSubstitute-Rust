@@ -502,7 +502,7 @@ impl Fixture {
 
     /// Retire the canvas scope and join its original execution owner under one finite cutoff.
     pub(in crate::startup::canvas::tests::surface) fn finish(self) -> Result<(), Box<dyn Error>> {
-        self.finish_observing(None, None)
+        self.finish_observing(None)
     }
 
     /// Require every resident allocation claim to retire before releasing its final observation.
@@ -510,22 +510,10 @@ impl Fixture {
         self,
         memory: MemoryLease,
     ) -> Result<(), Box<dyn Error>> {
-        self.finish_observing(None, Some(memory))
+        self.finish_observing(Some(memory))
     }
 
-    /// Require the retained original native failure to survive scope settlement and final release.
-    pub(in crate::startup::canvas::tests::surface) fn finish_failed(
-        self,
-        expected_code: i32,
-    ) -> Result<(), Box<dyn Error>> {
-        self.finish_observing(Some(expected_code), None)
-    }
-
-    fn finish_observing(
-        mut self,
-        expected_code: Option<i32>,
-        mut resident: Option<MemoryLease>,
-    ) -> Result<(), Box<dyn Error>> {
+    fn finish_observing(mut self, mut resident: Option<MemoryLease>) -> Result<(), Box<dyn Error>> {
         assert!(self.canvas.take_command().is_none());
         let cutoff = self.clock.now().checked_add(Duration::from_secs(5))?;
         self.canvas.close_until(cutoff)?;
@@ -551,17 +539,7 @@ impl Fixture {
         let canvas_result = self.canvas.finish();
         self.wake.finish_shutdown(&mut self.owner, &self.client, cutoff)?;
         drop(self.memory.claim(128 * 1024)?);
-        match (expected_code, canvas_result) {
-            (None, result) => result,
-            (Some(code), Err(cause)) => {
-                assert_eq!(
-                    cause.downcast_ref::<std::io::Error>().and_then(std::io::Error::raw_os_error),
-                    Some(code)
-                );
-                Ok(())
-            }
-            (Some(_), Ok(())) => Err("Canvas discarded its original native failure".into()),
-        }
+        canvas_result
     }
 }
 

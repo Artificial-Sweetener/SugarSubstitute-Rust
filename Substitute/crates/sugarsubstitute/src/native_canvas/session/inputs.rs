@@ -139,6 +139,9 @@ pub(super) struct InputDocuments {
     disposing: bool,
     /// The output document shown before the current input document, restored on Output.
     pub(super) parked_output: Option<Box<document::DocumentState>>,
+    /// Why the output selected behind the shown input document could not be shown, if it could
+    /// not. It answers that selection and leaves the input document working.
+    pub(super) output_failure: Option<Box<dyn Error>>,
 }
 
 impl InputDocuments {
