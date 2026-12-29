@@ -4459,10 +4459,18 @@ rationale = "An owned temporary cache fixture verifies nonblocking contention, s
 [[records]]
 path = "crates/sugarsubstitute-comfy/src/output_media/transfer/tests/native_http.rs"
 owner = "sugarsubstitute-comfy"
-source_sha256 = "sha256:36b48d892879711ddbd66cda934c616ff829bf1a299c51bce60eebfaa3bf92db"
+source_sha256 = "sha256:4ec6d368ece21998409dbf2d27be00e394d8bb2a544c82e75b382de9d6cedc9d"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary cache scope qualifies actual PNG/JPEG and authored GIF original transfers, current-peer custody, recorded SHA-256 rejection and observed worker retirement without accessing user data."
+
+[[records]]
+path = "crates/sugarsubstitute-comfy/src/output_media/transfer/tests/dropped_connection.rs"
+owner = "sugarsubstitute-comfy"
+source_sha256 = "sha256:4266f32f90afdda0a01fc1476e469312c2a0fd4695bd6c235d6895ab90228819"
+capabilities = ["tempfile::tempdir"]
+disposition = "fixture"
+rationale = "An owned temporary cache scope receives an output that a loopback server delivers only after ending earlier connections, without accessing user data."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/host_conformance.mjs"

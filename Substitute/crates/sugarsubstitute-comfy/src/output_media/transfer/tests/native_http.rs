@@ -24,7 +24,7 @@ use sugarsubstitute_supervision::{
     cache::{CachePolicy, utc_seconds},
 };
 
-const PNG: &[u8] = &[
+pub(super) const PNG: &[u8] = &[
     0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
     0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1f, 0x15, 0xc4,
     0x89, 0x00, 0x00, 0x00, 0x0d, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9c, 0x63, 0xf8, 0xcf, 0xc0, 0xf0,
@@ -41,7 +41,7 @@ const JPEG: &[u8] = include_bytes!(concat!(
 const JPEG_TARGET: &str = "/api/view?filename=image.jpg&subfolder=&type=output";
 
 #[derive(Default)]
-struct Wake(Mutex<u64>, Condvar);
+pub(super) struct Wake(Mutex<u64>, Condvar);
 
 impl CompletionWake for Wake {
     fn wake(&self) -> Result<(), ExecutionError> {
@@ -52,7 +52,7 @@ impl CompletionWake for Wake {
     }
 }
 
-fn take<T, E>(
+pub(super) fn take<T, E>(
     client: &ExecutionClient,
     wake: &Wake,
     job: &mut OwnedJob<T, E>,
@@ -71,7 +71,7 @@ fn take<T, E>(
     }
 }
 
-fn exchange(path: &str, content_type: &str, body: &[u8]) -> Exchange {
+pub(super) fn exchange(path: &str, content_type: &str, body: &[u8]) -> Exchange {
     let mut response = format!(
         "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\n\r\n",
         body.len()
@@ -87,7 +87,7 @@ fn exchange(path: &str, content_type: &str, body: &[u8]) -> Exchange {
     }
 }
 
-fn qualified_peer(port: u16, context: &JobContext) -> io::Result<BackendPeer> {
+pub(super) fn qualified_peer(port: u16, context: &JobContext) -> io::Result<BackendPeer> {
     let mut transport = Transport::default();
     let listener = AttachedListenerLease::new();
     let result = (|| -> io::Result<BackendPeer> {
@@ -125,14 +125,14 @@ fn qualified_peer(port: u16, context: &JobContext) -> io::Result<BackendPeer> {
     Ok(peer)
 }
 
-fn start_server(
+pub(super) fn start_server(
     client: &ExecutionClient,
     scope: &Scope,
     context: &JobContext,
-    exchange: Exchange,
+    exchanges: Vec<Exchange>,
     id: u64,
 ) -> io::Result<(OwnedJob<(), io::Error>, u16)> {
-    let server = Server::bind(vec![exchange], context)?;
+    let server = Server::bind(exchanges, context)?;
     let port = server.port()?;
     let job = client
         .submit_async(
@@ -181,30 +181,35 @@ fn setup(
         &client,
         &scope,
         &context,
-        exchange("/qualify", "application/octet-stream", b"q"),
+        vec![exchange("/qualify", "application/octet-stream", b"q")],
         2,
     )?;
     let (valid_server, valid_port) =
-        start_server(&client, &scope, &context, exchange(target_path, "image/png", PNG), 3)?;
+        start_server(&client, &scope, &context, vec![exchange(target_path, "image/png", PNG)], 3)?;
     let (rejected_server, rejected_port) =
-        start_server(&client, &scope, &context, exchange(target_path, "image/png", PNG), 4)?;
-    let (jpeg_server, jpeg_port) =
-        start_server(&client, &scope, &context, exchange(JPEG_TARGET, "image/jpeg", JPEG), 6)?;
+        start_server(&client, &scope, &context, vec![exchange(target_path, "image/png", PNG)], 4)?;
+    let (jpeg_server, jpeg_port) = start_server(
+        &client,
+        &scope,
+        &context,
+        vec![exchange(JPEG_TARGET, "image/jpeg", JPEG)],
+        6,
+    )?;
     let (mislabeled_server, mislabeled_port) =
-        start_server(&client, &scope, &context, exchange(JPEG_TARGET, "image/png", JPEG), 7)?;
+        start_server(&client, &scope, &context, vec![exchange(JPEG_TARGET, "image/png", JPEG)], 7)?;
     let (digest_server, digest_port) =
-        start_server(&client, &scope, &context, exchange(target_path, "image/png", PNG), 9)?;
+        start_server(&client, &scope, &context, vec![exchange(target_path, "image/png", PNG)], 9)?;
     let (artifact_server, artifact_port) = start_server(
         &client,
         &scope,
         &context,
-        exchange("/api/view?filename=image.gif&subfolder=&type=temp", "image/gif", GIF),
+        vec![exchange("/api/view?filename=image.gif&subfolder=&type=temp", "image/gif", GIF)],
         11,
     )?;
     let (core_server, core_port) =
-        start_server(&client, &scope, &context, super::core_replies::served(), 13)?;
+        start_server(&client, &scope, &context, vec![super::core_replies::served()], 13)?;
     let (absent_server, absent_port) =
-        start_server(&client, &scope, &context, super::core_replies::absent(), 14)?;
+        start_server(&client, &scope, &context, vec![super::core_replies::absent()], 14)?;
     let peer = qualified_peer(identity_port, &context)?;
     assert_eq!(peer.process_id.get(), std::process::id());
     let cache = RuntimeCache::open(&anchor, CachePolicy::default(), &context)?;
@@ -234,7 +239,11 @@ fn setup(
 }
 
 /// Bind one admitted output filename to the fixture server on `port` with the granted `peer`.
-fn bound(port: u16, filename: &str, peer: BackendPeer) -> io::Result<ComfyOutputTransfer> {
+pub(super) fn bound(
+    port: u16,
+    filename: &str,
+    peer: BackendPeer,
+) -> io::Result<ComfyOutputTransfer> {
     let origin = LoopbackOrigin::parse(&format!("http://127.0.0.1:{port}"), port)
         .map_err(io::Error::other)?;
     let reference = CanvasFileReference::decode(
@@ -246,7 +255,7 @@ fn bound(port: u16, filename: &str, peer: BackendPeer) -> io::Result<ComfyOutput
 }
 
 /// Fetch through `transfer` and return the retained bytes after its handles settle.
-fn fetched(
+pub(super) fn fetched(
     transfer: &ComfyOutputTransfer,
     cache: &RuntimeCache,
     context: &JobContext,

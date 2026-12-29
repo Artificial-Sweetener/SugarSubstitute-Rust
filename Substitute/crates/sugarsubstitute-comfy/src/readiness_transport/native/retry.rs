@@ -2,11 +2,10 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Classify exact WinHTTP request failures after original cancellation/deadline checks.
 //!
-//! TIMEOUT=12002, CANNOT_CONNECT=12029, CONNECTION_ERROR=12030 and INVALID_SERVER_RESPONSE=12152,
-//! which is how a connection closed instead of an answer arrives, permit admitted readiness retry
-//! after checked cleanup at send, receive and body read. A connection may end at any time, also
-//! after its peer was qualified: the retried attempt keeps nothing of this one and qualifies its
-//! own peer. Other stages and native failures remain terminal. No native cause is formatted.
+//! TIMEOUT=12002, CANNOT_CONNECT=12029 and the end of the connection permit admitted readiness
+//! retry after checked cleanup at send, receive and body read. A connection may end at any time,
+//! also after its peer was qualified: the retried attempt keeps nothing of this one and qualifies
+//! its own peer. Other stages and native failures remain terminal. No native cause is formatted.
 //! See <https://learn.microsoft.com/en-us/windows/win32/winhttp/error-messages>.
 use super::ReadinessTransportError;
 use sugarsubstitute_contracts::execution::JobContext;
@@ -39,7 +38,7 @@ fn request_failure(stage: &'static str, cause: Error) -> ReadinessTransportError
         ReadinessTransportError::new(stage, cause)
     } else if is(12002) {
         ReadinessTransportError::elapsed(stage, cause)
-    } else if [12029, 12030, 12152].into_iter().any(is) {
+    } else if is(12029) || sugarsubstitute_networking::connection_ended(&cause) {
         ReadinessTransportError::unavailable(stage, cause)
     } else {
         ReadinessTransportError::new(stage, cause)

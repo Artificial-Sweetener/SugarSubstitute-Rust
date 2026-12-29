@@ -255,10 +255,17 @@ impl Drop for State {
 pub struct OutputTransferError {
     stage: &'static str,
     cause: Box<dyn Error + Send + Sync>,
+    /// The connection ended before the whole output arrived; asking again may deliver it.
+    connection_ended: bool,
 }
 impl OutputTransferError {
     pub(super) fn new(stage: &'static str, cause: impl Error + Send + Sync + 'static) -> Self {
-        Self { stage, cause: Box::new(cause) }
+        Self { stage, cause: Box::new(cause), connection_ended: false }
+    }
+    /// Preserve a failed request and whether only its connection ended.
+    fn request(stage: &'static str, cause: sugarsubstitute_networking::Failure) -> Self {
+        let connection_ended = cause.connection_ended();
+        Self { connection_ended, ..Self::new(stage, cause) }
     }
     pub(super) fn invalid(stage: &'static str) -> Self {
         Self::new(

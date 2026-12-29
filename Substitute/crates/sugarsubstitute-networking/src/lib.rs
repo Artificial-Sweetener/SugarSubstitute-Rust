@@ -24,4 +24,4 @@ pub use native::{Response, Transport};
 #[cfg(windows)]
 mod failure;
 #[cfg(windows)]
-pub use failure::{Cause, Failure};
+pub use failure::{Cause, Failure, connection_ended};
