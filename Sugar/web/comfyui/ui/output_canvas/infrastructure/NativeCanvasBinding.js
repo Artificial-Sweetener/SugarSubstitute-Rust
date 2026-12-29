@@ -26,6 +26,7 @@ export function createNativeCanvasBinding(host) {
         geometry: null,
         lastGeometry: null,
         selection: null,
+        refused: null,
         selectionRevision: null,
         viewportKey: null,
         viewportRecovery: null,

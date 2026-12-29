@@ -339,6 +339,10 @@ export class NativeCanvasPresentation {
         }
         const selection = nativeCanvasSelection(desired, this.options.inspection);
         const covered = this.#preview?.supersedes(desired.item, binding.selection !== null);
+        if (selection && selection.key === binding.refused && !covered) {
+          this.#refused();
+          continue;
+        }
         if (selection && selection.key !== binding.selection && !covered) {
           const preview = this.#preview;
           preview?.selecting();
@@ -350,11 +354,9 @@ export class NativeCanvasPresentation {
           if (!this.#owns(binding)) return;
           if (!this.#current(binding, desired)) continue;
           if (result.status === 'error') {
-            // The host could not present this result, e.g. an undecodable file. The prepared
-            // surface stays usable: complete readiness, hide stale pixels, show the load error.
-            this.options.prepared();
-            this.#visibility.hide();
-            this.#failed(desired, result, NATIVE_CANVAS_RESULT_FAILURE);
+            binding.refused = selection.key;
+            this.#refused();
+            this.options.report(new Error(result.message || NATIVE_CANVAS_RESULT_FAILURE));
             continue;
           }
           if (result.status !== 'applied') {
@@ -362,6 +364,7 @@ export class NativeCanvasPresentation {
             continue;
           }
           binding.selection = selection.key;
+          binding.refused = null;
           binding.selectionRevision = selectionRevision;
           preview?.selected();
         }
@@ -534,8 +537,19 @@ export class NativeCanvasPresentation {
     return this.#owns(binding) && this.#desired === desired;
   }
 
-  /** Publish a failed operation, using `message` instead of the host's when it names the result. */
-  #failed(desired: Desired, result: CanvasSurfaceResult, message?: string): void {
+  /**
+   * Say in the pane that the host could not show this result, e.g. an undecodable file. The
+   * prepared surface stays usable: readiness completes and stale pixels are hidden.
+   */
+  #refused(): void {
+    this.options.prepared();
+    this.#visibility.hide();
+    this.#failedIntent();
+    this.options.status({ state: 'error', message: NATIVE_CANVAS_RESULT_FAILURE });
+  }
+
+  /** Publish a failed operation. */
+  #failed(desired: Desired, result: CanvasSurfaceResult): void {
     if (this.#desired !== desired) return;
     if (this.#busy.schedule(result, this.options.clock, () => this.#wake())) {
       this.options.status({ state: 'loading', message: 'Waiting for the native canvas.' });
@@ -546,7 +560,7 @@ export class NativeCanvasPresentation {
     // A staged sibling temporarily owns native mutation. Its release explicitly refreshes
     // the retained attachment; permit that refresh to reconcile previously rejected geometry.
     if (result.status === 'stale') this.#desired = null;
-    this.options.status(nativeCanvasFailureStatus(result, message));
+    this.options.status(nativeCanvasFailureStatus(result));
     if (result.status === 'error')
       this.options.report(new Error(result.message || NATIVE_CANVAS_PRESENTATION_FAILURE));
   }

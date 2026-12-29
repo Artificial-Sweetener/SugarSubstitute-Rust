@@ -41,6 +41,7 @@ import {
 import type { CanvasAttachmentOptions } from './CanvasAttachmentOptions.js';
 import { CanvasMediaActions } from './CanvasMediaActions.js';
 import { NativeCanvasReadiness } from './NativeCanvasReadiness.js';
+import { CanvasPaneFailure } from '../domain/CanvasPaneFailure.js';
 import { CanvasPreparationUnavailable } from '../domain/CanvasPreparation.js';
 import { CanvasViewportKeyboard } from '../presentation/CanvasViewportKeyboard.js';
 import { CanvasSurfaceGeometryObserver } from './CanvasSurfaceGeometryObserver.js';
@@ -284,7 +285,7 @@ export class NativeCanvasAttachment {
           ),
         ),
       inputShown: () => this.#inputShown(),
-      report: (error) => options.report(error, null),
+      report: (error) => options.report(new CanvasPaneFailure(error), null),
     });
     this.#inspection = new NativeCanvasInspection({
       view: options.address.viewId,

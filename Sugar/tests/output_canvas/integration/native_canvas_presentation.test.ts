@@ -713,3 +713,52 @@ test('keeps acknowledged pixels while a replacement loads and hides them when it
   f.surface.dispose();
   native.client.dispose();
 });
+
+test('asks once for a picture the host cannot show, however often the pane changes', async () => {
+  const f = fixture();
+  const native = hostFixture();
+  f.setHost(native.host);
+  f.surface.update(geometry, f.first);
+  for (const [index, status] of ['ready', 'applied', 'error'].entries()) {
+    native.respond(index, status as CanvasSurfaceResult['status']);
+    await settle();
+  }
+  const selections = () => native.calls.filter((call) => call.type === 'surface.select').length;
+  expect(selections()).toBe(1);
+  expect(f.statuses.at(-1)).toBe('error');
+  for (const width of [400, 410, 420]) {
+    f.surface.update({ ...geometry, viewport: { width, height: 600 } }, f.first);
+    expect(native.calls.at(-1)?.type).toBe('surface.geometry');
+    native.respond(native.calls.length - 1, 'applied');
+    await settle();
+  }
+  expect(selections()).toBe(1);
+  expect(f.errors).toHaveLength(1);
+  expect(f.statuses.at(-1)).toBe('error');
+  expect(f.visible).not.toContain(true);
+  f.surface.dispose();
+});
+
+test('asks again for a refused picture once another one was chosen in between', async () => {
+  const f = fixture();
+  const native = hostFixture();
+  f.setHost(native.host);
+  f.surface.update(geometry, f.first);
+  for (const [index, status] of ['ready', 'applied', 'error'].entries()) {
+    native.respond(index, status as CanvasSurfaceResult['status']);
+    await settle();
+  }
+  f.surface.update(geometry, f.second);
+  for (const type of ['surface.select', 'surface.commit']) {
+    expect(native.calls.at(-1)?.type).toBe(type);
+    native.respond(native.calls.length - 1, 'applied');
+    await settle();
+  }
+  expect(f.visible.at(-1)).toBe(true);
+  f.surface.update(geometry, f.first);
+  expect(native.calls.at(-1)?.type).toBe('surface.select');
+  native.respond(native.calls.length - 1, 'applied');
+  await settle();
+  expect(f.statuses.at(-1)).toBe('ready');
+  f.surface.dispose();
+});

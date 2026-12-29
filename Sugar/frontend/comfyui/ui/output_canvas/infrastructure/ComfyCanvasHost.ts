@@ -20,6 +20,7 @@ import type { ComfyWorkflowExecutionRuntime } from '../../execution/infrastructu
 import { resolveComfyRendererMode } from '../../core/ComfyRendererMode.js';
 import { HOST_CAPABILITIES } from '../../core/embedded/PanelRuntime.js';
 import type { HostDescriptionSource } from '../../core/embedded/HostDescriptionState.js';
+import { canvasFailureReporter } from './CanvasFailureReporter.js';
 import { nativeCanvasImage } from './NativeCanvasItemIdentity.js';
 import {
   OutputPresenterSelection,
@@ -92,6 +93,7 @@ export class ComfyCanvasHost {
   readonly #imageActions: ComfyImageRevealHost;
   readonly #saving: NativeSourceSavingHost | null;
   readonly #transfers: BrowserOutputTransfer;
+  readonly #report: (error: unknown) => void;
   #browser: ComfyBrowserCanvasHost | null = null;
   readonly #stops: (() => void)[] = [];
   #started = false;
@@ -99,7 +101,8 @@ export class ComfyCanvasHost {
 
   /** Allocate lightweight owners immediately and defer public host access until extension setup. */
   constructor(private readonly options: ComfyCanvasHostOptions) {
-    const { document, execution, app, logger, report, saving } = options;
+    const { document, execution, app, logger, saving } = options;
+    const report = (this.#report = canvasFailureReporter(logger, options.report));
     const window = document.defaultView;
     if (!window) throw new Error('Output canvas window is unavailable.');
     const transfers = (this.#transfers = new BrowserOutputTransfer(
@@ -338,11 +341,11 @@ export class ComfyCanvasHost {
       this.#stops.push(this.options.execution.canvases.register(this.#adapter.adapter));
       this.#coordinator.install();
       this.#started = true;
-      void this.#transfers.refresh().catch(this.options.report);
+      void this.#transfers.refresh().catch(this.#report);
       if (this.options.saving)
         this.#stops.push(
           this.options.saving.configuration.subscribe(() => {
-            void this.#transfers.refresh().catch(this.options.report);
+            void this.#transfers.refresh().catch(this.#report);
           }),
         );
       ensureCanvasWorkspaceStyles(this.options.document);
@@ -362,7 +365,7 @@ export class ComfyCanvasHost {
       this.options.document.defaultView?.addEventListener('pagehide', this.#pagehide);
     } catch (error: unknown) {
       this.dispose();
-      this.options.report(error);
+      this.#report(error);
     }
   }
 

@@ -1179,7 +1179,12 @@ test.each(['error', 'unavailable'] as const)(
       3,
     );
     expect(f.previews.at(-1)).toBe(false);
-    expect(f.viewports.at(-1)).toEqual(finalViewport);
+    if (status === 'error') {
+      // The chosen picture cannot be shown: the pane keeps saying so, without asking again and
+      // without offering the camera of the older picture the host went back to.
+      expect(f.viewports.at(-1)).toBeNull();
+      expect(f.calls.filter((call) => call.type === 'surface.select')).toHaveLength(2);
+    } else expect(f.viewports.at(-1)).toEqual(finalViewport);
   },
 );
 

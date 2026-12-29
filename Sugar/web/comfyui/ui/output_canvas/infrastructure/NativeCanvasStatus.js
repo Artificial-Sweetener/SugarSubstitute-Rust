@@ -68,13 +68,12 @@ export function nativeCanvasSettledStatus(desired, preview, selectionRevision) {
         (desired.previewable && preview?.observing && selectionRevision !== null);
     return { state: ready ? 'ready' : preview?.preparing ? 'loading' : 'empty', message: '' };
 }
-/** Describe a rejected host operation, using `message` instead of the host's when it names the result. */
-export function nativeCanvasFailureStatus(result, message) {
+/** Describe a rejected host operation. */
+export function nativeCanvasFailureStatus(result) {
     const error = result.status === 'error';
     return {
         state: error ? 'error' : 'unavailable',
-        message: message ||
-            result.message ||
+        message: result.message ||
             (error ? NATIVE_CANVAS_PRESENTATION_FAILURE : 'The native canvas is unavailable.'),
     };
 }

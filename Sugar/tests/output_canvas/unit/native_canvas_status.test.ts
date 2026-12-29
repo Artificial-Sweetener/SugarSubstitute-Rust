@@ -17,7 +17,6 @@
 
 import { nativeCanvasDesired } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasDesired.js';
 import {
-  NATIVE_CANVAS_RESULT_FAILURE,
   nativeCanvasFailureStatus,
   nativeCanvasPendingStatus,
   nativeCanvasSettledStatus,
@@ -71,14 +70,15 @@ test('settles shown content and observed preview lanes as ready', () => {
   );
 });
 
-test('names rejected operations with the caller, host or default message', () => {
+test('names rejected operations with the host or default message', () => {
   expect(nativeCanvasFailureStatus({ status: 'error', message: '' })).toEqual({
     state: 'error',
     message: 'Native canvas presentation failed.',
   });
-  expect(
-    nativeCanvasFailureStatus({ status: 'error', message: 'decode' }, NATIVE_CANVAS_RESULT_FAILURE),
-  ).toEqual({ state: 'error', message: NATIVE_CANVAS_RESULT_FAILURE });
+  expect(nativeCanvasFailureStatus({ status: 'error', message: 'decode' })).toEqual({
+    state: 'error',
+    message: 'decode',
+  });
   expect(nativeCanvasFailureStatus({ status: 'unavailable', message: 'busy' })).toEqual({
     state: 'unavailable',
     message: 'busy',

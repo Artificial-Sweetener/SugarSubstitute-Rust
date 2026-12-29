@@ -17,6 +17,7 @@
 import { graphFromComfyApplicationRecord } from '../../core/ComfyApplicationGraph.js';
 import { resolveComfyRendererMode } from '../../core/ComfyRendererMode.js';
 import { HOST_CAPABILITIES } from '../../core/embedded/PanelRuntime.js';
+import { canvasFailureReporter } from './CanvasFailureReporter.js';
 import { nativeCanvasImage } from './NativeCanvasItemIdentity.js';
 import { OutputPresenterSelection, canvasRequiresBrowserMedia, } from '../application/OutputPresenterSelection.js';
 import { canvasDisplayPlan } from '../application/CanvasDisplayPlan.js';
@@ -61,6 +62,7 @@ export class ComfyCanvasHost {
     #imageActions;
     #saving;
     #transfers;
+    #report;
     #browser = null;
     #stops = [];
     #started = false;
@@ -68,7 +70,8 @@ export class ComfyCanvasHost {
     /** Allocate lightweight owners immediately and defer public host access until extension setup. */
     constructor(options) {
         this.options = options;
-        const { document, execution, app, logger, report, saving } = options;
+        const { document, execution, app, logger, saving } = options;
+        const report = (this.#report = canvasFailureReporter(logger, options.report));
         const window = document.defaultView;
         if (!window)
             throw new Error('Output canvas window is unavailable.');
@@ -251,10 +254,10 @@ export class ComfyCanvasHost {
             this.#stops.push(this.options.execution.canvases.register(this.#adapter.adapter));
             this.#coordinator.install();
             this.#started = true;
-            void this.#transfers.refresh().catch(this.options.report);
+            void this.#transfers.refresh().catch(this.#report);
             if (this.options.saving)
                 this.#stops.push(this.options.saving.configuration.subscribe(() => {
-                    void this.#transfers.refresh().catch(this.options.report);
+                    void this.#transfers.refresh().catch(this.#report);
                 }));
             ensureCanvasWorkspaceStyles(this.options.document);
             this.#primary.setup();
@@ -271,7 +274,7 @@ export class ComfyCanvasHost {
         }
         catch (error) {
             this.dispose();
-            this.options.report(error);
+            this.#report(error);
         }
     }
     /** Use the same command owner in graph and masonry presentation. */

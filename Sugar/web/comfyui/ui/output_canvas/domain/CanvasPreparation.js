@@ -14,13 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Name the only two ways a native attachment's preparation can end without becoming ready. */
+import { CanvasPaneFailure } from './CanvasPaneFailure.js';
 /**
  * A surface whose host reported that it cannot present, or whose transport to the host failed.
  *
  * This is an observed failure, never a verdict reached because the host took long: a host that is
  * merely slow leaves its attachment loading, with no outcome at all.
  */
-export class CanvasPreparationUnavailable extends Error {
+export class CanvasPreparationUnavailable extends CanvasPaneFailure {
     /** Preserve the native owner's actionable failure message. */
     constructor(message) {
         super(message);

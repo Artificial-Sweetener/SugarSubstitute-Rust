@@ -38,6 +38,8 @@ export interface NativeCanvasBinding {
   geometry: string | null;
   lastGeometry: CanvasSurfaceGeometry | null;
   selection: string | null;
+  /** The selection the host could not show; asking again only repeats its failure. */
+  refused: string | null;
   selectionRevision: number | null;
   viewportKey: string | null;
   viewportRecovery: { desired: NativeCanvasDesired; presentation: object } | null;
@@ -61,6 +63,7 @@ export function createNativeCanvasBinding(host: CanvasSurfaceHost): NativeCanvas
     geometry: null,
     lastGeometry: null,
     selection: null,
+    refused: null,
     selectionRevision: null,
     viewportKey: null,
     viewportRecovery: null,

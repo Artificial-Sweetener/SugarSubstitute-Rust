@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a final the host cannot decode shows the load-error state instead of a released surface. */
 import { afterEach, expect, jest, test } from '@jest/globals';
+import { CanvasPaneFailure } from '../../../frontend/comfyui/ui/output_canvas/domain/CanvasPaneFailure.js';
 import { NativeCanvasAttachment } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasAttachment.js';
 import { CanvasSurfaceGeometryObserver } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/CanvasSurfaceGeometryObserver.js';
 import { CanvasViewRegistry } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasViewRegistry.js';
@@ -162,6 +163,9 @@ test.each([true, false])(
     );
     expect(f.calls.some(({ type }) => type === 'surface.release')).toBe(false);
     expect(f.surface.viewport.classList.contains('sc-output-native')).toBe(false);
+    // The pane states the failure itself, so it is asked and reported once, for diagnosis only.
+    expect(f.calls.filter(({ type }) => type === 'surface.select')).toHaveLength(1);
+    expect(f.errors).toEqual([expect.any(CanvasPaneFailure)]);
     const next = f.other(failed);
     f.select(next);
     await f.drain();
