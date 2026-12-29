@@ -16,6 +16,7 @@
 /** Style override controls mounted inside live Comfy node cards. */
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
 import { COMFY_NODE_HEADER_CLASS, COMFY_CARD_ACTIONS, COMFY_CARD_FIELDS, COMFY_NODE_CARD, } from '../../core/ComfyNodeCardLandmarks.js';
+import { VALUE_BESIDE_CAPTION } from '../../surface/appearance/NativeFieldLayoutStyles.js';
 /**
  * A caption Comfy renders beside a field's frame. A host that renders the caption inside the frame
  * lays that frame out itself, so the caption rules below leave it alone.
@@ -62,5 +63,5 @@ export const globalOverrideCardCss = `
   html[data-sc-compact-masonry] .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control { padding-top:4px; padding-bottom:4px; }
   .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control :has(> ${outsideCaption}) { width:100%; }
   .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control ${outsideCaption} { flex:none; padding:0; }
-  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control * > ${outsideCaption} ~ :last-child { margin-left:auto; max-width:65%; }
+  .sc-overrides-toolbar[data-presentation="plugin"] .sc-override-control ${VALUE_BESIDE_CAPTION} { margin-left:auto; max-width:65%; }
 `;

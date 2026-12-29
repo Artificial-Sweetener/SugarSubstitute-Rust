@@ -92,11 +92,11 @@ test.each([true, false])(
     relation.className = 'sugarcubes-native-widget';
     relation.dataset.scChoiceInline = '';
     const layout = document.createElement('div');
-    if (fluent) layout.dataset.scStyleLayout = '';
+    layout.dataset.scStyleLayout = '';
     const label = document.createElement('label');
     label.dataset.testid = 'widget-layout-field-label';
     const value = document.createElement('div');
-    if (fluent) value.dataset.scStyleValue = '';
+    value.dataset.scStyleValue = '';
     value.append(field.container);
     layout.append(label, value);
     relation.append(layout);

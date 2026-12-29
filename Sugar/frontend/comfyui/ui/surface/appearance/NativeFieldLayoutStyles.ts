@@ -48,6 +48,15 @@ export function fieldLayoutSelectors(scope: string, row: string, rest: string): 
 }
 
 /**
+ * A value its host lays out beside the field's caption. A frame that holds its own label lays out
+ * the parts inside it itself. Rules name the value rather than what follows the caption: ComfyUI
+ * identifies captions by an attribute that dialogs on the page carry too, so a rule reaching past
+ * one restyles the whole page whenever an element is added or removed beside such a dialog.
+ */
+export const VALUE_BESIDE_CAPTION =
+  '[data-sc-style-layout] > [data-sc-style-value]:not([data-sc-style-inline-frame])';
+
+/**
  * The space between a field's caption and its value. A captioned field splits it between the
  * two, as Comfy's field grid does, rather than adding it before the caption.
  */

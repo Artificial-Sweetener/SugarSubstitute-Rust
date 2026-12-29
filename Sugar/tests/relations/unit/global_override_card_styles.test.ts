@@ -32,14 +32,14 @@ function control(field: string): HTMLElement {
 
 test('caps the value of a field whose caption sits beside its frame', () => {
   const value = control(
-    '<div><label data-testid="widget-layout-field-label">seed</label><div data-value><input></div></div>',
+    '<div data-sc-style-layout><label data-testid="widget-layout-field-label">seed</label><div data-sc-style-value data-value><input></div></div>',
   );
   expect(value.matches(valueCapSelector())).toBe(true);
 });
 
 test('leaves the value inside a frame that holds its own inline caption at the frame width', () => {
   const value = control(
-    '<div><label data-testid="widget-layout-field-label" data-part="widget-label">seed</label><div data-value><input></div></div>',
+    '<div data-sc-style-layout><div data-sc-style-value data-sc-style-inline-frame data-value><label data-testid="widget-layout-field-label" data-part="widget-label">seed</label><div><input></div></div></div>',
   );
   expect(value.matches(valueCapSelector())).toBe(false);
 });

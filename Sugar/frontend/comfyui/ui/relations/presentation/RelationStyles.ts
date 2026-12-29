@@ -22,7 +22,10 @@ import {
 } from '../../core/ComfyNodeCardLandmarks.js';
 import { COMFY_ACTION_BAR } from '../../core/ComfyToolbarLandmarks.js';
 import { CAPTIONED_FIELD } from '../../surface/appearance/NativeFieldCaptions.js';
-import { fieldLayoutForms } from '../../surface/appearance/NativeFieldLayoutStyles.js';
+import {
+  fieldLayoutForms,
+  VALUE_BESIDE_CAPTION,
+} from '../../surface/appearance/NativeFieldLayoutStyles.js';
 import { ensureOwnedControlAppearanceStyles } from '../../surface/appearance/OwnedControlAppearanceStyles.js';
 import { globalOverrideCardCss } from './GlobalOverrideCardStyles.js';
 
@@ -31,13 +34,13 @@ const fieldLabel = `:is(${COMFY_CARD_FIELDS.label}, ${COMFY_CARD_FIELDS.inlineLa
 /** A caption outside the field's frame; an inline label carries the same test identity. */
 const outsideCaption = `${COMFY_CARD_FIELDS.label}:not(${COMFY_CARD_FIELDS.inlineLabel})`;
 /**
- * The value beside a field's label within the given scope: the last child after an outside caption,
- * or, inside a frame that holds its label, the number value or the cell that ends a choice field.
+ * The value beside a field's label within the given scope: the value beside an outside caption, or,
+ * inside a frame that holds its label, the number value or the cell that ends a choice field.
  * Each form keeps its own selector, so neither changes the other's specificity; inner selects
  * within the value.
  */
 function fieldValue(scope: string, inner = ''): string {
-  return `${scope} * > ${outsideCaption} ~ :last-child${inner}, ${scope} * > ${COMFY_CARD_FIELDS.inlineLabel} ~ :is(${COMFY_CARD_FIELDS.inlineValue}, div:last-child)${inner}`;
+  return `${scope} ${VALUE_BESIDE_CAPTION}${inner}, ${scope} * > ${COMFY_CARD_FIELDS.inlineLabel} ~ :is(${COMFY_CARD_FIELDS.inlineValue}, div:last-child)${inner}`;
 }
 /**
  * A toolbar field where a theme draws its own caption beside a value whose host frames its label.

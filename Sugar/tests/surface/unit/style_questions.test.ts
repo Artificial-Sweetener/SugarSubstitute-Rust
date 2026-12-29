@@ -21,11 +21,16 @@
  * element in a card restyled the card's every part, and adding a Cube blocked the page for seconds.
  * An element may be asked about itself or its neighbours (`header:has(~ body)`); a fact about its
  * surroundings is an attribute set by the code that knows it.
+ *
+ * The same holds for what follows an element (`[data-testid=label] ~ value`). Chromium keeps such a
+ * rule by the attribute's name alone. ComfyUI puts that attribute on dialogs beside the application,
+ * so one element added to the page there restyled every element of the page. A rule reaches a later
+ * neighbour from a class or from an attribute of our own.
  */
 import { readdirSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { afterEach, expect, test } from '@jest/globals';
+import { beforeAll, expect, test } from '@jest/globals';
 
 /** Arguments for style providers taking more than one, by export name. */
 const ARGUMENTS: Readonly<Record<string, readonly unknown[]>> = {
@@ -35,7 +40,11 @@ const ARGUMENTS: Readonly<Record<string, readonly unknown[]>> = {
 /** Fragments the appearance sheets above are composed from, read as part of those sheets. */
 const COMPOSED = new Set(['nativeAppearanceCss', 'fieldUnderlineCss', 'fieldOwnUnderlineCss']);
 
-afterEach(() => document.head.replaceChildren());
+/** Every authored stylesheet, read once: a provider installs its sheet once per process. */
+let sheets: Map<string, string>;
+beforeAll(async () => {
+  sheets = await stylesheets();
+});
 
 /** Split a selector at top-level separators, leaving brackets and functions whole. */
 function split(text: string, separators: string): string[] {
@@ -68,6 +77,19 @@ function askedOnBehalf(selector: string): string[] {
     .flatMap(alternatives)
     .flatMap((value) => split(value, ' >+~').slice(0, -1))
     .filter((compound) => compound.includes(':has('));
+}
+
+/** The elements a selector reaches past on their way to a later neighbour, however they are nested. */
+function reachedPast(selector: string): string[] {
+  return [...selector.matchAll(/([^\s>+~,()]*(?:\([^()]*\)[^\s>+~,()]*)*)\s*~(?!=)/gu)]
+    .map(([, compound = '']) => compound)
+    .filter((compound) => compound !== ''); // `:has(~ later)` asks about a neighbour of its own.
+}
+
+/** Whether ComfyUI can put an element of this kind anywhere on the page. */
+function foundAnywhere(compound: string): boolean {
+  const own = compound.replace(/:not\([^()]*\)/gu, '');
+  return own.includes('[data-testid') || !/[.#[]/u.test(own);
 }
 
 /** Every rule's selector in one stylesheet, grouping rules left out. */
@@ -122,8 +144,7 @@ test('recognizes an element asked about its contents on behalf of another', () =
   expect(askedOnBehalf('.card > .field:not(:has(textarea))::after, .card .value')).toEqual([]);
 });
 
-test('styles nothing by asking an element around it what it holds', async () => {
-  const sheets = await stylesheets();
+test('styles nothing by asking an element around it what it holds', () => {
   expect(sheets.size).toBeGreaterThan(40);
   const asked = [...sheets].flatMap(([label, css]) =>
     selectors(css).flatMap((selector) =>
@@ -131,4 +152,26 @@ test('styles nothing by asking an element around it what it holds', async () => 
     ),
   );
   expect(asked).toEqual([]);
+});
+
+test('recognizes an element reached past that ComfyUI can put anywhere on the page', () => {
+  const found = (selector: string) => reachedPast(selector).filter(foundAnywhere);
+  expect(found('.field > [data-testid="label"]:not([data-part="label"]) ~ :last-child')).toEqual([
+    '[data-testid="label"]:not([data-part="label"])',
+  ]);
+  expect(found('.field > div ~ .value')).toEqual(['div']);
+  expect(found('.field > :not(.label) ~ .value')).toEqual([':not(.label)']);
+  expect(found('.field > [data-sc-field-caption] ~ .value, .field > .label ~ .value')).toEqual([]);
+  expect(found('.field[class~="wide"] > .label:has(~ .value)')).toEqual([]);
+});
+
+test('reaches no later neighbour past an element ComfyUI can put anywhere on the page', () => {
+  const past = [...sheets].flatMap(([label, css]) =>
+    selectors(css).flatMap((selector) =>
+      reachedPast(selector)
+        .filter(foundAnywhere)
+        .map((compound) => `${label}: ${compound} in ${selector}`),
+    ),
+  );
+  expect(past).toEqual([]);
 });
