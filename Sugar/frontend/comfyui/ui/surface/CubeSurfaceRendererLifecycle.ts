@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own lazy Comfy renderer/runtime acquisition and release. */
 
+import type { ComfyRecordedChanges } from '../core/ComfyRecordedChanges.js';
 import { queryVueMount } from '../core/ComfyVueMount.js';
 import type { ComfyVueRuntime } from './ComfyRuntimeModuleLoader.js';
 import { comfyNativeNodeAssets, type ComfyNativeNodeAssets } from './ComfyNativeNodeAssets.js';
@@ -29,6 +30,8 @@ interface CubeSurfaceRendererLifecycleOptions {
   logger: Pick<Console, 'warn'>;
   /** Make a Cube part of Comfy's selection and report whether it is. */
   selectCube?(cube: ComfyNode): boolean;
+  /** Tells the cards which edits the workflow's history already holds. */
+  recordedChanges?: ComfyRecordedChanges;
   renderer?: NativeNodeCardRenderer;
   createRenderer?(): Promise<NativeNodeCardRenderer>;
 }
@@ -125,6 +128,7 @@ export class CubeSurfaceRendererLifecycle {
       appContext: provides ? { ...appContext, provides } : appContext,
       runtime,
       openCubeMenu: (cube, event) => void menu.open(cube, event),
+      ...(this.options.recordedChanges ? { recordedChanges: this.options.recordedChanges } : {}),
     });
   }
 }

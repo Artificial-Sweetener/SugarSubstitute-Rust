@@ -497,8 +497,8 @@ def test_subgraph_recognition_widget_root_and_link_sockets_retain_upstream_sourc
             "host graph history beforeChange",
             "host graph history afterChange",
         ],
-        "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
-            "host node root graph rootGraph"
+        "frontend/comfyui/ui/graph/ComfyRootGraph.ts": [
+            "host graph root graph rootGraph"
         ],
         "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts": [
             "host link endpoint origin_slot",

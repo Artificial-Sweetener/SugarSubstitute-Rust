@@ -17,25 +17,25 @@
 
 import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { comfyCanvasZoom, attachedCanvasTransform } from '../core/ComfyCanvasTransform.js';
-import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { nativeNodeSubgraph } from '../graph/ComfyNodeSubgraph.js';
 import { nativeGraphNodes } from '../graph/GraphQuery.js';
-import { replaceRecordContents, type UnknownRecord } from '../types/common.js';
-import {
-  requireCubeIdentity,
-  requireCubeSurface,
-  type CubeNode,
-} from '../cube/node/ComfyCubeNodeFactory.js';
+import type { UnknownRecord } from '../types/common.js';
+import { requireCubeIdentity, type CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import {
   resolveCubeIdentityPresentation,
   type CubeIdentitySource,
 } from '../cube/CubeIdentityPresentation.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
+import type { ComfyRecordedChanges } from '../core/ComfyRecordedChanges.js';
 import { buildCubeFaceChromeMetadata } from '../cube/node/CubeNodeAuthoringCandidate.js';
 import { ComfyVueCubeNodeHost } from './ComfyVueCubeNodeHost.js';
 import { ensureCubeSurfaceStyles } from './CubeSurfaceStyles.js';
 import { CubeSurfaceView } from './CubeSurfaceView.js';
-import { parseCubeSurfaceState, serializeCubeSurfaceState } from './CubeSurfaceState.js';
+import {
+  readCubeFaceCardState,
+  type CubeFaceCardStateService,
+} from './CubeFaceCardStateService.js';
 import {
   CubeSurfaceMountAttempts,
   buildCubeSurfacePresentationSignature,
@@ -77,6 +77,7 @@ export interface CubeSurfacePresenterOptions {
   rootGraph: object;
   getCurrentGraph(): object | null;
   nodes: CubeNodeCatalog;
+  cardState: CubeFaceCardStateService;
   setDirtyCanvas?(foreground?: boolean, background?: boolean): void;
   setDropTarget?(node: ComfyNode): void;
   /** Make a Cube part of Comfy's selection and report whether it is. */
@@ -98,6 +99,7 @@ export interface CubeSurfacePresenterOptions {
   portPresentation?: CubePortPresentationController;
   previewChanges?: { subscribe(listener: () => void): () => void };
   graphChanges?: CanvasGraphChangeSource;
+  recordedChanges?: ComfyRecordedChanges;
   rendererChanges?: ComfyRendererModeChangeSource;
   resolveIdentitySource?(metadata: UnknownRecord): CubeIdentitySource | null;
   presentationChanges?: { subscribe(listener: () => void): () => void };
@@ -120,6 +122,7 @@ export class CubeSurfacePresenter {
   readonly #rootGraph: object;
   readonly #getCurrentGraph: () => object | null;
   readonly #nodes: CubeNodeCatalog;
+  readonly #cardState: CubeFaceCardStateService;
   readonly #setDirtyCanvas: (foreground?: boolean, background?: boolean) => void;
   readonly #setDropTarget: ((node: ComfyNode) => void) | null;
   readonly #logger: Pick<Console, 'debug' | 'error' | 'warn'>;
@@ -153,6 +156,7 @@ export class CubeSurfacePresenter {
     this.#rootGraph = options.rootGraph;
     this.#getCurrentGraph = options.getCurrentGraph;
     this.#nodes = options.nodes;
+    this.#cardState = options.cardState;
     this.#setDirtyCanvas = options.setDirtyCanvas ?? (() => undefined);
     this.#setDropTarget = options.setDropTarget ?? null;
     this.#logger = options.logger;
@@ -183,6 +187,7 @@ export class CubeSurfacePresenter {
       document: options.document,
       logger: options.logger,
       ...(options.selectCube ? { selectCube: options.selectCube } : {}),
+      ...(options.recordedChanges ? { recordedChanges: options.recordedChanges } : {}),
       ...(options.renderer ? { renderer: options.renderer } : {}),
       ...(options.createRenderer ? { createRenderer: options.createRenderer } : {}),
     });
@@ -209,6 +214,7 @@ export class CubeSurfacePresenter {
           document: options.document,
           rootGraph: options.rootGraph,
           nodes: options.nodes,
+          cardState: options.cardState,
           history: options.history ?? {},
           titleHeight: options.titleHeight ?? 30,
           openEditor: (node) => this.#editorEntry.open(node),
@@ -349,6 +355,7 @@ export class CubeSurfacePresenter {
         continue;
       }
       surface.view.renderHeaderActions();
+      surface.view.refreshCards();
       this.#layoutMountedView(node);
       this.#host.reconcileBoundary(node);
     }
@@ -368,8 +375,6 @@ export class CubeSurfacePresenter {
     try {
       const renderer = await this.#renderers.getRenderer();
       if (!current()) return;
-      const surfaceState = requireCubeSurface(node);
-      const state = parseCubeSurfaceState(surfaceState);
       pendingView = new CubeSurfaceView({
         document: this.#document,
         renderer,
@@ -384,12 +389,14 @@ export class CubeSurfacePresenter {
         nodes: nativeGraphNodes(nativeNodeSubgraph(node)),
         graph: nativeNodeSubgraph(node),
         cube: node,
-        state,
         ...(this.#previewActions ? { previewActions: this.#previewActions } : {}),
         getScale: this.#getScale,
-        onStateChange: (nextState) => {
-          replaceRecordContents(surfaceState, serializeCubeSurfaceState(nextState));
-          this.#nodes.changed(node);
+        readState: () => readCubeFaceCardState(node),
+        onCardEnabledChange: (card, enabled) =>
+          this.#cardState.setEnabled(node, comfyNodeIdText(card), enabled),
+        onPreviewResize: (width) => this.#cardState.resizePreview(node, width),
+        onPreviewFit: (width) => {
+          this.#cardState.fitPreview(node, width);
           this.#setDirtyCanvas(true, true);
         },
         onMinimumHeightChange: (minimumHeight) => {

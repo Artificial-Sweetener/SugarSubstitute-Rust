@@ -124,8 +124,8 @@ for (const [id, title, promoted] of [
       // The first change used the native callback. Repeat on the reloaded copy through the
       // installed editor and check that undo reaches exactly its previous saved value.
       const base = '/extensions/SugarCubes/comfyui/ui/graph/';
-      const edits: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetTransaction.js') =
-        await import(base + 'ComfyWidgetTransaction.js');
+      const edits: typeof import('../../../frontend/comfyui/ui/graph/ComfyGraphHistory.js') =
+        await import(base + 'ComfyGraphHistory.js');
       const fields: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetChange.js') =
         await import(base + 'ComfyWidgetChange.js');
       const tracker = (
@@ -148,7 +148,7 @@ for (const [id, title, promoted] of [
       tracker.checkState();
       const start = tracker.undoQueue.length;
       const value = promoted ? 112 : 64;
-      const transact = edits.captureComfyWidgetTransaction(native);
+      const transact = edits.captureComfyGraphEdit(native.graph);
       transact(() =>
         fields.commitComfyWidgetEdit(
           native,

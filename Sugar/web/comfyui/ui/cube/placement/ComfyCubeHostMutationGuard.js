@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Defend Comfy's shared graph and clipboard mutation seams against nested Cube wrappers. */
 import { isRecord } from '../../types/common.js';
+import { comfyRootGraph } from '../../graph/ComfyRootGraph.js';
 import { isCubePlacementCandidate } from '../node/ComfyCubeNodeFactory.js';
 import { readCubeClipboardViolation } from './CubeClipboardPlacementPreflight.js';
 const ADD_MARKER = Symbol.for('SugarCubes.ComfyCubeHostMutationGuard.add');
@@ -179,7 +180,7 @@ function createPlacementError(policy, targetGraph) {
 }
 /** Return whether one graph receiver belongs to the guarded workflow registry. */
 function belongsToRoot(value, rootGraph) {
-    return value === rootGraph || (isRecord(value) && value.rootGraph === rootGraph);
+    return value === rootGraph || (isRecord(value) && comfyRootGraph(value) === rootGraph);
 }
 /** Find the object that owns one callable host method so nested graphs share the guard. */
 function findMethodOwner(value, method) {

@@ -32,6 +32,7 @@ import {
 import { NativeWidgetPresentation } from '../../../frontend/comfyui/ui/surface/NativeWidgetPresentation.js';
 import { refreshNativeNodeCards } from '../../../frontend/comfyui/ui/surface/NativeNodeCardRefresh.js';
 import { CubeSurfacePresenter } from '../../../frontend/comfyui/ui/surface/CubeSurfacePresenter.js';
+import { parseCubeSurfaceState } from '../../../frontend/comfyui/ui/surface/CubeSurfaceState.js';
 import type {
   NativeNodeCardMount,
   NativeNodeCardRenderer,
@@ -62,6 +63,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes: new CubeNodeCatalog(),
+      cardState: new CubeFaceCardStateService({ nodes: new CubeNodeCatalog(), history: {} }),
       logger: console,
       createRenderer,
       requestSlotLayoutSync: () => undefined,
@@ -105,6 +107,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: { mount, dispose() {} },
       requestSlotLayoutSync: () => undefined,
@@ -150,6 +153,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: { mount, dispose() {} },
       requestSlotLayoutSync: () => undefined,
@@ -208,6 +212,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: { mount, dispose() {} },
       requestSlotLayoutSync: () => undefined,
@@ -279,6 +284,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: { mount: () => ({ refresh() {}, unmount() {} }), dispose() {} },
       canEdit: async () => false,
@@ -312,6 +318,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: {
         mount: () => ({ refresh() {}, unmount() {} }),
@@ -355,6 +362,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: {
         mount: () => ({ refresh() {}, unmount() {} }),
@@ -405,6 +413,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => currentGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: {
         mount: (target) => {
@@ -481,6 +490,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: {
         mount: (_target, mountedNode) => {
@@ -502,6 +512,34 @@ describe('CubeSurfacePresenter', () => {
     presenter.dispose();
   });
 
+  test('makes a card switch and a finished rail drag on the face one undo step each', async () => {
+    const face = await mountOptionalCard();
+
+    face.input.click();
+    expect(face.steps).toEqual(['before', 'after: mode 4, rail 320']);
+    expect(face.surface().cards['7']?.enabledOverride).toBe(false);
+    expect(face.input.getAttribute('aria-checked')).toBe('false');
+
+    face.steps.length = 0;
+    face.dragRail(-50);
+    expect(face.steps).toEqual(['before', 'after: mode 4, rail 370']);
+    expect(face.mount).toHaveBeenCalledTimes(1);
+    face.dispose();
+  });
+
+  test('shows and keeps a card choice that was saved outside the face', async () => {
+    const face = await mountOptionalCard();
+
+    face.cardState.setExecutionMode(face.cube, '7', 4);
+    expect(face.input.getAttribute('aria-checked')).toBe('false');
+    expect(face.mount).toHaveBeenCalledTimes(1);
+
+    face.dragRail(-50);
+    expect(face.surface().cards['7']?.enabledOverride).toBe(false);
+    expect(face.surface().preview.width).toBe(370);
+    face.dispose();
+  });
+
   test('remounts exact native child cards after internal topology changes', async () => {
     const pane = createTransformPane();
     const first = nativeNode('first', 'First');
@@ -519,6 +557,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: { mount, dispose() {} },
       requestSlotLayoutSync: () => undefined,
@@ -560,6 +599,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: { mount: () => ({ refresh() {}, unmount() {} }), dispose() {} },
       requestSlotLayoutSync: () => undefined,
@@ -596,6 +636,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: {
         mount: () => ({ refresh() {}, unmount() {} }),
@@ -655,6 +696,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: { mount, dispose() {} },
       requestSlotLayoutSync: () => undefined,
@@ -698,6 +740,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: {
         mount: () => ({ refresh() {}, unmount() {} }),
@@ -770,6 +813,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       createRenderer,
       getRendererMode: () => rendererMode,
@@ -857,6 +901,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: { debug: jest.fn(), error, warn },
       createRenderer,
       requestSlotLayoutSync: () => undefined,
@@ -890,6 +935,7 @@ describe('CubeSurfacePresenter', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: { debug: jest.fn(), error, warn: jest.fn() },
       createRenderer,
       requestSlotLayoutSync: () => undefined,
@@ -967,6 +1013,76 @@ function createNativeNodeShell(id: string): {
   resize.setAttribute('role', 'button');
   root.append(border, inner, footer, resize);
   return { root, header, slot, genericContent, body, footerButton };
+}
+
+/** Mount the face of a Cube with one optional card, and record its workflow's undo steps. */
+async function mountOptionalCard() {
+  const pane = createTransformPane();
+  const inner = { ...nativeNode('7', 'Optional'), mode: 0 };
+  const cube = cubeNode(9, 'cube-1', [inner]);
+  cube.properties.sugarcubes_surface = {
+    cards: {
+      '7': { authored_bypass: true, revealed: true, enabled_override: true, active_mode: 0 },
+    },
+  };
+  pane.append(createNativeNodeShell('9').root);
+  const surface = () => parseCubeSurfaceState(cube.properties.sugarcubes_surface);
+  const steps: string[] = [];
+  const history = {
+    beforeChange: () => void steps.push('before'),
+    afterChange: () =>
+      void steps.push(`after: mode ${inner.mode}, rail ${surface().preview.width}`),
+  };
+  const nodes = new CubeNodeCatalog();
+  nodes.add(cube);
+  const cardState = new CubeFaceCardStateService({ nodes, history });
+  const rootGraph = {};
+  const mount = jest.fn(
+    (target: HTMLElement, _node: unknown, options: { headerAccessory?: HTMLElement }) => {
+      if (options.headerAccessory) target.append(options.headerAccessory);
+      return { refresh() {}, unmount() {} };
+    },
+  );
+  const presenter = new CubeSurfacePresenter({
+    images: testCanvasImages(),
+    document,
+    openEditor: jest.fn(),
+    rootGraph,
+    getCurrentGraph: () => rootGraph,
+    nodes,
+    cardState,
+    history,
+    logger: console,
+    renderer: { mount, dispose() {} },
+    requestSlotLayoutSync: () => undefined,
+  });
+  await flushMount();
+  const input = pane.querySelector<HTMLInputElement>('[role="switch"]');
+  const divider = pane.querySelector<HTMLButtonElement>('[data-cube-preview-divider]');
+  if (!input || !divider) throw new Error('The face did not mount.');
+  steps.length = 0;
+  return {
+    cube,
+    cardState,
+    input,
+    mount,
+    steps,
+    surface,
+    dragRail(distance: number) {
+      const at = (type: string, clientX: number) => {
+        const event = new MouseEvent(type, { button: 0, clientX, bubbles: true });
+        Object.defineProperty(event, 'pointerId', { value: 3 });
+        return event;
+      };
+      divider.dispatchEvent(at('pointerdown', 500));
+      window.dispatchEvent(at('pointermove', 500 + distance));
+      window.dispatchEvent(at('pointerup', 500 + distance));
+    },
+    dispose() {
+      presenter.dispose();
+      pane.remove();
+    },
+  };
 }
 
 /** Build one real-object-shaped internal node for renderer identity assertions. */

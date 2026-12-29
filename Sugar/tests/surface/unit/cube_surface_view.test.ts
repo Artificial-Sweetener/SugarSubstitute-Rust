@@ -21,7 +21,12 @@ import { CubeSurfaceView } from '../../../frontend/comfyui/ui/surface/CubeSurfac
 import { CubeFaceActionsView } from '../../../frontend/comfyui/ui/surface/CubeFaceActionsView.js';
 import { prepareNativeCardPresentation } from '../../../frontend/comfyui/ui/surface/NativeCardPresentationOwner.js';
 import { ensureCubeSurfaceStyles } from '../../../frontend/comfyui/ui/surface/CubeSurfaceStyles.js';
-import { createDefaultCubeSurfaceState } from '../../../frontend/comfyui/ui/surface/CubeSurfaceState.js';
+import { setCubeFaceNodeEnabled } from '../../../frontend/comfyui/ui/surface/CubeFaceCardStateController.js';
+import {
+  createDefaultCubeSurfaceState,
+  parseCubeSurfaceState,
+  serializeCubeSurfaceState,
+} from '../../../frontend/comfyui/ui/surface/CubeSurfaceState.js';
 import type {
   NativeNodeCardMountOptions,
   NativeNodeCardRenderer,
@@ -74,8 +79,7 @@ describe('CubeSurfaceView', () => {
       renderer,
       identity: cubeIdentity('Borrowed'),
       nodes: [createNode(1)],
-      state,
-      onStateChange: jest.fn(),
+      ...savedFace(state),
       onMinimumHeightChange: minimumHeight,
     });
     document.body.append(view.element);
@@ -105,8 +109,7 @@ describe('CubeSurfaceView', () => {
       renderer,
       identity: cubeIdentity('Shared projection'),
       nodes: [node],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
     expect(renderer.mount).toHaveBeenCalledWith(expect.any(HTMLElement), node, {
       presentationGeometry: true,
@@ -127,8 +130,7 @@ describe('CubeSurfaceView', () => {
       renderer,
       identity: cubeIdentity('Prompt'),
       nodes: [node],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
     expect(renderer.mount).toHaveBeenCalledWith(
       expect.any(HTMLElement),
@@ -149,8 +151,7 @@ describe('CubeSurfaceView', () => {
       renderer,
       identity: cubeIdentity('Text <script>alert(1)</script>'),
       nodes,
-      state,
-      onStateChange: jest.fn(),
+      ...savedFace(state),
     });
 
     view.layout(750);
@@ -181,8 +182,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity,
       nodes: [],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     const indicator = view.element.querySelector<HTMLElement>('.sugarcubes-cube-unsaved-indicator');
@@ -204,8 +204,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity,
       nodes: [],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     const indicator = view.element.querySelector<HTMLElement>('.sugarcubes-cube-wild-indicator');
@@ -226,8 +225,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity,
       nodes: [],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     const indicator = view.element.querySelector<HTMLElement>(
@@ -251,8 +249,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [models, sampler],
-      state,
-      onStateChange: jest.fn(),
+      ...savedFace(state),
     });
 
     expect(
@@ -284,8 +281,7 @@ describe('CubeSurfaceView', () => {
       renderer,
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1), createNode(2), createNode(3)],
-      state,
-      onStateChange: jest.fn(),
+      ...savedFace(state),
     });
 
     view.layout(300);
@@ -307,8 +303,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1), createNode(2)],
-      state,
-      onStateChange: jest.fn(),
+      ...savedFace(state),
     });
 
     view.layout(300);
@@ -342,8 +337,7 @@ describe('CubeSurfaceView', () => {
       renderer,
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1), createNode(2), createNode(3)],
-      state,
-      onStateChange: jest.fn(),
+      ...savedFace(state),
       onMinimumHeightChange,
     });
     const content = view.element.querySelector<HTMLElement>('[data-cube-content]');
@@ -372,8 +366,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Narrow Cube'),
       nodes: [createNode(1)],
-      state,
-      onStateChange: jest.fn(),
+      ...savedFace(state),
     });
 
     view.layout(250);
@@ -418,8 +411,7 @@ describe('CubeSurfaceView', () => {
         canSwap: (_metadata, direction) => direction === 'left',
       },
       nodes: [createNode(1)],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     const swapLeft = view.element.querySelector<HTMLButtonElement>(
@@ -472,16 +464,14 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('SDXL/Text to Image'),
       nodes: [],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
     const aliased = new CubeSurfaceView({
       document,
       renderer: createRenderer(),
       identity: cubeIdentity('My portrait pipeline'),
       nodes: [],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     expect(
@@ -524,8 +514,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1)],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     expect(view.element.querySelectorAll('[data-cube-node-id]')).toHaveLength(1);
@@ -543,14 +532,13 @@ describe('CubeSurfaceView', () => {
       enabledOverride: false,
       activeMode: 0,
     };
-    const onStateChange = jest.fn();
+    const face = savedFace(state);
     const view = new CubeSurfaceView({
       document,
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [bypassed],
-      state,
-      onStateChange,
+      ...face,
     });
 
     expect(view.element.querySelectorAll('[data-cube-node-id]')).toHaveLength(1);
@@ -570,7 +558,9 @@ describe('CubeSurfaceView', () => {
       enabledOverride: true,
       activeMode: 0,
     });
-    expect(onStateChange).toHaveBeenCalledTimes(1);
+    expect(face.onCardEnabledChange).toHaveBeenCalledTimes(1);
+    view.refreshCards();
+    expect(activation?.dataset.enabled).toBe('true');
     view.dispose();
   });
 
@@ -580,8 +570,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Connected Cube'),
       nodes: [],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     expect(view.element.querySelector('[data-cube-port-direction]')).toBeNull();
@@ -594,8 +583,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Output-only Cube'),
       nodes: [],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     view.setPortGutterWidths(0, 40);
@@ -615,8 +603,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Empty Cube'),
       nodes: [createNode(1), createNode(2)],
-      state,
-      onStateChange: jest.fn(),
+      ...savedFace(state),
     });
 
     view.renderPreview({ outputs: [] });
@@ -637,14 +624,13 @@ describe('CubeSurfaceView', () => {
 
   test('allocates outer frame growth to preview without widening masonry', () => {
     const state = createDefaultCubeSurfaceState();
-    const onStateChange = jest.fn();
+    const face = savedFace(state);
     const view = new CubeSurfaceView({
       document,
       renderer: createRenderer(),
       identity: cubeIdentity('Expandable preview'),
       nodes: [createNode(1), createNode(2)],
-      state,
-      onStateChange,
+      ...face,
     });
 
     view.layout(900);
@@ -657,20 +643,20 @@ describe('CubeSurfaceView', () => {
     expect(Number.parseFloat(masonry?.style.width ?? '')).toBe(initialMasonryWidth);
     expect(Number.parseFloat(rail?.style.width ?? '')).toBe(520);
     expect(state.preview.width).toBe(520);
-    expect(onStateChange).toHaveBeenCalledTimes(1);
+    expect(face.onPreviewFit).toHaveBeenCalledTimes(1);
+    expect(face.onPreviewResize).not.toHaveBeenCalled();
     view.dispose();
   });
 
   test('dedicates a one-output rail to media without a selector or visible caption', () => {
-    const onStateChange = jest.fn();
     const state = createDefaultCubeSurfaceState();
+    const face = savedFace(state);
     const view = new CubeSurfaceView({
       document,
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1)],
-      state,
-      onStateChange,
+      ...face,
     });
 
     view.renderPreview({
@@ -697,7 +683,8 @@ describe('CubeSurfaceView', () => {
     expect(rail?.textContent).toBe('output.image');
     expect(rail?.querySelector('script')).toBeNull();
     expect(state.preview.selectedOutput).toBeNull();
-    expect(onStateChange).not.toHaveBeenCalled();
+    expect(face.onPreviewFit).not.toHaveBeenCalled();
+    expect(face.onPreviewResize).not.toHaveBeenCalled();
   });
 
   test('responsively tiles every item within one Nodes 2.0 output', () => {
@@ -706,8 +693,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1)],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
     view.renderPreview({
       outputs: [
@@ -755,8 +741,7 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1)],
-      state: createDefaultCubeSurfaceState(),
-      onStateChange: jest.fn(),
+      ...savedFace(),
     });
 
     view.renderPreview({
@@ -801,9 +786,8 @@ describe('CubeSurfaceView', () => {
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1)],
-      state: createDefaultCubeSurfaceState(),
+      ...savedFace(),
       previewActions,
-      onStateChange: jest.fn(),
     });
     document.body.append(view.element);
     view.renderPreview({ outputs: [{ id: 'image', label: 'image', items: [item] }] });
@@ -825,15 +809,14 @@ describe('CubeSurfaceView', () => {
     const state = createDefaultCubeSurfaceState();
     state.minimumColumnWidth = 240;
     state.preview.width = 320;
-    const onStateChange = jest.fn();
+    const face = savedFace(state);
     const view = new CubeSurfaceView({
       document,
       renderer: createRenderer(),
       identity: cubeIdentity('Cube'),
       nodes: [createNode(1)],
-      state,
+      ...face,
       getScale: () => 0.5,
-      onStateChange,
     });
     view.layout(900);
     const divider = view.element.querySelector<HTMLButtonElement>('[data-cube-preview-divider]');
@@ -847,8 +830,8 @@ describe('CubeSurfaceView', () => {
     expect(view.element.querySelector<HTMLElement>('[data-cube-preview-rail]')?.style.width).toBe(
       '400px',
     );
-    expect(onStateChange).toHaveBeenCalledTimes(1);
-    expect(onStateChange).toHaveBeenCalledWith(state);
+    expect(face.onPreviewResize.mock.calls).toEqual([[400]]);
+    expect(face.onPreviewFit).not.toHaveBeenCalled();
 
     const masonry = view.element.querySelector<HTMLElement>('[data-cube-masonry]');
     const dividerAdjustedMasonryWidth = Number.parseFloat(masonry?.style.width ?? '');
@@ -866,6 +849,21 @@ describe('CubeSurfaceView', () => {
     view.dispose();
   });
 });
+
+/** Keep a face's choices outside the view, as the saved Cube does, and record what the view asks for. */
+function savedFace(state = createDefaultCubeSurfaceState()) {
+  const saveWidth = (width: number) => {
+    state.preview.width = width;
+  };
+  return {
+    readState: () => parseCubeSurfaceState(serializeCubeSurfaceState(state)),
+    onCardEnabledChange: jest.fn((node: ComfyNode, enabled: boolean) =>
+      setCubeFaceNodeEnabled(state, node, enabled),
+    ),
+    onPreviewResize: jest.fn(saveWidth),
+    onPreviewFit: jest.fn(saveWidth),
+  };
+}
 
 /** Build one pointer-shaped event for divider interaction tests. */
 function pointerEvent(type: string, clientX: number, pointerId: number): PointerEvent {

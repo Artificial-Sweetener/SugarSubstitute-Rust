@@ -29,6 +29,7 @@ import { ModelVersionDialog } from './ModelVersionDialog.js';
 export class ModelPickerSession implements ModelSelectionTarget {
   readonly #document: Document;
   readonly #resolve: () => ModelSelectionReceiver | null;
+  readonly #edit: (write: () => void) => void;
   readonly #listeners = new Set<() => void>();
   #progress: ModelTransferState | null = null;
   #dialog: ModelVersionDialog | null = null;
@@ -36,10 +37,18 @@ export class ModelPickerSession implements ModelSelectionTarget {
   #transfer = 0;
   #controller: AbortController | null = null;
 
-  /** Bind a receiver that survives presentation replacement but rejects removed workflow fields. */
-  constructor(document: Document, resolve: () => ModelSelectionReceiver | null) {
+  /**
+   * Bind a receiver that survives presentation replacement but rejects removed workflow fields,
+   * and the undo step of the workflow that owns the field.
+   */
+  constructor(
+    document: Document,
+    resolve: () => ModelSelectionReceiver | null,
+    edit: (write: () => void) => void = (write) => write(),
+  ) {
     this.#document = document;
     this.#resolve = resolve;
+    this.#edit = edit;
   }
   /** Read the current workflow choice independently of the inspected model family. */
   current(): string {
@@ -66,7 +75,7 @@ export class ModelPickerSession implements ModelSelectionTarget {
       (option) => option.replaceAll('\\', '/') === filename.replaceAll('\\', '/'),
     );
     if (!binding || legal === undefined || binding.disabled()) return false;
-    binding.writeValue(legal);
+    this.#edit(() => binding.writeValue(legal));
     return true;
   }
   /** Publish one scoped transfer and clear it on success, cancellation, or failure. */

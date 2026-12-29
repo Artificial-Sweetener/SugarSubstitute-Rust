@@ -3044,6 +3044,7 @@ def test_native_widget_root_drift_is_detected_across_property_access_forms(
         "const key='rootGraph'; Reflect.get(alias,key);\n"
         "alias[key];\n"
         "workflow.rootGraph; Reflect.get(workflow,key);\n"
+        "declare const graph:Record<string,unknown>; graph.rootGraph;\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -3062,6 +3063,11 @@ def test_native_widget_root_drift_is_detected_across_property_access_forms(
         for r in rows
         if r["kind"] == "host node root graph"
     } == {(3, "rootGraph"), (4, "rootGraph"), (5, "rootGraph"), (6, "rootGraph")}
+    assert {
+        (r["line"], r["assumption"])
+        for r in rows
+        if r["kind"] == "host graph root graph"
+    } == {(8, "rootGraph")}
 
 
 def test_native_canvas_graph_switch_cannot_bypass_its_owner(tmp_path: Path) -> None:

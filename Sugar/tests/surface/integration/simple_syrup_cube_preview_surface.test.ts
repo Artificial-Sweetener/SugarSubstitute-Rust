@@ -20,6 +20,7 @@ import type { NativeCubeSubgraph } from '../../../frontend/comfyui/ui/cube/Comfy
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
 import { ComfyCubePreviewCatalog } from '../../../frontend/comfyui/ui/surface/ComfyCubePreviewCatalog.js';
+import { CubeFaceCardStateService } from '../../../frontend/comfyui/ui/surface/CubeFaceCardStateService.js';
 import { CubeSurfacePresenter } from '../../../frontend/comfyui/ui/surface/CubeSurfacePresenter.js';
 import { testCanvasImages } from '../support/CanvasImageStores.js';
 
@@ -55,6 +56,7 @@ describe('SimpleSyrup Cube preview surface', () => {
       rootGraph,
       getCurrentGraph: () => rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       logger: console,
       renderer: { mount: () => ({ refresh() {}, unmount() {} }), dispose() {} },
       previewCatalog,

@@ -106,6 +106,7 @@ export class CubeSurfaceRendererLifecycle {
             appContext: provides ? { ...appContext, provides } : appContext,
             runtime,
             openCubeMenu: (cube, event) => void menu.open(cube, event),
+            ...(this.options.recordedChanges ? { recordedChanges: this.options.recordedChanges } : {}),
         });
     }
 }

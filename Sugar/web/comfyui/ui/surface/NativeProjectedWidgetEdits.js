@@ -15,7 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Commit copied native Vue controls to their owning widgets inside native history. */
 import { assignComfyWidgetValue, currentComfyWidgetValue } from '../graph/ComfyWidgetValue.js';
-import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
+import { captureComfyGraphEdit } from '../graph/ComfyGraphHistory.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyWidgetName, findComfyNodeWidget } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
 /**
@@ -46,8 +47,7 @@ export function projectNativeWidgetEdits(node, widgets, current) {
             callback(value) {
                 if (!current())
                     return;
-                const transaction = captureComfyWidgetTransaction(node);
-                transaction(() => {
+                captureComfyGraphEdit(comfyNodeGraph(node))(() => {
                     assignComfyWidgetValue(owner, value);
                     if (typeof callback === 'function')
                         callback.call(projected, value);

@@ -17,6 +17,7 @@
 
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
+import { comfyRootGraph } from '../../graph/ComfyRootGraph.js';
 import { isCubePlacementCandidate } from '../node/ComfyCubeNodeFactory.js';
 import type { CubeRootPlacementPolicy } from './CubeRootPlacementPolicy.js';
 import { readCubeClipboardViolation } from './CubeClipboardPlacementPreflight.js';
@@ -235,7 +236,7 @@ function createPlacementError(policy: CubeRootPlacementPolicy, targetGraph: unkn
 
 /** Return whether one graph receiver belongs to the guarded workflow registry. */
 function belongsToRoot(value: unknown, rootGraph: object): boolean {
-  return value === rootGraph || (isRecord(value) && value.rootGraph === rootGraph);
+  return value === rootGraph || (isRecord(value) && comfyRootGraph(value) === rootGraph);
 }
 
 /** Find the object that owns one callable host method so nested graphs share the guard. */

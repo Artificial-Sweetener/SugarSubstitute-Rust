@@ -85,6 +85,7 @@
   "editing an installed masonry row refreshes an already open finder without changing the query",
   "editing the two promoted native dimension fields reaches the right inner widgets across remount",
   "error of a running native job reaches the installed generation queue once with its exact identity",
+  "every edit of a field inside a closed Cube is one undo step of its workflow",
   "every field of a card on the wall reads its owning widget and takes a new choice",
   "every further copy of a Cube with a nested graph is complete and leaves the first one alone",
   "file desktop restore keeps the native saved tab and shows the newer document",

@@ -30,6 +30,7 @@ import { mountedVueTree, vueMountById } from '../core/ComfyVueMount.js';
 import { comfyGraphId } from '../graph/ComfyGraphIdentity.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { comfyRootGraph } from '../graph/ComfyRootGraph.js';
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
@@ -129,8 +130,7 @@ function comfyOwnFieldId(store: FieldValueStore, widget: ComfyWidget): unknown {
 export function comfyStoredFieldId(store: FieldValueStore, node: ComfyNode, name: string): unknown {
   const graph = comfyNodeGraph(node);
   if (!graph) return undefined;
-  const root: unknown = Reflect.get(graph, 'rootGraph');
-  const rootGraphId = isRecord(root) ? comfyGraphId(root) : comfyGraphId(graph);
+  const rootGraphId = comfyGraphId(comfyRootGraph(graph));
   const ids = new Set(
     store.ids(rootGraphId, comfyNodeId(node)).filter((id) => store.name(id) === name),
   );

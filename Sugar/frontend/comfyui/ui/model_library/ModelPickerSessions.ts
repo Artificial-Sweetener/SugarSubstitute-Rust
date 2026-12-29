@@ -54,24 +54,28 @@ export class ModelPickerSessions {
     let field = fields.get(key);
     if (!field) {
       const roots = new Set<HTMLElement>();
-      const session = new ModelPickerSession(this.#document, () => {
-        if (!owner.exists()) return null;
-        const snapshot = this.#snapshot();
-        const nodes = new ComfyNodeVNodeIndex();
-        if (snapshot)
-          for (const current of roots) {
-            if (!current.isConnected) continue;
-            const receiver = readComfyModelFields(current, snapshot, nodes).find(
-              (candidate) => candidate.inputName === inputName && candidate.kind === kind,
-            );
-            if (
-              receiver &&
-              comfyModelFieldOwner(this.#app, current, receiver).identity === owner.identity
-            )
-              return receiver;
-          }
-        return owner.receiver();
-      });
+      const session = new ModelPickerSession(
+        this.#document,
+        () => {
+          if (!owner.exists()) return null;
+          const snapshot = this.#snapshot();
+          const nodes = new ComfyNodeVNodeIndex();
+          if (snapshot)
+            for (const current of roots) {
+              if (!current.isConnected) continue;
+              const receiver = readComfyModelFields(current, snapshot, nodes).find(
+                (candidate) => candidate.inputName === inputName && candidate.kind === kind,
+              );
+              if (
+                receiver &&
+                comfyModelFieldOwner(this.#app, current, receiver).identity === owner.identity
+              )
+                return receiver;
+            }
+          return owner.receiver();
+        },
+        owner.edit,
+      );
       field = { owner, roots, session };
       fields.set(key, field);
     }

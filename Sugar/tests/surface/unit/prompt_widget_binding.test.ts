@@ -200,13 +200,17 @@ test('only the matching document and graph can identify a settled prompt while i
   const widget: ComfyWidget = { name: 'text', value: 'before' };
   const other = document.implementation.createHTMLDocument();
   const reads: unknown[] = [];
+  const read = () => {
+    expect(closingPromptEdit(other, graph)).toBeNull();
+    expect(closingPromptEdit(document, {})).toBeNull();
+    // The step closes on the Cube's graph and on its workflow; each asks about itself.
+    expect(closingPromptEdit(document, graph.rootGraph)).toBe(closingPromptEdit(document, graph));
+    reads.push(closingPromptEdit(document, graph)?.source);
+  };
   const graph = {
+    rootGraph: { beforeChange: jest.fn(), afterChange: () => read() },
     beforeChange: jest.fn(),
-    afterChange: () => {
-      expect(closingPromptEdit(other, graph)).toBeNull();
-      expect(closingPromptEdit(document, {})).toBeNull();
-      reads.push(closingPromptEdit(document, graph)?.source);
-    },
+    afterChange: () => read(),
   };
   const node: ComfyNode = { graph, widgets: [widget], size: [200, 100] };
   const binding = new PromptWidgetBinding(document, node, widget, jest.fn());
@@ -223,5 +227,5 @@ test('only the matching document and graph can identify a settled prompt while i
   binding.dispose();
   binding.commit('expired');
   expect(widget.value).toBe('normalized');
-  expect(reads).toEqual(['edited', undefined, undefined]);
+  expect(reads).toEqual(['edited', 'edited', undefined, undefined, undefined, undefined]);
 });

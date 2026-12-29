@@ -39,6 +39,9 @@
     "console-after-reconnect",
     "native-workspace-console-delivery"
   ],
+  "cube-field-history.live.ts": [
+    "cube-field-history"
+  ],
   "cube-native-editor-actions.live.ts": [
     "native-breadcrumb-clear",
     "native-breadcrumb-double-click",

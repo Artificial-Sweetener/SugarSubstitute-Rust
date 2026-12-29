@@ -52,7 +52,7 @@ test('captures nested widget changes through the root history owner before callb
     snapshots.push(widget.value);
   });
   const rootGraph = { beforeChange, afterChange };
-  const node: ComfyNode = { widgets: [widget], rootGraph, graph: { beforeChange: jest.fn() } };
+  const node: ComfyNode = { widgets: [widget], graph: { rootGraph } };
   const callback = jest.fn(() => {
     expect(widget.value).toBe(21);
   });
@@ -112,7 +112,7 @@ test('projected edits retain the first matching live field and consult its reque
 test('an edit released after its card unmounted changes no field and opens no history step', () => {
   const widget = { name: 'steps', value: 20 };
   const history = { beforeChange: jest.fn(), afterChange: jest.fn() };
-  const node: ComfyNode = { widgets: [widget], rootGraph: history };
+  const node: ComfyNode = { widgets: [widget], graph: { rootGraph: history } };
   let mounted = true;
   const callback = jest.fn();
   const held = projectedEdit(node, callback, () => mounted);
@@ -132,7 +132,7 @@ test('an edit uses the history hooks current when it starts, on the graph it was
     beforeChange: () => calls.push('old before'),
     afterChange: () => calls.push('old after'),
   };
-  const node: ComfyNode = { widgets: [widget], rootGraph: root };
+  const node: ComfyNode = { widgets: [widget], graph: { rootGraph: root } };
   const commit = projectedEdit(node, jest.fn());
   root.beforeChange = function (this: unknown) {
     expect(this).toBe(root);
@@ -150,7 +150,7 @@ test('an edit uses the history hooks current when it starts, on the graph it was
 test('a graph offering only one history hook refuses the edit before changing the field', () => {
   const widget = { name: 'steps', value: 20 };
   const root: Record<string, unknown> = { beforeChange: jest.fn(), afterChange: jest.fn() };
-  const node: ComfyNode = { widgets: [widget], rootGraph: root };
+  const node: ComfyNode = { widgets: [widget], graph: { rootGraph: root } };
   const callback = jest.fn();
   const commit = projectedEdit(node, callback);
   const before = root.beforeChange;
@@ -165,7 +165,7 @@ test('a step that began is closed by its own hook even when the hook is removed 
   const widget = { name: 'steps', value: 20 };
   const after = jest.fn();
   const root: Record<string, unknown> = { beforeChange: jest.fn(), afterChange: after };
-  const node: ComfyNode = { widgets: [widget], rootGraph: root };
+  const node: ComfyNode = { widgets: [widget], graph: { rootGraph: root } };
   projectedEdit(node, () => {
     root.afterChange = undefined;
   })(21);
@@ -175,7 +175,7 @@ test('a step that began is closed by its own hook even when the hook is removed 
 
 test('a graph without history hooks takes the edit without a history step', () => {
   const widget = { name: 'steps', value: 20 };
-  const node: ComfyNode = { widgets: [widget], rootGraph: {} };
+  const node: ComfyNode = { widgets: [widget], graph: { rootGraph: {} } };
   projectedEdit(node, jest.fn())(21);
   expect(widget.value).toBe(21);
 });

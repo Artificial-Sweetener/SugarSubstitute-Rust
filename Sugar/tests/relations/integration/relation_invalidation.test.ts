@@ -388,6 +388,7 @@ test('known relation and native value transactions bypass rediscovery while topo
     extra: {},
     add: () => undefined,
     remove: () => undefined,
+    beforeChange: () => undefined,
     afterChange: () => graph.onAfterChange?.(graph),
   };
   const host = new RelationHostLifecycle({

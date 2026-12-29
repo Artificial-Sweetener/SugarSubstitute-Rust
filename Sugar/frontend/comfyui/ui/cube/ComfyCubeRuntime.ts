@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's graph runtime to first-class native Cube nodes. */
+import { comfyRecordedChanges } from '../core/ComfyRecordedChanges.js';
 import { bindComfySelectionRefresh } from '../graph/ComfyCanvasSelectionRefresh.js';
 import { graphFromComfyApplicationRecord } from '../core/ComfyApplicationGraph.js';
 import { storedComfyApplicationCanvas } from '../core/ComfyApplicationCanvas.js';
@@ -345,6 +346,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     rootGraph: graph,
     getCurrentGraph: () => comfyRecordCanvasGraphOr(canvas, null),
     nodes,
+    cardState,
     setDirtyCanvas: (foreground, background) => history.setDirtyCanvas?.(foreground, background),
     setDropTarget: (node) => {
       app.dragOverNode = node;
@@ -381,6 +383,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     chromeActions,
     portPresentation,
     graphChanges: canvasGraphChanges,
+    recordedChanges: comfyRecordedChanges(api),
     rendererChanges,
     ...buildCubeRuntimePresentationBindings(options),
     ...(options.onBoundaryGeometryChange

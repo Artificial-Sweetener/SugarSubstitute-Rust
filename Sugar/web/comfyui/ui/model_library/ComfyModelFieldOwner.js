@@ -16,7 +16,7 @@
 /** Adapt graph-owned model widgets to selection receivers while their node cards are absent. */
 import { currentComfyWidgetText, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
 import { checkedComfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
-import { notifyComfyGraphFieldChange } from '../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../graph/ComfyWidgetChange.js';
 import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
@@ -24,11 +24,12 @@ import { modelGraphLookup } from './ComfyModelGraph.js';
 /** Resolve native graph identity once, then validate it against the current workflow on every use. */
 export function comfyModelFieldOwner(app, root, binding) {
     const lookup = modelGraphLookup(app, binding);
+    const unowned = { edit: (write) => write(), receiver: () => null };
     if (!lookup)
-        return { identity: root, exists: () => root.isConnected, receiver: () => null };
+        return { identity: root, exists: () => root.isConnected, ...unowned };
     const located = lookup();
     if (!located)
-        return { identity: root, exists: () => false, receiver: () => null };
+        return { identity: root, exists: () => false, ...unowned };
     const { node, scope } = located;
     const exists = () => {
         const match = lookup();
@@ -40,6 +41,7 @@ export function comfyModelFieldOwner(app, root, binding) {
     return {
         identity: node,
         exists,
+        edit: (write) => captureComfyGraphEdit(scope.graph)(write),
         receiver: () => {
             if (!exists())
                 return null;
@@ -58,7 +60,6 @@ export function comfyModelFieldOwner(app, root, binding) {
                     if (!exists() || widget() !== current)
                         throw new Error('The model field was replaced.');
                     commitComfyRecordWidgetEdit(node, current, value, 'value', () => name);
-                    notifyComfyGraphFieldChange(() => scope.graph);
                 },
             };
         },

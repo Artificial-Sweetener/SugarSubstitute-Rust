@@ -17,7 +17,7 @@
 import { comfyAdvancedShown, setComfyAdvancedShown } from './ComfyWidgetDisclosure.js';
 import { comfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
-import { beginComfyGraphChange, finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../graph/ComfyGraphHistory.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
 import { cubeFaceUnconsumedWidgets } from './CubeFaceWidgetPolicy.js';
@@ -47,9 +47,7 @@ export function nativeAdvancedInputControl(
     shown: () => comfyAdvancedShown(node),
     setShown: (shown) => {
       if (shown === comfyAdvancedShown(node)) return;
-      beginComfyGraphChange(comfyNodeGraph(node));
-      setComfyAdvancedShown(node, shown);
-      finishComfyGraphChange(comfyNodeGraph(node));
+      captureComfyGraphEdit(comfyNodeGraph(node))(() => setComfyAdvancedShown(node, shown));
       refresh();
     },
   };

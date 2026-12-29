@@ -18,7 +18,6 @@
 import type { ComfyGraph, ComfyNode } from '../types/graph.js';
 import { projectNodeCards, type ProjectedNodeCard } from './NodeCardProjection.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
-import { setCubeFaceNodeEnabled } from './CubeFaceCardStateController.js';
 import { NativeNodeCardHost } from './NativeNodeCardHost.js';
 import type { NativeNodeCardRenderer } from './NativeNodeCardRenderer.js';
 import type { CubePreviewSnapshot } from './CubePreviewModel.js';
@@ -44,10 +43,15 @@ export interface CubeSurfaceViewOptions {
   nodes: readonly ComfyNode[];
   graph?: ComfyGraph;
   cube?: CubeNode;
-  state: CubeSurfaceState;
   previewActions?: CubePreviewActions;
   getScale?(): number;
-  onStateChange(state: CubeSurfaceState): void;
+  /** Read the face's saved choices; the view keeps no copy of them. */
+  readState(): CubeSurfaceState;
+  onCardEnabledChange(node: ComfyNode, enabled: boolean): void;
+  /** The user finished dragging the output rail to this width. */
+  onPreviewResize(width: number): void;
+  /** The frame's own width gave the output rail this width. */
+  onPreviewFit(width: number): void;
   onMinimumHeightChange?(minimumHeight: number): void;
 }
 
@@ -55,12 +59,13 @@ export interface CubeSurfaceViewOptions {
 export class CubeSurfaceView {
   readonly element: HTMLDivElement;
   readonly header: HTMLElement;
-  readonly #state: CubeSurfaceState;
   readonly #document: Document;
   readonly #nodes: ComfyNode[];
   readonly #graph: ComfyGraph | undefined;
   readonly #cube: CubeNode | undefined;
-  readonly #onStateChange: (state: CubeSurfaceState) => void;
+  readonly #readState: () => CubeSurfaceState;
+  readonly #onCardEnabledChange: (node: ComfyNode, enabled: boolean) => void;
+  readonly #onPreviewFit: (width: number) => void;
   readonly #onMinimumHeightChange: ((minimumHeight: number) => void) | null;
   readonly #cardHost: NativeNodeCardHost;
   readonly #headerView: CubeFaceHeaderView;
@@ -78,16 +83,19 @@ export class CubeSurfaceView {
   #cells: HTMLElement[] = [];
   #visibleCards: ProjectedNodeCard[] = [];
   #lastLayoutWidth = 1;
+  /** The output rail's width while its divider is being dragged. */
+  #draggedPreviewWidth: number | null = null;
 
   /** Build a Cube view without assuming ownership of Comfy's renderer service. */
   constructor(options: CubeSurfaceViewOptions) {
     this.#document = options.document;
     this.#document.addEventListener(COMPACT_MASONRY_CHANGE, this.#onCompactChange);
-    this.#state = options.state;
     this.#nodes = [...options.nodes];
     this.#graph = options.graph;
     this.#cube = options.cube;
-    this.#onStateChange = options.onStateChange;
+    this.#readState = options.readState;
+    this.#onCardEnabledChange = options.onCardEnabledChange;
+    this.#onPreviewFit = options.onPreviewFit;
     this.#onMinimumHeightChange = options.onMinimumHeightChange ?? null;
     this.#cardHost = new NativeNodeCardHost(options.renderer);
 
@@ -130,9 +138,11 @@ export class CubeSurfaceView {
           events: windowRef,
           getScale: options.getScale ?? (() => 1),
           onResize: (width, committed) => {
-            this.#state.preview.width = width;
+            this.#draggedPreviewWidth = width;
             this.layout(this.#lastLayoutWidth);
-            if (committed) this.#onStateChange(this.#state);
+            if (!committed) return;
+            options.onPreviewResize(width);
+            this.#draggedPreviewWidth = null;
           },
         })
       : null;
@@ -142,7 +152,7 @@ export class CubeSurfaceView {
     this.#geometryObserver = new NativeCardGeometryObserver(options.document, () =>
       this.layout(this.#lastLayoutWidth),
     );
-    this.#renderCards();
+    this.#renderCards(this.#projectCards());
   }
 
   /** Render current output and internal-node media into the dedicated rail. */
@@ -172,7 +182,9 @@ export class CubeSurfaceView {
     const safeWidth = Number.isFinite(width) ? Math.max(1, width) : 1;
     this.#lastLayoutWidth = safeWidth;
     if (this.#presentation.borrowed) return;
-    let result = this.#applyLayout(safeWidth);
+    const state = this.#readState();
+    if (this.#draggedPreviewWidth !== null) state.preview.width = this.#draggedPreviewWidth;
+    let result = this.#applyLayout(safeWidth, state);
     const resizedPreviewWidth = this.#previewFrameResize.resolve({
       frameWidth: safeWidth,
       previewWidth: result.previewWidth,
@@ -180,9 +192,9 @@ export class CubeSurfaceView {
       active: result.previewResizable,
     });
     if (Math.abs(resizedPreviewWidth - result.previewWidth) >= 0.5) {
-      this.#state.preview.width = resizedPreviewWidth;
-      result = this.#applyLayout(safeWidth);
-      this.#onStateChange(this.#state);
+      state.preview.width = resizedPreviewWidth;
+      result = this.#applyLayout(safeWidth, state);
+      this.#onPreviewFit(resizedPreviewWidth);
     }
     if (result.minimumHeight !== null) {
       this.#onMinimumHeightChange?.(result.minimumHeight);
@@ -196,10 +208,10 @@ export class CubeSurfaceView {
   }
 
   /** Apply one DOM layout pass without owning allocation policy. */
-  #applyLayout(width: number): ReturnType<typeof layoutCubeSurfaceDom> {
+  #applyLayout(width: number, state: CubeSurfaceState): ReturnType<typeof layoutCubeSurfaceDom> {
     return layoutCubeSurfaceDom({
       width,
-      state: this.#state,
+      state,
       cards: this.#visibleCards,
       cells: this.#cells,
       content: this.#content,
@@ -223,38 +235,56 @@ export class CubeSurfaceView {
   /** Repack native cards without changing persisted Cube-face spacing. */
   readonly #onCompactChange = (): void => this.layout(this.#lastLayoutWidth);
 
-  /** Reconcile exact native card mounts from the shared presentation policy. */
-  #renderCards(): void {
-    this.#presentation.reset([]);
-    this.#visibleCards = projectNodeCards(this.#nodes, this.#state, this.#graph, this.#cube).filter(
-      (card) => card.visible,
-    );
-    this.#cells = this.#cardHost.mount(this.#masonry, this.#visibleCards, (node, enabled) => {
-      setCubeFaceNodeEnabled(this.#state, node, enabled);
-      this.#commitCardChange();
-    });
-    this.#geometryObserver.observe(this.#cells);
-    this.#presentation.reset(this.#cells);
-    this.#headerView.renderActions();
-  }
-
   /**
-   * Persist one card change. A change that leaves the face's cards as they are, enabling or
-   * disabling one of them, refreshes the mounted cards in place: every other card keeps its
+   * Show the saved choice of every card's switch, whoever changed it. A change that leaves the
+   * face's cards as they are refreshes the mounted cards in place: every other card keeps its
    * controls. Only a change to which cards the face shows mounts them again.
    */
-  #commitCardChange(): void {
-    this.#onStateChange(this.#state);
-    const next = projectNodeCards(this.#nodes, this.#state, this.#graph, this.#cube).filter(
-      (card) => card.visible,
-    );
+  refreshCards(): void {
+    const next = this.#projectCards();
+    if (sameSwitches(this.#visibleCards, next)) return;
     if (sameMountedCards(this.#visibleCards, next)) {
       this.#visibleCards = next;
       this.#cardHost.refresh(next);
       this.#headerView.renderActions();
-    } else this.#renderCards();
+    } else this.#renderCards(next);
     this.layout(this.#lastLayoutWidth);
   }
+
+  /** Project the cards the face shows from the shared presentation policy. */
+  #projectCards(): ProjectedNodeCard[] {
+    return projectNodeCards(this.#nodes, this.#readState(), this.#graph, this.#cube).filter(
+      (card) => card.visible,
+    );
+  }
+
+  /** Mount the exact native cards of one projection. */
+  #renderCards(cards: ProjectedNodeCard[]): void {
+    this.#presentation.reset([]);
+    this.#visibleCards = cards;
+    this.#cells = this.#cardHost.mount(
+      this.#masonry,
+      this.#visibleCards,
+      this.#onCardEnabledChange,
+    );
+    this.#geometryObserver.observe(this.#cells);
+    this.#presentation.reset(this.#cells);
+    this.#headerView.renderActions();
+  }
+}
+
+/** Whether every card of two projections is switched the same way. */
+function sameSwitches(
+  shown: readonly ProjectedNodeCard[],
+  next: readonly ProjectedNodeCard[],
+): boolean {
+  return (
+    shown.length === next.length &&
+    shown.every((card, index) => {
+      const other = next[index];
+      return other?.id === card.id && other.enabled === card.enabled;
+    })
+  );
 }
 
 /** Whether two projections mount the same native cards with the same header accessories. */

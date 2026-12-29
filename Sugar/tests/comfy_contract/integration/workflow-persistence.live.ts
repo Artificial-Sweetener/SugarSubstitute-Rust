@@ -673,8 +673,8 @@ test(
         extensionManager: { workflow: { activeWorkflow: { changeTracker: Tracker } } };
       };
       const base = '/extensions/SugarCubes/comfyui/ui/graph/';
-      const editHost: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetTransaction.js') =
-        await import(base + 'ComfyWidgetTransaction.js');
+      const editHost: typeof import('../../../frontend/comfyui/ui/graph/ComfyGraphHistory.js') =
+        await import(base + 'ComfyGraphHistory.js');
       const widgetHost: typeof import('../../../frontend/comfyui/ui/graph/ComfyWidgetChange.js') =
         await import(base + 'ComfyWidgetChange.js');
       const tracker = () => h.extensionManager.workflow.activeWorkflow.changeTracker;
@@ -842,7 +842,7 @@ test(
             };
             const node = loader as unknown as ComfyNode;
             const field = widget as unknown as NonNullable<ComfyNode['widgets']>[number];
-            const commit = editHost.captureComfyWidgetTransaction(node);
+            const commit = editHost.captureComfyGraphEdit(node.graph);
             commit(() =>
               widgetHost.commitComfyWidgetEdit(node, field, value, widget.value, 'canvas'),
             );

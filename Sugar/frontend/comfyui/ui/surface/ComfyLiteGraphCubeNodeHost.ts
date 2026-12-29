@@ -20,13 +20,9 @@ import { redrawComfyCanvas } from '../graph/ComfyGraphRedraw.js';
 import { comfyDrawingElement } from '../graph/ComfyDrawingSurface.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodePosition } from '../graph/ComfyNodePosition.js';
-import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
-import { replaceRecordContents, type UnknownRecord } from '../types/common.js';
-import {
-  requireCubeIdentity,
-  requireCubeSurface,
-  type CubeNode,
-} from '../cube/node/ComfyCubeNodeFactory.js';
+import { comfyNodeId, comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import type { UnknownRecord } from '../types/common.js';
+import { requireCubeIdentity, type CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import type { CubeNodeCatalog } from '../cube/node/CubeNodeCatalog.js';
 import {
   ComfyLiteGraphCubeNodeInteraction,
@@ -59,12 +55,11 @@ import {
   resolveCubeFaceTitlebarActions,
   type CubeFaceChromeActions,
 } from './CubeFaceChromeActions.js';
-import { setCubeFaceNodeEnabled } from './CubeFaceCardStateController.js';
 import {
-  parseCubeSurfaceState,
-  serializeCubeSurfaceState,
-  type CubeSurfaceState,
-} from './CubeSurfaceState.js';
+  readCubeFaceCardState,
+  saveCubePreviewWidth,
+  type CubeFaceCardStateService,
+} from './CubeFaceCardStateService.js';
 import type { CubePortPresentationController } from '../cube/connection/CubePortPresentationController.js';
 import { resolveCubeExternalInterface } from '../cube/graph/CubeExternalInterface.js';
 import { filterCubePreviewOutputs } from './CubePreviewModel.js';
@@ -93,6 +88,7 @@ export interface ComfyLiteGraphCubeNodeHostOptions {
   document: Document;
   rootGraph: object;
   nodes: CubeNodeCatalog;
+  cardState: CubeFaceCardStateService;
   history: LiteGraphCubeNodeInteractionHistory;
   titleHeight: number;
   openEditor(node: CubeNode): void;
@@ -224,8 +220,8 @@ export class ComfyLiteGraphCubeNodeHost {
       previewActions: options.previewActions ?? null,
       onEdit: options.openEditor,
       onCardActivationChange: (node, internalNode, enabled) =>
-        this.#updateSurface(node, (state) => setCubeFaceNodeEnabled(state, internalNode, enabled)),
-      onPreviewWidthChange: (node, width) => this.#writePreviewWidth(node, width),
+        options.cardState.setEnabled(node, comfyNodeIdText(internalNode), enabled),
+      onPreviewWidthChange: (node, width) => options.cardState.fitPreview(node, width),
       onGeometryChange: (node) => this.#synchronizeLiveGeometry(node),
     });
   }
@@ -374,7 +370,7 @@ export class ComfyLiteGraphCubeNodeHost {
 
   /** Build one current face layout from the graph-owned node and persisted state. */
   #renderItem(node: CubeNode): RenderItem {
-    const state = parseCubeSurfaceState(requireCubeSurface(node));
+    const state = readCubeFaceCardState(node);
     const compact = this.#document.documentElement.hasAttribute('data-sc-compact-masonry');
     const titlebarActionKeys = resolveCubeFaceTitlebarActions(
       requireCubeIdentity(node),
@@ -400,7 +396,7 @@ export class ComfyLiteGraphCubeNodeHost {
     });
     if (layout.preview && Math.abs(resizedPreviewWidth - layout.preview.width) >= 0.5) {
       state.preview.width = resizedPreviewWidth;
-      replaceRecordContents(requireCubeSurface(node), serializeCubeSurfaceState(state));
+      saveCubePreviewWidth(node, resizedPreviewWidth);
       layout = computeCubeCanvasLayout(
         node,
         state,
@@ -482,29 +478,6 @@ export class ComfyLiteGraphCubeNodeHost {
     this.#dropTargets.sync(
       this.#items.map((item) => ({ node: item.node, cards: item.layout.cards })),
     );
-  }
-
-  /** Persist one focused Cube-face state transition through native history. */
-  #updateSurface(node: CubeNode, update: (state: CubeSurfaceState) => void): void {
-    const surface = requireCubeSurface(node);
-    const state = parseCubeSurfaceState(surface);
-    this.#history.beforeChange?.();
-    update(state);
-    replaceRecordContents(surface, serializeCubeSurfaceState(state));
-    this.#nodes.changed(node);
-    this.#history.setDirtyCanvas?.(true, true);
-    this.#history.afterChange?.();
-    this.sync();
-  }
-
-  /** Persist live divider width inside the interaction-owned history transaction. */
-  #writePreviewWidth(node: CubeNode, width: number): void {
-    const surface = requireCubeSurface(node);
-    const state = parseCubeSurfaceState(surface);
-    state.preview.width = width;
-    replaceRecordContents(surface, serializeCubeSurfaceState(state));
-    this.#nodes.changed(node);
-    this.#refresh();
   }
 
   /** Move native sockets before Comfy paints links for the next resize frame. */

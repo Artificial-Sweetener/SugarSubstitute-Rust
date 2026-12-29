@@ -23,7 +23,7 @@ import { comfyNodeInputs } from '../../graph/ComfyNodeSockets.js';
 import { comfyInputFieldName } from '../../graph/ComfyInputWidget.js';
 import { assignComfyWidgetValue, currentComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
 import { hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
-import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../../graph/ComfyGraphHistory.js';
 import { comfyWidgetName, comfyNodeWidgets, findComfyNodeWidget, } from '../../graph/ComfyNodeWidgets.js';
 import { isSerializedWidget } from '../../graph/WidgetValueSerialization.js';
 import { inputLabel } from '../domain/InputLoader.js';
@@ -70,17 +70,12 @@ export function createComfyInputBinding(node, loader, ports) {
             JSON.stringify(widget ? currentComfyWidgetValue(widget) : undefined) ===
                 JSON.stringify(nativeValue))
             return;
-        const graph = comfyNodeGraph(node);
-        beginComfyGraphChange(graph);
-        try {
+        captureComfyGraphEdit(comfyNodeGraph(node))(() => {
             replaceComfyNodeProperties(node, withInputBinding(comfyNodeProperties(node), loader.kind, normalized));
             if (widget) {
                 assignComfyWidgetValue(widget, nativeValue);
             }
-        }
-        finally {
-            finishComfyGraphChange(graph);
-        }
+        });
     };
     /** Whether an entry takes back the file it was queued with: see `withGeneratedSources`. */
     const restores = (entry) => entry.source.kind === 'canvas' &&

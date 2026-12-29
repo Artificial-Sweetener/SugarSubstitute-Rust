@@ -112,7 +112,7 @@ id = "projected-prompt"
 evidence = { kind = "measured", states = [{ shortcut = "string", edited = "string", reopened = "string" }] }
 test = "projected prompt edits survive canvas shortcuts"
 appearance_states = ["projected-prompt"]
-owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"]
+owners = ["frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts", "frontend/comfyui/ui/graph/ComfyRootGraph.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/prompt_editor/ComfyCanvasEditorKeyBoundary.ts", "frontend/comfyui/ui/surface/CubeFacePromptPolicy.ts"]
 assumption = "A labeled prompt Cube mounts one editable SugarPrompt field. Select-all and Unicode typing edit that document, and the persisted widget text returns when the card remounts."
 repair = "Check the native textarea and widget identity, the prompt role inferred from the Cube node label, key event ownership, and the value committed before the renderer unmounts."
 
@@ -120,7 +120,7 @@ repair = "Check the native textarea and widget identity, the prompt role inferre
 id = "projected-cube-edit"
 evidence = { kind = "measured", states = [{ before = "string", edited = "string", reopened = "string" }] }
 test = "editing a projected Cube field in masonry"
-owners = ["frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts","frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
+owners = ["frontend/comfyui/ui/graph/ComfyRootGraph.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts","frontend/comfyui/ui/core/ComfyVueComponents.ts", "frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/appearance/NativeCardAdapter.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.ts"]
 assumption = "A projected native Empty Image card exposes the Cube's actual height. Editing 16 to 24 survives destruction and remount of the masonry view."
 repair = "Check native Vue component discovery, projected widget binding and the value written to the Cube member before the masonry view is disposed."
 
@@ -686,6 +686,14 @@ assumption = "Advanced fields on a loaded EmptyImage initially stay closed. Open
 repair = "Read the measured initial disclosure separately from the event order. An initially open field changes which user action comes first. Compare the ordered hook names and observed states. Verify the input's attached graph, the native beforeChange and afterChange methods, mutation timing and duplicate-choice guard."
 
 [[contract]]
+id = "cube-field-history"
+evidence = { kind = "measured", states = [{ original = "array", changes = "array", undone = "array" }], outcomes = [{ recorded = "array" }] }
+test = "every edit of a field inside a closed Cube is one undo step"
+owners = ["frontend/comfyui/ui/graph/ComfyRootGraph.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/core/ComfyRecordedChanges.ts"]
+assumption = "A typed prompt, a typed number and a dropdown picked with the keyboard, each inside a Cube nobody has opened, are one undo step each. The step marks the tab changed and is in the copy ComfyUI saves. Three undos take the edits back, the last one first."
+repair = "Find the edit whose steps differ from 1. With 0, check that the root graph still has a canvas while the Cube's own graph has none, and that beforeChange and afterChange on the root still reach the workflow's change tracker. With 2, check that ComfyUI still announces its own steps with graphChanged. A number or dropdown alone points to the Vue field and the value store it writes."
+
+[[contract]]
 id = "native-server-listening-hook"
 evidence = { kind = "measured", states = [{ hook = "object", events = "array" }] }
 test = "SugarCubes observes completed native server startup"
@@ -1134,7 +1142,7 @@ repair = "Find the first phase that lost digits or links. A change from live to 
 id = "nested-workflow-reconstruction"
 evidence = { kind = "measured", states = [{ ids = "array", addresses = "array", rerouteId = "string", damaged = "object", control = "object", reloaded = "object", edits = "array", roundTrip = "object", changedForms = "array" }], outcomes = [{ rerouted = "boolean", formed = "number", selection = "array", history = "array", staleKept = "boolean", malformedKept = "boolean" }] }
 test = "a nested workflow with duplicate local IDs, a reroute, a malformed link and a stale widget"
-owners = ["frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts", "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyPromptConstructionObserver.ts", "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts", "frontend/comfyui/ui/graph/ComfyWidgetChange.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+owners = ["frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts", "frontend/comfyui/ui/cube/CubeGraphConfigurationLifecycle.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyPromptConstructionObserver.ts", "frontend/comfyui/ui/graph/ComfyRootGraph.ts", "frontend/comfyui/ui/graph/ComfyWidgetChange.ts", "frontend/comfyui/ui/graph/ComfyGraphHistory.ts", "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
 assumption = "With SugarCubes installed, a workflow whose two subgraphs request the same local loader ID, with a reroute, a link to nodes that do not exist and a widget value list one entry too long, keeps its links, slots and prompt through a reload, a renderer switch and a save round trip, compared with its saved control. A native widget edit in each renderer changes only the selected Cube’s prompt and loader in one undo step, including when its callback throws. Each undo restores the control. The forms a host changes are recorded rather than assumed: which ID it gives the duplicate, whether the saved form keeps the malformed link and the stale value, and the root document ID, which may be renewed on load."
 repair = "Compare the saved control with each phase's links, slots, topology and prompt to find the first that differs. A difference after reload points to loadGraphData and SugarCubes' configuration sequence, after the renderer switch to the Vue node projection, after the round trip to serialization. Check the undo depth before and after the edit."
 

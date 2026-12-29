@@ -302,6 +302,7 @@ def frontend_consumers(
                         "host link endpoint origin_slot",
                         "host link endpoint target_slot",
                         "host node root graph rootGraph",
+                        "host graph root graph rootGraph",
                         "host graph history beforeChange",
                         "host graph history afterChange",
                         "host subgraph predicate isSubgraphNode",

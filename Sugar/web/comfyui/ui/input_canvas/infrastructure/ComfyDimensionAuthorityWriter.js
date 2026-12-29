@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Write a mask-only canvas's new size into the live width and height fields that size it. */
-import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../../graph/ComfyGraphHistory.js';
 import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { findComfyNodeWidget } from '../../graph/ComfyNodeWidgets.js';
 /**
@@ -42,15 +42,10 @@ export class ComfyDimensionAuthorityWriter {
                 [node, heightField, height],
             ];
         });
-        const graph = this.root();
-        beginComfyGraphChange(graph);
-        try {
+        captureComfyGraphEdit(this.root())(() => {
             for (const [node, widget, value] of fields)
                 commit(node, widget, value);
-        }
-        finally {
-            finishComfyGraphChange(graph);
-        }
+        });
     }
 }
 /** Apply one value through the widget's callback and the node's widget-change hook. */

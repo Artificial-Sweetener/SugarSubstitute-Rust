@@ -55,16 +55,21 @@ import { ModelVersionDialog } from "../ModelVersionDialog.js";
 var ModelPickerSession = class {
   #document;
   #resolve;
+  #edit;
   #listeners = /* @__PURE__ */ new Set();
   #progress = null;
   #dialog = null;
   #active = true;
   #transfer = 0;
   #controller = null;
-  /** Bind a receiver that survives presentation replacement but rejects removed workflow fields. */
-  constructor(document2, resolve) {
+  /**
+   * Bind a receiver that survives presentation replacement but rejects removed workflow fields,
+   * and the undo step of the workflow that owns the field.
+   */
+  constructor(document2, resolve, edit = (write) => write()) {
     this.#document = document2;
     this.#resolve = resolve;
+    this.#edit = edit;
   }
   /** Read the current workflow choice independently of the inspected model family. */
   current() {
@@ -91,7 +96,7 @@ var ModelPickerSession = class {
       (option) => option.replaceAll("\\", "/") === filename.replaceAll("\\", "/")
     );
     if (!binding || legal === void 0 || binding.disabled()) return false;
-    binding.writeValue(legal);
+    this.#edit(() => binding.writeValue(legal));
     return true;
   }
   /** Publish one scoped transfer and clear it on success, cancellation, or failure. */

@@ -20,6 +20,7 @@ import { comfyWidgetType } from '../graph/ComfyWidgetType.js';
 import { mountedComfyStore } from '../core/ComfyPiniaStores.js';
 import { mountedVueApplication, vueMountById } from '../core/ComfyVueMount.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { comfyRootGraph } from '../graph/ComfyRootGraph.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { notifyComfyWidgetValue } from '../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
@@ -94,9 +95,8 @@ export function registeredComfyNodeState(lookup, node) {
     const graph = comfyNodeGraph(node);
     if (!graph)
         return null;
-    const root = Reflect.get(graph, 'rootGraph');
     const owner = comfyGraphId(graph);
-    const workflow = isRecord(root) ? comfyGraphId(root) : owner;
+    const workflow = comfyGraphId(comfyRootGraph(graph));
     const id = comfyNodeId(node);
     if (owner == null || workflow == null || id == null || !lookup.current())
         return null;

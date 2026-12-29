@@ -500,7 +500,7 @@ function unused(): never {
   throw new Error('No Cube is constructed here.');
 }
 
-test('nested relation writes resolve one live finish hook on the original graph even when the write throws', () => {
+test('nested relation writes finish the step they opened on the original graph even when the write throws', () => {
   const events: string[] = [];
   const graphs: ComfyGraph[] = [];
   const graph: ComfyGraph = {
@@ -509,7 +509,8 @@ test('nested relation writes resolve one live finish hook on the original graph 
       events.push('before');
     },
     afterChange() {
-      throw new Error('stale finish');
+      graphs.push(this);
+      events.push('finish');
     },
   };
   let current: ComfyGraph = graph;
@@ -522,10 +523,7 @@ test('nested relation writes resolve one live finish hook on the original graph 
   expect(() =>
     port.transaction(() => {
       current = {};
-      graph.afterChange = function () {
-        graphs.push(this);
-        events.push('finish');
-      };
+      graph.afterChange = () => void events.push('a hook of a later step');
       port.transaction(() => {
         events.push('nested write');
         throw new Error('write failed');

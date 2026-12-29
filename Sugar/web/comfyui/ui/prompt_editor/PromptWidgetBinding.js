@@ -16,15 +16,17 @@
 /** Synchronize committed editor source with the original Comfy widget and its graph transaction. */
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { assignComfyWidgetValue, currentComfyWidgetText, currentComfyWidgetValue, } from '../graph/ComfyWidgetValue.js';
-import { captureComfyWidgetTransaction } from '../graph/ComfyWidgetTransaction.js';
+import { captureComfyGraphEdit } from '../graph/ComfyGraphHistory.js';
+import { comfyRootGraph } from '../graph/ComfyRootGraph.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { commitComfyWidgetEdit } from '../graph/ComfyWidgetChange.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 const closingEdits = new WeakMap();
-/** Identify a settled editor write only while its own native history step closes. */
+/** Identify a settled editor write only while its history step closes on its graph or that graph's root. */
 export function closingPromptEdit(document, graph) {
     const closingEdit = closingEdits.get(document);
-    return closingEdit && comfyNodeGraph(closingEdit.node) === graph ? closingEdit : null;
+    const edited = closingEdit && comfyNodeGraph(closingEdit.node);
+    return edited && (edited === graph || comfyRootGraph(edited) === graph) ? closingEdit : null;
 }
 /** Observe programmatic widget replacement while preserving native accessors and callback ownership. */
 export class PromptWidgetBinding {
@@ -84,7 +86,7 @@ export class PromptWidgetBinding {
             return;
         const node = this.#node;
         const widget = this.#widget;
-        const transaction = captureComfyWidgetTransaction(node);
+        const transaction = captureComfyGraphEdit(comfyNodeGraph(node));
         const previous = currentComfyWidgetValue(widget);
         const size = nodeSize(node);
         const outer = closingEdits.get(this.document);

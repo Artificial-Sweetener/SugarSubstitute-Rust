@@ -302,6 +302,7 @@ def frontend_names(entry: str) -> set[str]:
             "host node landmark ",
             "host node attachment ",
             "host node root graph ",
+            "host graph root graph ",
             "host subgraph predicate ",
             "host widget change hook ",
             "host previous widget value ",

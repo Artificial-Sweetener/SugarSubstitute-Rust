@@ -30,7 +30,13 @@ export function readCubeFaceCardState(target) {
         ? establishedComfyNodeProperties(target).sugarcubes_surface
         : comfyGraphExtraField(target, 'sugarcubes_surface', undefined));
 }
-/** Own persisted presentation changes for both Cube faces and workflow sections. */
+/** Save the output rail's width of a Cube face without announcing it, for the face being drawn. */
+export function saveCubePreviewWidth(cube, width) {
+    const state = readCubeFaceCardState(cube);
+    state.preview.width = width;
+    replaceRecordContents(requireCubeSurface(cube), serializeCubeSurfaceState(state));
+}
+/** The one writer of persisted card and output-rail choices, for Cube faces and workflow sections. */
 export class CubeFaceCardStateService {
     #nodes;
     #history;
@@ -66,6 +72,18 @@ export class CubeFaceCardStateService {
     /** Persist a linked execution mode through the same activation and reveal transition owner. */
     setExecutionMode(target, nodeId, mode) {
         this.#change(target, nodeId, (state, node) => setCubeFaceNodeExecutionMode(state, node, mode));
+    }
+    /** Record a finished drag of a Cube face's output rail as one undo step. */
+    resizePreview(cube, width) {
+        this.#history.beforeChange?.();
+        this.fitPreview(cube, width);
+        this.#history.setDirtyCanvas?.(true, true);
+        this.#history.afterChange?.();
+    }
+    /** Keep the output rail's width in step with a running gesture, which owns the undo step. */
+    fitPreview(cube, width) {
+        saveCubePreviewWidth(cube, width);
+        this.#nodes.changed(cube);
     }
     /** Apply one shared policy transition and notify the presentation after persistence. */
     #change(target, nodeId, change) {

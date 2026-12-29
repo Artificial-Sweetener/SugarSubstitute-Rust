@@ -1,24 +1,10 @@
 import { captureComfyHistoryMethod } from './ComfyHistoryMethod.js';
-/** Begin a native edit when the graph advertises an optional begin hook. */
-export function beginComfyGraphChange(graph) {
-    graph?.beforeChange?.();
-}
-/** Finish a native edit against the graph and hook current at the call site. */
-export function finishComfyGraphChange(graph) {
-    graph?.afterChange?.();
-}
-/** Announce a Cube mutation using the hook read at notification time. */
+import { comfyRootGraph } from './ComfyRootGraph.js';
+/** Tell a graph's observers that it changed, without recording an undo step. */
 export function announceComfyGraphChange(graph) {
-    const after = graph.afterChange;
+    const after = graph?.afterChange;
     if (typeof after === 'function')
         after.call(graph);
-}
-/** Model and seed widgets validate the hook before resolving its callable and receiver again. */
-export function notifyComfyGraphFieldChange(readGraph) {
-    if (typeof readGraph().afterChange === 'function') {
-        const after = readGraph().afterChange;
-        after.call(readGraph());
-    }
 }
 /** Resolve both graph capabilities at setup, then dispatch to the current method on each original receiver. */
 export function captureComfyGraphHistory(readGraph) {
@@ -28,21 +14,37 @@ export function captureComfyGraphHistory(readGraph) {
     };
 }
 /**
- * Bracket one widget write in the graph's native history step.
+ * Make one edit of a graph one undo step of its workflow.
+ *
+ * Comfy records a step only when the graph it opens on has a canvas. The graph inside a Cube has
+ * none until someone opens the Cube, so the step always opens on the workflow's root and the edited
+ * graph's own step runs inside it, which tells that graph's observers. Comfy counts nested steps
+ * and records them as one.
+ */
+export function captureComfyGraphEdit(graph) {
+    if (!graph)
+        return (write) => write();
+    const own = captureGraphStep(graph);
+    const root = comfyRootGraph(graph);
+    if (root === graph)
+        return own;
+    const workflow = captureGraphStep(root);
+    return (write) => workflow(() => own(write));
+}
+/**
+ * Bracket one write in a graph's own history step.
  *
  * Both hooks are taken when the edit starts, before the editor reads the field, and that pair
  * opens and closes the step even if a hook is replaced during the write, so the step always
  * balances. A graph with no history hooks has no undo to keep and its write runs alone; a graph
- * offering only one of them cannot keep the step and the edit is refused before it changes anything.
+ * without a usable pair cannot keep the step and the edit is refused before it changes anything.
  */
-export function captureComfyGraphEdit(graph) {
-    const before = graph?.beforeChange;
-    const after = graph?.afterChange;
-    const hasBefore = typeof before === 'function';
-    const hasAfter = typeof after === 'function';
-    if (!hasBefore && !hasAfter)
+function captureGraphStep(graph) {
+    const before = graph.beforeChange;
+    const after = graph.afterChange;
+    if (before == null && after == null)
         return (write) => write();
-    if (!hasBefore || !hasAfter)
+    if (typeof before !== 'function' || typeof after !== 'function')
         throw new TypeError('Comfy graph history is incomplete; the field was not changed.');
     return (write) => {
         before.call(graph);

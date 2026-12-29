@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt native workflow transactions and metadata to typed relation use cases. */
 import { checkedComfyGraphExtra, setComfyGraphExtra } from '../../graph/ComfyGraphExtra.js';
-import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../../graph/ComfyGraphHistory.js';
 import { redrawComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { refreshNativeNodeCards } from '../../surface/NativeNodeCardRefresh.js';
 import { NativeRelationInventory } from './NativeRelationInventory.js';
@@ -131,21 +131,11 @@ export class NativeRelationWorkflowPort {
     }
     /** Bracket one user intent and its dependent writes as a single native history transaction. */
     transaction(operation) {
-        const graph = this.getGraph(), outer = this.#transactionDepth === 0;
-        if (outer)
-            beginComfyGraphChange(graph);
-        this.#transactionDepth++;
-        try {
-            operation();
-        }
-        finally {
-            try {
-                if (outer)
-                    finishComfyGraphChange(graph);
-            }
-            finally {
-                this.#transactionDepth--;
-            }
+        if (this.#transactionDepth)
+            this.joinTransaction(operation);
+        else {
+            const step = captureComfyGraphEdit(this.getGraph());
+            this.joinTransaction(() => step(operation));
         }
     }
     /** Render effective values and visibility together once their synchronous transaction settles. */

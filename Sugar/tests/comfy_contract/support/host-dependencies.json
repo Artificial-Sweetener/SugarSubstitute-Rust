@@ -703,6 +703,11 @@
     "host transport addEventListener reconnected",
     "host transport removeEventListener reconnected"
   ],
+  "frontend/comfyui/ui/core/ComfyRecordedChanges.ts": [
+    "host transport addEventListener graphChanged",
+    "host transport removeEventListener graphChanged",
+    "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts"
+  ],
   "frontend/comfyui/ui/core/ComfyRendererMode.ts": [
     "DOM lookup \".lg-node[data-node-id]\"",
     "DOM probe .lg-node[data-node-id]",
@@ -1343,6 +1348,7 @@
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",
+    "owner import frontend/comfyui/ui/core/ComfyRecordedChanges.ts",
     "owner import frontend/comfyui/ui/core/ComfyRendererMode.ts",
     "owner import frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
     "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
@@ -1684,7 +1690,8 @@
   ],
   "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts": [
     "host adapter member canvas._deserializeItems",
-    "host clipboard deserializer _deserializeItems"
+    "host clipboard deserializer _deserializeItems",
+    "owner import frontend/comfyui/ui/graph/ComfyRootGraph.ts"
   ],
   "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts": [
     "host member options.canvas.graph",
@@ -2143,10 +2150,9 @@
     "host graph history afterChange",
     "host graph history beforeChange",
     "host member graph.afterChange",
+    "host member graph.beforeChange",
     "host member graph?.afterChange",
-    "host member graph?.beforeChange",
-    "typed host member ComfyGraph.afterChange",
-    "typed host member ComfyGraph.beforeChange"
+    "owner import frontend/comfyui/ui/graph/ComfyRootGraph.ts"
   ],
   "frontend/comfyui/ui/graph/ComfyGraphIdentity.ts": [
     "host member graph.id",
@@ -2377,6 +2383,10 @@
     "typed host member ComfyWidget.dynamicPrompts",
     "typed host member ComfyWidget.serializeValue"
   ],
+  "frontend/comfyui/ui/graph/ComfyRootGraph.ts": [
+    "host graph root graph rootGraph",
+    "host member graph.rootGraph"
+  ],
   "frontend/comfyui/ui/graph/ComfySeedMode.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts"
   ],
@@ -2465,13 +2475,6 @@
   "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts": [
     "host member widget.spec",
     "typed host member ComfyWidget.spec"
-  ],
-  "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
-    "host member node.rootGraph",
-    "host node root graph rootGraph",
-    "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
-    "typed host member ComfyNode.rootGraph"
   ],
   "frontend/comfyui/ui/graph/ComfyWidgetType.ts": [
     "host member widget.type",
@@ -3850,11 +3853,12 @@
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": [
     "dynamic member value",
     "host widget value descriptor value",
+    "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphRedraw.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSize.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyRootGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/BundledPromptTagSource.ts": [
@@ -4483,7 +4487,6 @@
     "DOM probe [data-testid=\"node-widgets\"]",
     "DOM probe [data-testid=\"widget-layout-field-label\"]",
     "DOM probe [data-widget-name]",
-    "dynamic member rootGraph",
     "native component consumer NodeWidgets",
     "native selector consumer [data-testid=\"node-widgets\"]",
     "native selector consumer [data-testid=\"widget-layout-field-label\"]",
@@ -4495,6 +4498,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyRootGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
     "owner import frontend/comfyui/ui/surface/ComfyVueTree.ts"
@@ -4652,13 +4656,13 @@
     "owner import frontend/comfyui/ui/surface/ComfyRuntimeFunctions.ts"
   ],
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts": [
-    "dynamic member rootGraph",
     "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
     "owner import frontend/comfyui/ui/graph/ComfyGraphIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyRootGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetOptions.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetType.ts",
@@ -5376,8 +5380,15 @@
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts"
   ],
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts": [
+    "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
+  ],
+  "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts": [
+    "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts"
   ],
   "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts": [
@@ -5636,6 +5647,7 @@
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeSubgraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyRootGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfySubgraphDefinitions.ts",
     "owner import frontend/comfyui/ui/graph/ComfySubgraphPorts.ts",
     "owner import frontend/comfyui/ui/graph/ComfyWidgetChange.ts",

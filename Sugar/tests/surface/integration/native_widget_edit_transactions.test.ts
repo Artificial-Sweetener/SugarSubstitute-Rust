@@ -44,77 +44,82 @@ const projected: Edit = (node, widget, changed) => {
   result[0].callback('edited');
 };
 
-test('both widget editors capture the selected root and both methods before entering native history', () => {
+test('both widget editors open one step on the workflow root around the step of the edited graph', () => {
   for (const edit of [prompt, projected]) {
     const widget = { name: 'text', value: 'original' };
     const steps: string[] = [];
-    const root = {
-      get beforeChange() {
-        steps.push('read before');
-        return function (this: unknown) {
-          expect(this).toBe(root);
-          steps.push('begin ' + widget.value);
-          Object.defineProperty(root, 'afterChange', { value: () => steps.push('replacement') });
-        };
+    const history = (name: string) => ({
+      beforeChange(this: unknown) {
+        steps.push(`${name} begins ${widget.value}`);
+        Object.assign(this as object, { afterChange: () => steps.push('replacement') });
       },
-      get afterChange() {
-        steps.push('read after');
-        return function (this: unknown) {
-          expect(this).toBe(root);
-          steps.push('end ' + widget.value);
-        };
+      afterChange() {
+        steps.push(`${name} ends ${widget.value}`);
       },
-    };
-    const node = {
-      get rootGraph() {
-        steps.push('read root');
-        return steps.length === 1 ? {} : root;
-      },
-      graph: { beforeChange: jest.fn(), afterChange: jest.fn() },
-    };
-    edit(node, widget, () => steps.push('callback ' + widget.value));
+    });
+    const graph = { ...history('Cube'), rootGraph: history('workflow') };
+    edit({ graph }, widget, () => steps.push('callback ' + widget.value));
     expect(steps).toEqual([
-      'read root',
-      'read root',
-      'read before',
-      'read after',
-      'begin original',
+      'workflow begins original',
+      'Cube begins original',
       'callback edited',
-      'end edited',
+      'Cube ends edited',
+      'workflow ends edited',
     ]);
-    expect(node.graph.beforeChange).not.toHaveBeenCalled();
   }
 });
 
-test('both widget editors use the attached graph only when the native root is not an object', () => {
+test('both widget editors open one step on a graph that is the workflow root', () => {
   for (const edit of [prompt, projected]) {
-    for (const rootGraph of [undefined, 0, {}]) {
-      const graph = { beforeChange: jest.fn(), afterChange: jest.fn() };
+    for (const names of ['itself', 'nothing', 'no graph']) {
+      const graph: Record<string, unknown> = { beforeChange: jest.fn(), afterChange: jest.fn() };
+      if (names === 'itself') graph.rootGraph = graph;
+      if (names === 'no graph') graph.rootGraph = 0;
       const widget = { name: 'text', value: 'original' };
       const callback = jest.fn();
-      edit({ rootGraph, graph }, widget, callback);
-      expect(graph.beforeChange).toHaveBeenCalledTimes(typeof rootGraph === 'object' ? 0 : 1);
-      expect(graph.afterChange).toHaveBeenCalledTimes(typeof rootGraph === 'object' ? 0 : 1);
+      edit({ graph }, widget, callback);
+      expect(graph.beforeChange).toHaveBeenCalledTimes(1);
+      expect(graph.afterChange).toHaveBeenCalledTimes(1);
       expect(widget.value).toBe('edited');
       expect(callback).toHaveBeenCalledTimes(1);
     }
   }
 });
 
-test('both widget editors refuse a root offering only one history hook before changing the field', () => {
+test('both widget editors refuse a root or a graph offering only one history hook before changing the field', () => {
   for (const edit of [prompt, projected]) {
-    for (const rootGraph of [{ beforeChange: jest.fn() }, { afterChange: jest.fn() }]) {
-      const graph = { beforeChange: jest.fn(), afterChange: jest.fn() };
-      const widget = { name: 'text', value: 'original' };
-      const callback = jest.fn();
-      expect(() => edit({ rootGraph, graph }, widget, callback)).toThrow(
-        'Comfy graph history is incomplete',
-      );
-      for (const hook of [...Object.values(rootGraph), graph.beforeChange, graph.afterChange])
-        expect(hook).not.toHaveBeenCalled();
-      expect(widget.value).toBe('original');
-      expect(callback).not.toHaveBeenCalled();
-    }
+    for (const partial of ['root', 'graph'])
+      for (const hook of ['beforeChange', 'afterChange']) {
+        const full = () => ({ beforeChange: jest.fn(), afterChange: jest.fn() });
+        const rootGraph = partial === 'root' ? { [hook]: jest.fn() } : full();
+        const own = partial === 'graph' ? { [hook]: jest.fn() } : full();
+        const widget = { name: 'text', value: 'original' };
+        const callback = jest.fn();
+        expect(() => edit({ graph: { ...own, rootGraph } }, widget, callback)).toThrow(
+          'Comfy graph history is incomplete',
+        );
+        for (const called of [...Object.values(rootGraph), ...Object.values(own)])
+          expect(called).not.toHaveBeenCalled();
+        expect(widget.value).toBe('original');
+        expect(callback).not.toHaveBeenCalled();
+      }
+  }
+});
+
+test('both widget editors close the workflow step when the edited graph refuses to begin', () => {
+  for (const edit of [prompt, projected]) {
+    const widget = { name: 'text', value: 'original' };
+    const rootGraph = { beforeChange: jest.fn(), afterChange: jest.fn() };
+    const failure = new Error('native history failed');
+    const beforeChange = () => {
+      throw failure;
+    };
+    const graph = { rootGraph, beforeChange, afterChange: jest.fn() };
+    expect(() => edit({ graph }, widget, jest.fn())).toThrow(failure);
+    expect(widget.value).toBe('original');
+    expect(graph.afterChange).not.toHaveBeenCalled();
+    expect(rootGraph.beforeChange).toHaveBeenCalledTimes(1);
+    expect(rootGraph.afterChange).toHaveBeenCalledTimes(1);
   }
 });
 

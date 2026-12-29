@@ -309,7 +309,7 @@ export class NativeRelationInventory {
         ...(seedMode
           ? {
               writeSeedMode: (mode: typeof seedMode) =>
-                readNativeSeedControl(node, comfyWidgetName(widget))?.writeMode(mode, false),
+                readNativeSeedControl(node, comfyWidgetName(widget))?.writeMode(mode, 'step'),
             }
           : {}),
       },

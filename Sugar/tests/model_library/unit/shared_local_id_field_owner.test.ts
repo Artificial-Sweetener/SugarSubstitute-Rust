@@ -51,6 +51,7 @@ interface LiveLoader {
 interface LiveGraph {
   id: string;
   _nodes: LiveLoader[];
+  beforeChange: jest.Mock;
   afterChange: jest.Mock;
 }
 
@@ -60,7 +61,7 @@ interface LiveCube {
 }
 
 interface LiveApp {
-  graph: { id: string; _nodes: LiveCube[]; afterChange: jest.Mock };
+  graph: { id: string; _nodes: LiveCube[] };
 }
 
 const SAVED: readonly SavedCube[] = [
@@ -81,11 +82,11 @@ function load(saved: readonly SavedCube[], catalog: readonly string[] = CATALOG)
   return {
     graph: {
       id: 'root',
-      afterChange: jest.fn(),
       _nodes: saved.map((cube) => ({
         id: cube.id,
         subgraph: {
           id: cube.graphId,
+          beforeChange: jest.fn(),
           afterChange: jest.fn(),
           _nodes: [
             {
@@ -165,7 +166,7 @@ test('a selection, a catalog refresh and a reload change only the targeted graph
     binding('north-definition:241'),
   );
 
-  field.receiver()!.writeValue('refreshed.safetensors');
+  field.edit(() => field.receiver()!.writeValue('refreshed.safetensors'));
   expect(promptValues(app)).toEqual({
     '1:241': 'refreshed.safetensors',
     '2:241': 'south.safetensors',
@@ -255,7 +256,7 @@ test('a late duplicate outside the first 2048 graphs invalidates a held receiver
   const held = field.receiver()!;
   const siblings = Array.from({ length: 2048 }, (_, i) => ({
     id: i + 3,
-    subgraph: { id: String(i), _nodes: [], afterChange: jest.fn() },
+    subgraph: { id: String(i), _nodes: [], beforeChange: jest.fn(), afterChange: jest.fn() },
   }));
   app.graph._nodes.splice(1, 0, ...siblings, {
     ...other,

@@ -46,12 +46,12 @@ export class NativeSharedSeedModes {
                 control,
                 mode: snapshot.state.localSeedModes[field.id] ?? 'fixed',
             });
-            control.writeMode('fixed');
+            control.writeMode('fixed', 'shared');
         }
         for (const [widget, lease] of this.#leases) {
             if (retain.has(widget))
                 continue;
-            lease.control.writeMode(lease.mode);
+            lease.control.writeMode(lease.mode, 'shared');
             this.#leases.delete(widget);
             if (Object.hasOwn(snapshot.state.localSeedModes, lease.id)) {
                 Reflect.deleteProperty(snapshot.state.localSeedModes, lease.id);
@@ -63,7 +63,7 @@ export class NativeSharedSeedModes {
     /** Restore native controls before releasing references to the previous workflow. */
     dispose() {
         for (const lease of this.#leases.values())
-            lease.control.writeMode(lease.mode);
+            lease.control.writeMode(lease.mode, 'shared');
         this.#leases.clear();
     }
 }

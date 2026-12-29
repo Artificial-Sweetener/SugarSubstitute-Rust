@@ -40,6 +40,7 @@ import { NativeProjectedNodeScrollBoundary } from './NativeProjectedNodeScrollBo
 import { NativeProjectedNodeTitleBoundary } from './NativeProjectedNodeTitleBoundary.js';
 import { NATIVE_NODE_CARD_DISPOSE_EVENT } from './NativeNodeCardRenderer.js';
 import { projectNativeWidgetEdits } from './NativeProjectedWidgetEdits.js';
+import { NativeStoredFieldEdits } from './NativeStoredFieldEdits.js';
 import { subscribeNativeNodeCardRefresh } from './NativeNodeCardRefresh.js';
 /** Own native Vue mounts while leaving component rendering and widget UI to Comfy. */
 export class ComfyVueNodeCardRenderer {
@@ -47,6 +48,7 @@ export class ComfyVueNodeCardRenderer {
     #appContext;
     #runtime;
     #openCubeMenu;
+    #recordedChanges;
     #mounts = new Set();
     #interactiveRoots = new WeakSet();
     /** Bind the installed Comfy component, application context, and renderer functions. */
@@ -55,6 +57,7 @@ export class ComfyVueNodeCardRenderer {
         this.#appContext = options.appContext;
         this.#runtime = options.runtime;
         this.#openCubeMenu = (cube, event) => options.openCubeMenu(cube, event);
+        this.#recordedChanges = options.recordedChanges ?? null;
     }
     /** Resynchronize native socket caches after presentation styles or borrowed controls settle. */
     requestSlotLayoutSync() {
@@ -76,6 +79,7 @@ export class ComfyVueNodeCardRenderer {
         const scrollBoundary = new NativeProjectedNodeScrollBoundary();
         const titleBoundary = new NativeProjectedNodeTitleBoundary(target, options.allowRename !== false);
         const forwardedFields = new ComfyForwardedFieldLists(target.ownerDocument, this.#runtime, scopedContext);
+        const storedEdits = new NativeStoredFieldEdits(target, shownNodes, () => forwardedFields.applies, this.#recordedChanges);
         const disclosureMotion = new CardDisclosureMotion(target);
         const contentDisclosure = new NativeCardContentDisclosure(target, disclosureMotion);
         const observer = new MutationObserver((records) => {
@@ -182,6 +186,7 @@ export class ComfyVueNodeCardRenderer {
                 pending = null;
                 observer.disconnect();
                 releaseNativeRefresh();
+                storedEdits.dispose();
                 target
                     .querySelector(COMFY_NODE_CARD)
                     ?.dispatchEvent(new Event(NATIVE_NODE_CARD_DISPOSE_EVENT));

@@ -16,7 +16,7 @@
 /** Adapt graph-owned model widgets to selection receivers while their node cards are absent. */
 import { currentComfyWidgetText, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
 import { checkedComfyWidgetOptions } from '../graph/ComfyWidgetOptions.js';
-import { notifyComfyGraphFieldChange } from '../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../graph/ComfyWidgetChange.js';
 import { findComfyWidgetRecord } from '../graph/ComfyNodeWidgets.js';
 import { isRecord } from '../types/common.js';
@@ -28,6 +28,8 @@ import { modelGraphLookup } from './ComfyModelGraph.js';
 export interface ComfyModelFieldOwner {
   readonly identity: object;
   exists(): boolean;
+  /** Make one choice in the field, however it is shown, one undo step of its workflow. */
+  readonly edit: (write: () => void) => void;
   receiver(): ModelSelectionReceiver | null;
 }
 
@@ -38,9 +40,10 @@ export function comfyModelFieldOwner(
   binding: ModelPickerBinding,
 ): ComfyModelFieldOwner {
   const lookup = modelGraphLookup(app, binding);
-  if (!lookup) return { identity: root, exists: () => root.isConnected, receiver: () => null };
+  const unowned = { edit: (write: () => void) => write(), receiver: () => null };
+  if (!lookup) return { identity: root, exists: () => root.isConnected, ...unowned };
   const located = lookup();
-  if (!located) return { identity: root, exists: () => false, receiver: () => null };
+  if (!located) return { identity: root, exists: () => false, ...unowned };
   const { node, scope } = located;
   const exists = (): boolean => {
     const match = lookup();
@@ -52,6 +55,7 @@ export function comfyModelFieldOwner(
   return {
     identity: node,
     exists,
+    edit: (write) => captureComfyGraphEdit(scope.graph)(write),
     receiver: () => {
       if (!exists()) return null;
       const current = widget();
@@ -67,7 +71,6 @@ export function comfyModelFieldOwner(
         writeValue: (value) => {
           if (!exists() || widget() !== current) throw new Error('The model field was replaced.');
           commitComfyRecordWidgetEdit(node, current, value, 'value', () => name);
-          notifyComfyGraphFieldChange(() => scope.graph);
         },
       };
     },

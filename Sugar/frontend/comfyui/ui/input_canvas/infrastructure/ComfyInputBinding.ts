@@ -27,7 +27,7 @@ import { comfyInputFieldName } from '../../graph/ComfyInputWidget.js';
 import { assignComfyWidgetValue, currentComfyWidgetValue } from '../../graph/ComfyWidgetValue.js';
 
 import { hasComfySocketLink } from '../../graph/ComfySocketLinks.js';
-import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../../graph/ComfyGraphHistory.js';
 import {
   comfyWidgetName,
   comfyNodeWidgets,
@@ -114,9 +114,7 @@ export function createComfyInputBinding(
         JSON.stringify(nativeValue)
     )
       return;
-    const graph = comfyNodeGraph(node);
-    beginComfyGraphChange(graph);
-    try {
+    captureComfyGraphEdit(comfyNodeGraph(node))(() => {
       replaceComfyNodeProperties(
         node,
         withInputBinding(comfyNodeProperties(node), loader.kind, normalized),
@@ -124,9 +122,7 @@ export function createComfyInputBinding(
       if (widget) {
         assignComfyWidgetValue(widget, nativeValue);
       }
-    } finally {
-      finishComfyGraphChange(graph);
-    }
+    });
   };
   /** Whether an entry takes back the file it was queued with: see `withGeneratedSources`. */
   const restores = (entry: InputEntry): boolean =>

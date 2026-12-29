@@ -456,6 +456,7 @@ consumers = [
   "frontend/comfyui/ui/surface/NativeNodeFields.ts",
   "frontend/comfyui/ui/surface/NativePresentationWidgets.ts",
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+  "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
   "frontend/comfyui/ui/surface/NativeVueNodeData.ts",
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts",
   "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts",
@@ -533,6 +534,7 @@ consumers = [
   "frontend/comfyui/ui/surface/NativeNodeFields.ts",
   "frontend/comfyui/ui/surface/NativePresentationWidgets.ts",
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+  "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
   "frontend/comfyui/ui/surface/NativeVueNodeData.ts",
   "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts",
   "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts",
@@ -2397,6 +2399,7 @@ consumers = [
   "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
   "frontend/comfyui/ui/surface/NativeNodeFields.ts",
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+  "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts",
 ]
 
@@ -2896,25 +2899,6 @@ consumers = [
 ]
 
 [[capability]]
-id = "apply-a-native-widget-edit-within-its"
-interaction = "Apply a native widget edit within its captured graph history"
-operation = "observe"
-authority = "private"
-applicability = [
-  "1.57.6",
-  "1.58.5",
-  "1.59.6",
-  "1.59.15",
-  "1.61.13",
-]
-safety = "read-only"
-outcomes.required = ["projected-cube-edit", "projected-prompt", "nested-workflow-reconstruction"]
-consumers = [
-  "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
-  "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
-]
-
-[[capability]]
 id = "read-a-registered-node-s-v1-compatible"
 interaction = "Read a registered node's V1-compatible definition factory"
 operation = "observe"
@@ -3195,6 +3179,45 @@ consumers = [
 ]
 
 [[capability]]
+id = "resolve-the-workflow-root-of-a-native"
+interaction = "Resolve the workflow root of a native graph"
+operation = "observe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["cube-field-history", "nested-workflow-reconstruction"]
+consumers = [
+  "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts",
+  "frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
+  "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
+  "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+  "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+]
+
+[[capability]]
+id = "follow-the-steps-comfyui-records-in-the"
+interaction = "Follow the steps ComfyUI records in the workflow's undo history"
+operation = "subscribe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["cube-field-history"]
+consumers = ["frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+
+[[capability]]
 id = "enter-and-finish-changes-on-the-native"
 interaction = "Enter and finish changes on the native graph history"
 operation = "invoke"
@@ -3210,6 +3233,7 @@ safety = "reversible"
 outcomes.required = [
   "native-dimension-actions",
   "native-graph-history-edits",
+  "cube-field-history",
   "projected-cube-edit",
   "projected-prompt",
   "nested-workflow-reconstruction",
@@ -3218,17 +3242,19 @@ consumers = [
   "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts",
   "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
   "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts",
-  "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts",
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts",
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPromptNames.ts",
   "frontend/comfyui/ui/layout/CubeLayoutService.ts",
   "frontend/comfyui/ui/model_library/ComfyModelFieldOwner.ts",
   "frontend/comfyui/ui/model_library/CubeModelRequirements.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeSeedReuseBinding.ts",
   "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+  "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
 ]
 
@@ -6833,7 +6859,6 @@ outcomes.required = ["native-node-owning-graph"]
 consumers = [
   "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts",
   "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
-  "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
   "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts",
   "frontend/comfyui/ui/model_library/CubeModelRequirements.ts",
   "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
@@ -6852,6 +6877,8 @@ consumers = [
   "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts",
   "frontend/comfyui/ui/surface/NativeNodeCardHost.ts",
   "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
+  "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+  "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
 ]
 
@@ -8690,7 +8717,12 @@ applicability = [
 ]
 safety = "read-only"
 outcomes.required = ["native-console-log-feed", "installed-workflow-owned-events", "installed-workflow-event-owner-replacement", "native-queue-events"]
-consumers = ["frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+consumers = [
+  "frontend/comfyui/ui/console/ComfyLogFeed.ts",
+  "frontend/comfyui/ui/core/ComfyRecordedChanges.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
+  "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts",
+]
 
 [[capability]]
 id = "refresh-the-generation-queue-on-native-queue-signals"

@@ -25,6 +25,7 @@ import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js
 function fixture(name = 'generation_number') {
   const callback = jest.fn();
   const changed = jest.fn();
+  const beforeChange = jest.fn();
   const afterChange = jest.fn();
   const control = {
     name: 'control_after_generate',
@@ -42,7 +43,7 @@ function fixture(name = 'generation_number') {
     id: 1,
     widgets: [widget, control],
     onWidgetChanged: changed,
-    graph: { afterChange },
+    graph: { beforeChange, afterChange },
   };
   const graph = { id: 'root', _nodes: [node] };
   const adapter = new ComfyNativeSeedControlAdapter({ graph });
@@ -176,19 +177,30 @@ test('indexes root subgraphs and rejects cycles and missing promoted widget link
   expect(adapter.read({ name: 'seed', nodeLocatorId: 'inner:cube' }, 0)).toBeNull();
 });
 
-test('seed mode edits validate the finish hook and invoke its fresh callable with the graph receiver', () => {
+test("a seed mode is one undo step of the workflow only when it is the user's own edit", () => {
   const f = fixture();
   const control = f.adapter.read(f.safeWidget, 0)!;
-  const validated = jest.fn();
-  const current = Object.assign(jest.fn(), { call: jest.fn() });
-  const get = jest.fn().mockReturnValueOnce(validated).mockReturnValueOnce(current);
-  const graph = Object.defineProperty({}, 'afterChange', { get });
-  f.node.graph = graph;
+  const steps: string[] = [];
+  const history = (name: string) => ({
+    beforeChange: () => steps.push(`${name} begins ${f.control.value}`),
+    afterChange: () => steps.push(`${name} ends ${f.control.value}`),
+  });
+  f.node.graph = { ...history('Cube'), rootGraph: history('workflow') };
   control.writeMode('fixed');
-  expect(get).toHaveBeenCalledTimes(2);
-  expect(current.call).toHaveBeenCalledWith(graph);
-  expect(validated).not.toHaveBeenCalled();
-  control.writeMode('increment', false);
-  expect(get).toHaveBeenCalledTimes(2);
+  expect(steps.splice(0)).toEqual([
+    'workflow begins randomize',
+    'Cube begins randomize',
+    'Cube ends fixed',
+    'workflow ends fixed',
+  ]);
+  // A step that is already open records the mode with everything else it changes.
+  control.writeMode('increment', 'step');
+  expect(steps.splice(0)).toEqual([]);
   expect(f.control.value).toBe('increment');
+  // A shared seed takes the field: the Cube's observers hear it, the user did not edit anything.
+  control.writeMode('fixed', 'shared');
+  expect(steps.splice(0)).toEqual(['Cube ends fixed']);
+  control.writeMode('fixed', 'shared');
+  control.writeMode('fixed');
+  expect(steps).toEqual([]);
 });

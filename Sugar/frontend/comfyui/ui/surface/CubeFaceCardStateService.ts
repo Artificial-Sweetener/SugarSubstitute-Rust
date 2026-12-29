@@ -63,7 +63,14 @@ export function readCubeFaceCardState(target: CubeFaceCardTarget): CubeSurfaceSt
   );
 }
 
-/** Own persisted presentation changes for both Cube faces and workflow sections. */
+/** Save the output rail's width of a Cube face without announcing it, for the face being drawn. */
+export function saveCubePreviewWidth(cube: CubeNode, width: number): void {
+  const state = readCubeFaceCardState(cube);
+  state.preview.width = width;
+  replaceRecordContents(requireCubeSurface(cube), serializeCubeSurfaceState(state));
+}
+
+/** The one writer of persisted card and output-rail choices, for Cube faces and workflow sections. */
 export class CubeFaceCardStateService {
   readonly #nodes: CubeNodeCatalog;
   readonly #history: CardHistory;
@@ -105,6 +112,20 @@ export class CubeFaceCardStateService {
   /** Persist a linked execution mode through the same activation and reveal transition owner. */
   setExecutionMode(target: CubeFaceCardTarget, nodeId: string, mode: number): void {
     this.#change(target, nodeId, (state, node) => setCubeFaceNodeExecutionMode(state, node, mode));
+  }
+
+  /** Record a finished drag of a Cube face's output rail as one undo step. */
+  resizePreview(cube: CubeNode, width: number): void {
+    this.#history.beforeChange?.();
+    this.fitPreview(cube, width);
+    this.#history.setDirtyCanvas?.(true, true);
+    this.#history.afterChange?.();
+  }
+
+  /** Keep the output rail's width in step with a running gesture, which owns the undo step. */
+  fitPreview(cube: CubeNode, width: number): void {
+    saveCubePreviewWidth(cube, width);
+    this.#nodes.changed(cube);
   }
 
   /** Apply one shared policy transition and notify the presentation after persistence. */

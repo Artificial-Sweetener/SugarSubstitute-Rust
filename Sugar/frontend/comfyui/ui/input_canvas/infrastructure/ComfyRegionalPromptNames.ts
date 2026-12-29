@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Propagate separator-name edits between the live prompts related to one regional mask loader. */
-import { beginComfyGraphChange, finishComfyGraphChange } from '../../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../../graph/ComfyGraphHistory.js';
 import { redrawAttachedComfyGraph } from '../../graph/ComfyGraphRedraw.js';
 import { commitComfyWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import type { ComfyGraph, ComfyNode, ComfyWidget } from '../../types/graph.js';
@@ -90,16 +90,17 @@ export class ComfyRegionalPromptNames {
   #commit(writes: ReadonlyMap<ComfyNode, { widget: ComfyWidget; text: string }>): void {
     for (const [node, { text }] of writes) this.#texts.set(node, text);
     const graph = this.root();
+    const step = captureComfyGraphEdit(graph);
     this.#writing = true;
-    beginComfyGraphChange(graph);
     try {
-      for (const [node, { widget, text }] of writes) {
-        const previous = widget.value;
-        commitComfyWidgetEdit(node, widget, text, previous, 'value');
-      }
-      redrawAttachedComfyGraph(graph);
+      step(() => {
+        for (const [node, { widget, text }] of writes) {
+          const previous = widget.value;
+          commitComfyWidgetEdit(node, widget, text, previous, 'value');
+        }
+        redrawAttachedComfyGraph(graph);
+      });
     } finally {
-      finishComfyGraphChange(graph);
       this.#writing = false;
     }
   }

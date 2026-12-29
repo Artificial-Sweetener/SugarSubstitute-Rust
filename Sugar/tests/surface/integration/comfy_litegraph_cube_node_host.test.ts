@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify Nodes 1.0 custom faces remain mounted on real graph nodes. */
 
+import { CubeFaceCardStateService } from '../../../frontend/comfyui/ui/surface/CubeFaceCardStateService.js';
 import { jest } from '@jest/globals';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 import { CubeNodeCatalog } from '../../../frontend/comfyui/ui/cube/node/CubeNodeCatalog.js';
@@ -98,6 +99,7 @@ describe('ComfyLiteGraphCubeNodeHost', () => {
       document,
       rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       history: {},
       titleHeight: 30,
       openEditor: jest.fn(),
@@ -173,6 +175,7 @@ describe('ComfyLiteGraphCubeNodeHost', () => {
       document,
       rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       history: {},
       titleHeight: 30,
       openEditor: jest.fn(),
@@ -213,6 +216,7 @@ describe('ComfyLiteGraphCubeNodeHost', () => {
       document,
       rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       history: {},
       titleHeight: 30,
       openEditor: jest.fn(),
@@ -251,6 +255,7 @@ describe('ComfyLiteGraphCubeNodeHost', () => {
       document,
       rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       history: {},
       titleHeight: 30,
       openEditor: jest.fn(),
@@ -318,6 +323,7 @@ describe('ComfyLiteGraphCubeNodeHost', () => {
       document,
       rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       history: {},
       titleHeight: 30,
       openEditor: jest.fn(),
@@ -376,6 +382,7 @@ describe('ComfyLiteGraphCubeNodeHost', () => {
       document,
       rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       history: {},
       titleHeight: 30,
       openEditor: jest.fn(),
@@ -431,6 +438,7 @@ describe('ComfyLiteGraphCubeNodeHost', () => {
       document,
       rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       history: { afterChange },
       titleHeight: 30,
       openEditor: jest.fn(),
@@ -492,6 +500,7 @@ describe('ComfyLiteGraphCubeNodeHost', () => {
       document,
       rootGraph,
       nodes,
+      cardState: new CubeFaceCardStateService({ nodes, history: {} }),
       history: {},
       titleHeight: 30,
       openEditor: jest.fn(),

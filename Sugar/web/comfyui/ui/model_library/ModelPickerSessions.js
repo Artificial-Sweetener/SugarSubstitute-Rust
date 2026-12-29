@@ -43,7 +43,7 @@ export class ModelPickerSessions {
                             return receiver;
                     }
                 return owner.receiver();
-            });
+            }, owner.edit);
             field = { owner, roots, session };
             fields.set(key, field);
         }

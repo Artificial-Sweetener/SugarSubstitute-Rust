@@ -18,7 +18,7 @@ import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfySubgraphPortName } from '../../graph/ComfySubgraphPorts.js';
 import { checkedComfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
 import { comfyInputWidget, hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
-import { notifyComfyGraphFieldChange } from '../../graph/ComfyGraphHistory.js';
+import { announceComfyGraphChange, captureComfyGraphEdit } from '../../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import { canonicalLinkTargetId, comfyLinkTargetSlot, hasNumericLinkTargetSlot, } from '../../graph/ComfyLinkEndpoints.js';
@@ -26,6 +26,7 @@ import { semanticFieldName } from '../../relations/domain/FieldMeaning.js';
 import { comfyNodeId } from '../../graph/ComfyNodeIdentity.js';
 import { hasNativeNodeSubgraph, nativeNodeSubgraph } from '../../graph/ComfyNodeSubgraph.js';
 import { nativePromotedInputLinks, hasNativeGraphNodes, nativeGraphNodes, } from '../../graph/GraphQuery.js';
+import { comfyRootGraph } from '../../graph/ComfyRootGraph.js';
 import { nativeSubgraphDefinitions } from '../../graph/ComfySubgraphDefinitions.js';
 import { isRecord } from '../../types/common.js';
 import { isSeedMode, isComfySeedModeControl } from '../../graph/ComfySeedMode.js';
@@ -69,8 +70,7 @@ export class ComfyNativeSeedControlAdapter {
             if (definitions)
                 for (const graph of definitions.values())
                     visit(graph);
-            if (isRecord(value.rootGraph))
-                visit(value.rootGraph);
+            visit(comfyRootGraph(value));
         };
         visit(app.graph);
     }
@@ -124,13 +124,17 @@ export function readNativeSeedControl(node, name, allowFallback = false) {
     return {
         modes,
         readMode: () => (isSeedMode(nativeControl.value) ? nativeControl.value : 'fixed'),
-        writeMode: (mode, notifyGraph = true) => {
+        writeMode: (mode, change = 'edit') => {
             if (!modes.includes(mode) || nativeControl.value === mode)
                 return;
-            commitComfyRecordWidgetEdit(owner.node, nativeControl, mode, 'value');
             const graph = checkedComfyNodeGraph(owner.node);
-            if (notifyGraph)
-                notifyComfyGraphFieldChange(() => graph);
+            const write = () => commitComfyRecordWidgetEdit(owner.node, nativeControl, mode, 'value');
+            if (change === 'edit')
+                captureComfyGraphEdit(graph)(write);
+            else
+                write();
+            if (change === 'shared')
+                announceComfyGraphChange(graph);
         },
     };
 }

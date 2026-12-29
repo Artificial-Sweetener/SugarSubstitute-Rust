@@ -211,7 +211,7 @@ export class NativeRelationInventory {
                 write: (value) => writeNativeField(node, widget, value),
                 ...(seedMode
                     ? {
-                        writeSeedMode: (mode) => readNativeSeedControl(node, comfyWidgetName(widget))?.writeMode(mode, false),
+                        writeSeedMode: (mode) => readNativeSeedControl(node, comfyWidgetName(widget))?.writeMode(mode, 'step'),
                     }
                     : {}),
             },

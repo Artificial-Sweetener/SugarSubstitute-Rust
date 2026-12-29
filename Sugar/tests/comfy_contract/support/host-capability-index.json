@@ -1362,6 +1362,9 @@
     "host graph redraw setDirtyCanvas": [
       "invalidate-foreground-and-background-on-the-live"
     ],
+    "host graph root graph rootGraph": [
+      "resolve-the-workflow-root-of-a-native"
+    ],
     "host graph topology method add": [
       "recognize-graph-insertion-and-removal-capabilities"
     ],
@@ -1733,9 +1736,6 @@
     ],
     "host node registry NODE_DISPLAY_NAME_MAPPINGS": [
       "read-comfy-s-live-node-class-and"
-    ],
-    "host node root graph rootGraph": [
-      "apply-a-native-widget-edit-within-its"
     ],
     "host node schema FUNCTION": [
       "invoke-the-installed-mask-node-according-to"
@@ -2673,6 +2673,9 @@
     "host transport addEventListener execution_success": [
       "refresh-the-generation-queue-on-native-queue-signals"
     ],
+    "host transport addEventListener graphChanged": [
+      "follow-the-steps-comfyui-records-in-the"
+    ],
     "host transport addEventListener logs": [
       "read-and-subscribe-to-the-native-terminal"
     ],
@@ -2702,6 +2705,9 @@
     ],
     "host transport removeEventListener execution_success": [
       "refresh-the-generation-queue-on-native-queue-signals"
+    ],
+    "host transport removeEventListener graphChanged": [
+      "follow-the-steps-comfyui-records-in-the"
     ],
     "host transport removeEventListener logs": [
       "read-and-subscribe-to-the-native-terminal"
@@ -3324,12 +3330,6 @@
     "typed host member ComfyGraph._version": [
       "notice-graph-changes-that-call-no-graph"
     ],
-    "typed host member ComfyGraph.afterChange": [
-      "enter-and-finish-changes-on-the-native"
-    ],
-    "typed host member ComfyGraph.beforeChange": [
-      "enter-and-finish-changes-on-the-native"
-    ],
     "typed host member ComfyGraph.configure": [
       "observe-input-configuration-and-removal"
     ],
@@ -3681,6 +3681,9 @@
     "frontend/comfyui/ui/core/ComfyReconnection.ts": [
       "learn-that-the-page-is-connected-again"
     ],
+    "frontend/comfyui/ui/core/ComfyRecordedChanges.ts": [
+      "follow-the-steps-comfyui-records-in-the"
+    ],
     "frontend/comfyui/ui/core/ComfyRendererMode.ts": [
       "resolve-and-observe-the-native-node-renderer"
     ],
@@ -3927,6 +3930,9 @@
     "frontend/comfyui/ui/graph/ComfyPromptChoices.ts": [
       "have-comfy-draw-the-choices-of-a-prompt"
     ],
+    "frontend/comfyui/ui/graph/ComfyRootGraph.ts": [
+      "resolve-the-workflow-root-of-a-native"
+    ],
     "frontend/comfyui/ui/graph/ComfySerializedWidgetValues.ts": [
       "read-and-write-comfy-s-positional-widget"
     ],
@@ -3963,9 +3969,6 @@
     ],
     "frontend/comfyui/ui/graph/ComfyWidgetSpec.ts": [
       "read-native-field-specification"
-    ],
-    "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
-      "apply-a-native-widget-edit-within-its"
     ],
     "frontend/comfyui/ui/graph/ComfyWidgetType.ts": [
       "read-native-field-control-kinds"
@@ -4467,6 +4470,11 @@
       "refresh-copied-subgraph-slots",
       "register-an-isolated-cube-definition",
       "resolve-native-workflow-types-and-registered-node"
+    ],
+    "cube-field-history": [
+      "enter-and-finish-changes-on-the-native",
+      "follow-the-steps-comfyui-records-in-the",
+      "resolve-the-workflow-root-of-a-native"
     ],
     "cube-header-and-native-tooltip": [
       "find-and-style-primevue-tooltip-parts",
@@ -5611,9 +5619,9 @@
       "hide-the-native-subgraph-footer-of-a"
     ],
     "nested-workflow-reconstruction": [
-      "apply-a-native-widget-edit-within-its",
       "enter-and-finish-changes-on-the-native",
-      "notify-and-observe-comfy-node-widget-changes"
+      "notify-and-observe-comfy-node-widget-changes",
+      "resolve-the-workflow-root-of-a-native"
     ],
     "output-canvas-allocation": [
       "locate-the-native-graph-canvas-panel",
@@ -5716,7 +5724,6 @@
       "open-comfy-s-node-menu-for-the"
     ],
     "projected-cube-edit": [
-      "apply-a-native-widget-edit-within-its",
       "enter-and-finish-changes-on-the-native",
       "identify-native-vue-components-in-mounted-trees"
     ],
@@ -5762,7 +5769,6 @@
       "project-native-widget-captions"
     ],
     "projected-prompt": [
-      "apply-a-native-widget-edit-within-its",
       "enter-and-finish-changes-on-the-native",
       "observe-and-restore-the-native-prompt-value"
     ],
@@ -6237,6 +6243,9 @@
       "locate-the-native-running-job-control",
       "locate-the-native-selection-toolbox"
     ],
+    "frontend/comfyui/ui/core/ComfyRecordedChanges.ts": [
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
+    ],
     "frontend/comfyui/ui/core/ComfyRendererMode.ts": [
       "address-native-node-headers-and-titles",
       "address-the-native-seed-mode-control-within",
@@ -6373,6 +6382,7 @@
       "address-native-media-files",
       "enter-a-cube-s-native-subgraph",
       "enter-and-finish-changes-on-the-native",
+      "follow-the-steps-comfyui-records-in-the",
       "notify-the-native-canvas-of-selection-changes",
       "observe-and-restore-native-canvas-graph-switches",
       "read-the-native-canvas-selection-at-its",
@@ -6785,6 +6795,9 @@
       "read-the-installed-node-s-subgraph-predicate",
       "refresh-copied-subgraph-slots"
     ],
+    "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts": [
+      "resolve-the-workflow-root-of-a-native"
+    ],
     "frontend/comfyui/ui/cube/placement/ComfyCubePlacementRuntime.ts": [
       "intercept-native-paste-and-clone-before-nested"
     ],
@@ -7069,6 +7082,9 @@
       "acquire-the-application-root-workflow-graph",
       "resolve-the-current-comfy-canvas-and-its"
     ],
+    "frontend/comfyui/ui/graph/ComfyGraphHistory.ts": [
+      "resolve-the-workflow-root-of-a-native"
+    ],
     "frontend/comfyui/ui/graph/ComfyGraphTopology.ts": [
       "read-and-rebind-the-subgraph-attached-to",
       "read-comfy-graph-groups",
@@ -7106,10 +7122,6 @@
       "read-a-widget-value-from-current-and",
       "read-project-and-restore-live-native-node",
       "read-the-exact-identity-of-a-native",
-      "resolve-the-graph-to-which-a-native"
-    ],
-    "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts": [
-      "enter-and-finish-changes-on-the-native",
       "resolve-the-graph-to-which-a-native"
     ],
     "frontend/comfyui/ui/graph/ComfyWidgetValue.ts": [
@@ -8082,13 +8094,14 @@
       "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": [
-      "apply-a-native-widget-edit-within-its",
+      "enter-and-finish-changes-on-the-native",
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
       "measure-and-resize-native-nodes",
       "notify-and-observe-comfy-node-widget-changes",
       "read-a-widget-value-from-current-and",
-      "resolve-the-graph-to-which-a-native"
+      "resolve-the-graph-to-which-a-native",
+      "resolve-the-workflow-root-of-a-native"
     ],
     "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts": [
       "participate-in-the-native-canvas-wheel-capture"
@@ -8598,6 +8611,7 @@
       "recognize-an-edit-inside-a-native-card",
       "resolve-mounted-comfy-vue-components-and-their",
       "resolve-the-graph-to-which-a-native",
+      "resolve-the-workflow-root-of-a-native",
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/surface/ComfyGraphPreviewImageSource.ts": [
@@ -8713,7 +8727,8 @@
       "read-vue-s-native-render-tree-from",
       "resolve-a-native-graph-node-without-changing",
       "resolve-and-enumerate-native-graph-links",
-      "resolve-the-graph-to-which-a-native"
+      "resolve-the-graph-to-which-a-native",
+      "resolve-the-workflow-root-of-a-native"
     ],
     "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts": [
       "read-comfy-s-native-command-keybinding-and",
@@ -9376,10 +9391,18 @@
       "style-the-native-vue-widget-wrapper"
     ],
     "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts": [
-      "apply-a-native-widget-edit-within-its",
+      "enter-and-finish-changes-on-the-native",
       "read-a-widget-value-from-current-and",
       "read-project-and-restore-live-native-node",
-      "read-the-exact-identity-of-a-native"
+      "read-the-exact-identity-of-a-native",
+      "resolve-the-graph-to-which-a-native"
+    ],
+    "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts": [
+      "enter-and-finish-changes-on-the-native",
+      "read-a-widget-value-from-current-and",
+      "read-project-and-restore-live-native-node",
+      "read-the-exact-identity-of-a-native",
+      "resolve-the-graph-to-which-a-native"
     ],
     "frontend/comfyui/ui/surface/NativeSubgraphChangeObserver.ts": [
       "recognize-graph-insertion-and-removal-capabilities"
@@ -9517,6 +9540,7 @@
       "resolve-and-enumerate-native-graph-links",
       "resolve-the-graph-to-which-a-native",
       "resolve-the-widget-binding-stored-on-a",
+      "resolve-the-workflow-root-of-a-native",
       "supply-the-missing-type-on-a-reconstructed-link"
     ],
     "frontend/comfyui/ui/surface/appearance/GimpAppearanceStyles.ts": [
@@ -11411,51 +11435,6 @@
       },
       "aliases": []
     },
-    "apply-a-native-widget-edit-within-its": {
-      "applicability": [
-        "1.57.6",
-        "1.58.5",
-        "1.59.6",
-        "1.59.15",
-        "1.61.13"
-      ],
-      "authority": "private",
-      "consumers": [
-        "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
-        "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts"
-      ],
-      "interaction": "Apply a native widget edit within its captured graph history",
-      "operation": "observe",
-      "outcomes": {
-        "required": [
-          "projected-cube-edit",
-          "projected-prompt",
-          "nested-workflow-reconstruction"
-        ]
-      },
-      "safety": "read-only",
-      "owner": "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
-      "forms": [
-        "host node root graph rootGraph"
-      ],
-      "proof": {
-        "fixtures": [
-          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors capture the selected root and both methods before entering native history",
-          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors use the attached graph only when the native root is not an object",
-          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors propagate a failed begin before mutation and a failed finish after mutation",
-          "tests/surface/unit/prompt_widget_binding.test.ts::preserves a native accessor and balances graph history when its callback fails",
-          "tests/surface/unit/native_projected_widget_history.test.ts::captures nested widget changes through the root history owner before callback and final serialization",
-          "tests/comfy_contract/integration/prompt.live.ts::projected prompt edits survive canvas shortcuts and remount with the original Unicode text",
-          "tests/comfy_contract/integration/authoring.live.ts::editing a projected Cube field in masonry persists the change when the card remounts"
-        ],
-        "contracts": [
-          "nested-workflow-reconstruction",
-          "projected-cube-edit",
-          "projected-prompt"
-        ]
-      },
-      "aliases": []
-    },
     "apply-comfy-node-opacity-to-the-grid": {
       "applicability": [
         "1.57.6",
@@ -11711,6 +11690,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/console/ComfyLogFeed.ts",
+        "frontend/comfyui/ui/core/ComfyRecordedChanges.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
@@ -13171,17 +13151,19 @@
         "frontend/comfyui/ui/cube/ComfyCubeHistoryAdapter.ts",
         "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts",
         "frontend/comfyui/ui/editor_actions/EditorActionsRuntime.ts",
-        "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyDimensionAuthorityWriter.ts",
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts",
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyRegionalPromptNames.ts",
         "frontend/comfyui/ui/layout/CubeLayoutService.ts",
         "frontend/comfyui/ui/model_library/ComfyModelFieldOwner.ts",
         "frontend/comfyui/ui/model_library/CubeModelRequirements.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeSeedReuseBinding.ts",
         "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
+        "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+        "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Enter and finish changes on the native graph history",
@@ -13190,6 +13172,7 @@
         "required": [
           "native-dimension-actions",
           "native-graph-history-edits",
+          "cube-field-history",
           "projected-cube-edit",
           "projected-prompt",
           "nested-workflow-reconstruction"
@@ -13199,20 +13182,25 @@
       "owner": "frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
       "forms": [
         "host graph history afterChange",
-        "host graph history beforeChange",
-        "typed host member ComfyGraph.afterChange",
-        "typed host member ComfyGraph.beforeChange"
+        "host graph history beforeChange"
       ],
       "proof": {
         "fixtures": [
           "tests/comfy_contract/integration/host-members.live.ts::advanced field changes bracket each real edit on the attached graph and skip repeated choices",
-          "tests/surface/unit/native_seed_control.test.ts::seed mode edits validate the finish hook and invoke its fresh callable with the graph receiver",
-          "tests/relations/integration/native_prompt_links.test.ts::nested relation writes resolve one live finish hook on the original graph even when the write throws",
+          "tests/surface/unit/native_seed_control.test.ts::a seed mode is one undo step of the workflow only when it is the user's own edit",
+          "tests/relations/integration/native_prompt_links.test.ts::nested relation writes finish the step they opened on the original graph even when the write throws",
           "tests/cube/integration/comfy_cube_history_adapter.test.ts::graph fallback selects each receiver during setup and follows its replacement method on dispatch",
-          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors capture the selected root and both methods before entering native history",
-          "tests/comfy_contract/integration/authoring.live.ts::editing a projected Cube field in masonry persists the change when the card remounts"
+          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors open one step on the workflow root around the step of the edited graph",
+          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors refuse a root or a graph offering only one history hook before changing the field",
+          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors propagate a failed begin before mutation and a failed finish after mutation",
+          "tests/surface/unit/prompt_widget_binding.test.ts::preserves a native accessor and balances graph history when its callback fails",
+          "tests/surface/unit/native_projected_widget_history.test.ts::captures nested widget changes through the root history owner before callback and final serialization",
+          "tests/comfy_contract/integration/prompt.live.ts::projected prompt edits survive canvas shortcuts and remount with the original Unicode text",
+          "tests/comfy_contract/integration/authoring.live.ts::editing a projected Cube field in masonry persists the change when the card remounts",
+          "tests/comfy_contract/integration/cube-field-history.live.ts::every edit of a field inside a closed Cube is one undo step of its workflow"
         ],
         "contracts": [
+          "cube-field-history",
           "native-dimension-actions",
           "native-graph-history-edits",
           "nested-workflow-reconstruction",
@@ -14170,6 +14158,42 @@
         ],
         "contracts": [
           "native-run-dock-budget"
+        ]
+      },
+      "aliases": []
+    },
+    "follow-the-steps-comfyui-records-in-the": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"
+      ],
+      "interaction": "Follow the steps ComfyUI records in the workflow's undo history",
+      "operation": "subscribe",
+      "outcomes": {
+        "required": [
+          "cube-field-history"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/core/ComfyRecordedChanges.ts",
+      "forms": [
+        "host transport addEventListener graphChanged",
+        "host transport removeEventListener graphChanged"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/integration/cube_field_history.test.ts::an edit ComfyUI recorded itself gets no second step from the card",
+          "tests/comfy_contract/integration/cube-field-history.live.ts::every edit of a field inside a closed Cube is one undo step of its workflow"
+        ],
+        "contracts": [
+          "cube-field-history"
         ]
       },
       "aliases": []
@@ -19639,6 +19663,7 @@
         "frontend/comfyui/ui/surface/NativeForwardedWidgetLease.ts",
         "frontend/comfyui/ui/surface/NativeNodeFields.ts",
         "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+        "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts"
       ],
       "interaction": "Read a widget value from current and historical Comfy storage",
@@ -21961,6 +21986,7 @@
         "frontend/comfyui/ui/surface/NativeNodeFields.ts",
         "frontend/comfyui/ui/surface/NativePresentationWidgets.ts",
         "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+        "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
         "frontend/comfyui/ui/surface/NativeVueNodeData.ts",
         "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts",
         "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts",
@@ -22255,6 +22281,7 @@
         "frontend/comfyui/ui/surface/NativeNodeFields.ts",
         "frontend/comfyui/ui/surface/NativePresentationWidgets.ts",
         "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+        "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
         "frontend/comfyui/ui/surface/NativeVueNodeData.ts",
         "frontend/comfyui/ui/surface/NativeWidgetElementLease.ts",
         "frontend/comfyui/ui/surface/NodeCardIconPolicy.ts",
@@ -25311,7 +25338,6 @@
       "consumers": [
         "frontend/comfyui/ui/cube/node/CubeNodeCatalog.ts",
         "frontend/comfyui/ui/graph/ComfyWidgetChange.ts",
-        "frontend/comfyui/ui/graph/ComfyWidgetTransaction.ts",
         "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts",
         "frontend/comfyui/ui/model_library/CubeModelRequirements.ts",
         "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
@@ -25330,6 +25356,8 @@
         "frontend/comfyui/ui/surface/NativeAdvancedInputControl.ts",
         "frontend/comfyui/ui/surface/NativeNodeCardHost.ts",
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
+        "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
+        "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
         "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
       ],
       "interaction": "Resolve the graph to which a native node is currently attached",
@@ -25350,7 +25378,7 @@
           "tests/cube/unit/cube_node_catalog.test.ts::a Cube takes the place of one with its identity that the graph has dropped",
           "tests/cube/unit/cube_node_catalog.test.ts::a Cube with an identity the graph still holds is refused",
           "tests/cube/unit/cube_node_catalog.test.ts::explicit detachment releases an identity while a missing owner or backing list preserves it",
-          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors use the attached graph only when the native root is not an object",
+          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors open one step on the workflow root around the step of the edited graph",
           "tests/prompt_editor/unit/prompt_control_support.test.ts::text that passes through other nodes on its way to the encoder still counts"
         ],
         "contracts": [
@@ -25660,6 +25688,51 @@
         "contracts": [
           "converted-socket-widget-identity",
           "native-prompt-socket-alias-routing"
+        ]
+      },
+      "aliases": []
+    },
+    "resolve-the-workflow-root-of-a-native": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/placement/ComfyCubeHostMutationGuard.ts",
+        "frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
+        "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
+        "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
+        "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
+      ],
+      "interaction": "Resolve the workflow root of a native graph",
+      "operation": "observe",
+      "outcomes": {
+        "required": [
+          "cube-field-history",
+          "nested-workflow-reconstruction"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/graph/ComfyRootGraph.ts",
+      "forms": [
+        "host graph root graph rootGraph"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/integration/cube_field_history.test.ts::%s inside a closed Cube is one undo step of the workflow",
+          "tests/surface/integration/cube_field_history.test.ts::%s inside an opened Cube is one undo step of the workflow",
+          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors open one step on the workflow root around the step of the edited graph",
+          "tests/surface/integration/native_widget_edit_transactions.test.ts::both widget editors open one step on a graph that is the workflow root",
+          "tests/comfy_contract/integration/cube-field-history.live.ts::every edit of a field inside a closed Cube is one undo step of its workflow"
+        ],
+        "contracts": [
+          "cube-field-history",
+          "nested-workflow-reconstruction"
         ]
       },
       "aliases": []

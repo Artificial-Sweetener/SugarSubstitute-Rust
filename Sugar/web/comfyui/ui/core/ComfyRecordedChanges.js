@@ -13,12 +13,15 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Capture the native graph history pair used to commit an authoritative widget edit. */
-import { comfyNodeGraph } from './ComfyNodeGraph.js';
-import { captureComfyGraphEdit } from './ComfyGraphHistory.js';
-import { isRecord } from '../types/common.js';
-/** Resolve history before the editor reads widget state, then bracket only its actual write. */
-export function captureComfyWidgetTransaction(node) {
-    const root = isRecord(node.rootGraph) ? node.rootGraph : comfyNodeGraph(node);
-    return captureComfyGraphEdit(root);
+/** Follow the moments at which ComfyUI has recorded the workflow as it now stands. */
+import { ComfyApiEvents } from './ComfyApiEvents.js';
+/** ComfyUI announces each step it records, whoever asked for it, on its API client. */
+export function comfyRecordedChanges(api) {
+    const eventApi = new ComfyApiEvents(api);
+    return {
+        subscribe: (listener) => {
+            eventApi.addEventListener('graphChanged', listener);
+            return () => eventApi.removeEventListener('graphChanged', listener);
+        },
+    };
 }

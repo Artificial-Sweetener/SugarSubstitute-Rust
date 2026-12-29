@@ -13,14 +13,10 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Capture the native graph history pair used to commit an authoritative widget edit. */
-import { comfyNodeGraph } from './ComfyNodeGraph.js';
-import { captureComfyGraphEdit } from './ComfyGraphHistory.js';
+/** Find the workflow a graph belongs to. Comfy keeps the undo history on that root alone. */
 import { isRecord } from '../types/common.js';
-import type { ComfyNode } from '../types/graph.js';
-
-/** Resolve history before the editor reads widget state, then bracket only its actual write. */
-export function captureComfyWidgetTransaction(node: ComfyNode): (write: () => void) => void {
-  const root = isRecord(node.rootGraph) ? node.rootGraph : comfyNodeGraph(node);
-  return captureComfyGraphEdit(root);
+/** A Cube's or subgraph's graph names its workflow's root. A root names itself or nothing. */
+export function comfyRootGraph(graph) {
+    const root = graph.rootGraph;
+    return isRecord(root) ? root : graph;
 }

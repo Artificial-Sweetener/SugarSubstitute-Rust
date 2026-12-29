@@ -20,7 +20,7 @@ import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { comfyNodeCollapsed } from '../graph/ComfyNodeFlags.js';
 import { COMFY_CARD_ACTIONS } from '../core/ComfyNodeCardLandmarks.js';
-import { beginComfyGraphChange, finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
+import { captureComfyGraphEdit } from '../graph/ComfyGraphHistory.js';
 import type { ComfyNode } from '../types/graph.js';
 import { CardDisclosureMotion } from './motion/CardDisclosureMotion.js';
 import { isNativeWidgetPresented } from './NativeWidgetPresentation.js';
@@ -100,12 +100,9 @@ export class NativeProjectedNodeCollapse {
       (collapsed) => {
         if (!current()) return;
         if (collapsed !== comfyNodeCollapsed(this.#node)) {
-          beginComfyGraphChange(graph);
-          try {
+          captureComfyGraphEdit(graph)(() => {
             if (current()) collapse.call(node);
-          } finally {
-            finishComfyGraphChange(graph);
-          }
+          });
         }
         if (!this.#disposed) this.#refresh();
       },

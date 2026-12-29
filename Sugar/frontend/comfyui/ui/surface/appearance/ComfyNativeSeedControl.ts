@@ -18,7 +18,7 @@ import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
 import { comfySubgraphPortName } from '../../graph/ComfySubgraphPorts.js';
 import { checkedComfyNodeGraph } from '../../graph/ComfyNodeGraph.js';
 import { comfyInputWidget, hasComfyInputWidget } from '../../graph/ComfyInputWidget.js';
-import { notifyComfyGraphFieldChange } from '../../graph/ComfyGraphHistory.js';
+import { announceComfyGraphChange, captureComfyGraphEdit } from '../../graph/ComfyGraphHistory.js';
 import { commitComfyRecordWidgetEdit } from '../../graph/ComfyWidgetChange.js';
 import { comfyNodeWidgets, findComfyWidgetRecord } from '../../graph/ComfyNodeWidgets.js';
 import {
@@ -34,6 +34,7 @@ import {
   hasNativeGraphNodes,
   nativeGraphNodes,
 } from '../../graph/GraphQuery.js';
+import { comfyRootGraph } from '../../graph/ComfyRootGraph.js';
 import { nativeSubgraphDefinitions } from '../../graph/ComfySubgraphDefinitions.js';
 import { isRecord } from '../../types/common.js';
 import type { UnknownRecord } from '../../types/common.js';
@@ -49,13 +50,21 @@ export type NativeSeedReuseResolver = (
 
 export type NativeExactSeedResolver = (node: UnknownRecord, name: string) => ExactSeedText | null;
 
+/**
+ * Whose change a new seed mode is: the user's own edit, one undo step; part of a step that is
+ * already open; or a shared seed taking or returning the field, which observers hear and the undo
+ * history does not record.
+ */
+export type SeedModeChange = 'edit' | 'step' | 'shared';
+
 export interface NativeSeedControl {
   readonly modes: readonly SeedMode[];
   readonly reuse?: SeedReuseControl;
   /** The exact digits of this seed, where its workflow records them. */
   readonly exact?: ExactSeedText;
   readMode(): SeedMode;
-  writeMode(mode: SeedMode, notifyGraph?: boolean): void;
+  /** Set the mode as the user's own edit, or for the owner of a wider change. */
+  writeMode(mode: SeedMode, change?: SeedModeChange): void;
 }
 
 function hasSeedControl(name: string): boolean {
@@ -99,7 +108,7 @@ export class ComfyNativeSeedControlAdapter {
       }
       const definitions = nativeSubgraphDefinitions(value);
       if (definitions) for (const graph of definitions.values()) visit(graph);
-      if (isRecord(value.rootGraph)) visit(value.rootGraph);
+      visit(comfyRootGraph(value));
     };
     visit(app.graph);
   }
@@ -153,11 +162,13 @@ export function readNativeSeedControl(
   return {
     modes,
     readMode: () => (isSeedMode(nativeControl.value) ? nativeControl.value : 'fixed'),
-    writeMode: (mode, notifyGraph = true) => {
+    writeMode: (mode, change = 'edit') => {
       if (!modes.includes(mode) || nativeControl.value === mode) return;
-      commitComfyRecordWidgetEdit(owner.node, nativeControl, mode, 'value');
       const graph = checkedComfyNodeGraph(owner.node);
-      if (notifyGraph) notifyComfyGraphFieldChange(() => graph);
+      const write = () => commitComfyRecordWidgetEdit(owner.node, nativeControl, mode, 'value');
+      if (change === 'edit') captureComfyGraphEdit(graph)(write);
+      else write();
+      if (change === 'shared') announceComfyGraphChange(graph);
     },
   };
 }

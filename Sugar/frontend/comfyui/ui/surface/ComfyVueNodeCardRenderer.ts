@@ -19,6 +19,7 @@ import { comfyAdvancedShown } from './ComfyWidgetDisclosure.js';
 import { mountedVueComponent, mountedVueProps } from './ComfyMountedComponent.js';
 import { optionalNativeSubgraphFlag } from '../graph/ComfyNodeSubgraph.js';
 import { comfyVueComponent } from '../core/ComfyVueComponents.js';
+import type { ComfyRecordedChanges } from '../core/ComfyRecordedChanges.js';
 import { comfyWidgetName, comfyNodeWidgets } from '../graph/ComfyNodeWidgets.js';
 import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
 import { mountedVueTree } from '../core/ComfyVueMount.js';
@@ -61,6 +62,7 @@ import { NativeProjectedNodeScrollBoundary } from './NativeProjectedNodeScrollBo
 import { NativeProjectedNodeTitleBoundary } from './NativeProjectedNodeTitleBoundary.js';
 import { NATIVE_NODE_CARD_DISPOSE_EVENT } from './NativeNodeCardRenderer.js';
 import { projectNativeWidgetEdits } from './NativeProjectedWidgetEdits.js';
+import { NativeStoredFieldEdits } from './NativeStoredFieldEdits.js';
 import { subscribeNativeNodeCardRefresh } from './NativeNodeCardRefresh.js';
 import type {
   NativeNodeCardMount,
@@ -73,6 +75,8 @@ export interface ComfyVueNodeCardRendererOptions {
   appContext: UnknownRecord;
   runtime: ComfyVueNodeRenderRuntime;
   openCubeMenu(cube: ComfyNode, event: MouseEvent): void;
+  /** Tells the cards which edits the workflow's history already holds. */
+  recordedChanges?: ComfyRecordedChanges;
 }
 
 /** Own native Vue mounts while leaving component rendering and widget UI to Comfy. */
@@ -81,6 +85,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
   readonly #appContext: UnknownRecord;
   readonly #runtime: ComfyVueNodeRenderRuntime;
   readonly #openCubeMenu: (cube: ComfyNode, event: MouseEvent) => void;
+  readonly #recordedChanges: ComfyRecordedChanges | null;
   readonly #mounts = new Set<NativeNodeCardMount>();
   readonly #interactiveRoots = new WeakSet<HTMLElement>();
 
@@ -90,6 +95,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
     this.#appContext = options.appContext;
     this.#runtime = options.runtime;
     this.#openCubeMenu = (cube, event) => options.openCubeMenu(cube, event);
+    this.#recordedChanges = options.recordedChanges ?? null;
   }
 
   /** Resynchronize native socket caches after presentation styles or borrowed controls settle. */
@@ -123,6 +129,12 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
       target.ownerDocument,
       this.#runtime,
       scopedContext,
+    );
+    const storedEdits = new NativeStoredFieldEdits(
+      target,
+      shownNodes,
+      () => forwardedFields.applies,
+      this.#recordedChanges,
     );
     const disclosureMotion = new CardDisclosureMotion(target);
     const contentDisclosure = new NativeCardContentDisclosure(target, disclosureMotion);
@@ -294,6 +306,7 @@ export class ComfyVueNodeCardRenderer implements NativeNodeCardRenderer {
         pending = null;
         observer.disconnect();
         releaseNativeRefresh();
+        storedEdits.dispose();
         target
           .querySelector(COMFY_NODE_CARD)
           ?.dispatchEvent(new Event(NATIVE_NODE_CARD_DISPOSE_EVENT));

@@ -18,7 +18,7 @@
  */
 
 import { availableComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
-import { finishComfyGraphChange } from '../graph/ComfyGraphHistory.js';
+import { announceComfyGraphChange } from '../graph/ComfyGraphHistory.js';
 import { redrawAttachedComfyGraph } from '../graph/ComfyGraphRedraw.js';
 import { CubeInstanceIndex } from './CubeInstanceIndex.js';
 import {
@@ -212,7 +212,7 @@ export class CubeLayoutService {
       return;
     }
     this.mover?.applyMoves?.(graph, index, moves, LAYOUT_MOVE_OPTIONS);
-    finishComfyGraphChange(graph);
+    announceComfyGraphChange(graph);
     redrawAttachedComfyGraph(graph);
     this.instanceManager?.scheduleRefresh?.({ graph, reason });
     this.dirtyManager?.requestRefresh?.({ graph, reason });
