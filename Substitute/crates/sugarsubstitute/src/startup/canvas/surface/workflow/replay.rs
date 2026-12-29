@@ -149,7 +149,6 @@ impl NativeSurface {
         )? {
             OfferResult::Accepted => Ok(()),
             OfferResult::Invalid(reason) => Err(reason.into()),
-            OfferResult::Busy => Err("Native output source admission busy".into()),
             OfferResult::Unavailable => Err("Native output original unavailable".into()),
         }
     }

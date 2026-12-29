@@ -190,9 +190,7 @@ impl Session {
         }
         let now = self.navigation_time();
         reconcile::settle_tools(&mut self.document, now)?;
-        let Some(intent) = self.supersede_pending_source()? else {
-            return Ok(true);
-        };
+        let intent = self.supersede_pending_source()?;
         let incoming = match &pending {
             Pending::Input { surface, .. } => self
                 .inputs

@@ -9,6 +9,7 @@ use gate::Gate;
 use host::{Address, Host, Shade, geometry, select};
 use viewport::fixture::Fixture;
 
+mod contention;
 mod deferral;
 mod ingress;
 mod loads;

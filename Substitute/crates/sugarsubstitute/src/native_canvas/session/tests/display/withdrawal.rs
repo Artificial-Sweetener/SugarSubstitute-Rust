@@ -12,7 +12,8 @@ impl Drop for Held {
     }
 }
 
-/// Replace the fixture's finished drawing with one still running when the session withdraws it.
+/// Replace the fixture's finished drawing with one its worker has begun and still runs when the
+/// session withdraws it.
 fn running_draw(fixture: &mut Fixture, target: FrameStamp) -> Result<Held, Box<dyn Error>> {
     let meeting = Arc::new(Barrier::new(2));
     let returns = meeting.clone();
@@ -27,11 +28,13 @@ fn running_draw(fixture: &mut Fixture, target: FrameStamp) -> Result<Held, Box<d
     let runtime = session.runtime.as_ref().ok_or("Draw execution absent")?;
     let job = runtime.client.submit_blocking(&runtime.scope, spec, move |_| {
         returns.wait();
+        returns.wait();
         Err(WorkError::invalid("The withdrawn drawing returned"))
     })?;
     let running = session.displaying.as_mut().ok_or("Draw identity absent")?;
     running.target = target;
     drop(std::mem::replace(&mut running.job, job));
+    meeting.wait();
     Ok(Held(meeting))
 }
 

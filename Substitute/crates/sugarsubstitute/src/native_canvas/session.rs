@@ -122,7 +122,8 @@ impl OpenSource {
 /// One bounded admitted disposal transaction; payload fields retain their own original claims.
 #[derive(Default)]
 struct Retired {
-    _open: Option<Open>,
+    /// Originals of superseded and withdrawn selections that never began loading.
+    _opens: Vec<Open>,
     _device: Option<Arc<GpuDevice>>,
     #[cfg(all(windows, feature = "native-composition"))]
     _host_graphics: Option<Arc<sugarsubstitute_desktop::canvas::CanvasGraphics>>,

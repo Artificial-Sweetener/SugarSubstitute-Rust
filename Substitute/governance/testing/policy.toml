@@ -173,7 +173,7 @@ reason = "The native console performance qualification prints publication, paint
 
 [[real_time]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests/surface/reattached_overview.rs"
-source_sha256 = "sha256:7fd97bed50acfc63ebd5f7f7c5942e44695137d34bd3c9886b9081ebbc6582cc"
+source_sha256 = "sha256:4d31abfda39871bb6b2a385ed6a1c8afcf18bf3e2003e01c8596b2a05fd5c1a3"
 reason = "The canvas reports its next wake as a native Instant; the test converts it back to the logical delay and advances its fake clock by that much, so real time only recovers the delay it reached."
 
 [[real_time]]

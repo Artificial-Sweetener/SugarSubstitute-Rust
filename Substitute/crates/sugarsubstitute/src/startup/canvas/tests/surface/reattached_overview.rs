@@ -30,7 +30,7 @@ enum Stage {
 
 /// Opened once by the test; read by the job holding its lane or its acquisition.
 #[derive(Default)]
-struct Latch {
+pub(super) struct Latch {
     open: Mutex<bool>,
     changed: Condvar,
     entered: AtomicBool,
@@ -44,14 +44,14 @@ impl Latch {
         Self { announce: Some(wake), ..Self::default() }
     }
 
-    fn open(&self) {
+    pub(super) fn open(&self) {
         *self.open.lock().unwrap_or_else(std::sync::PoisonError::into_inner) = true;
         self.changed.notify_all();
     }
 
     /// Hold a blocking worker until opened. `Gates` opens every latch when dropped, so a failed
     /// test cannot strand shutdown.
-    fn wait(&self) -> Result<(), std::io::Error> {
+    pub(super) fn wait(&self) -> Result<(), std::io::Error> {
         self.entered.store(true, Ordering::SeqCst);
         if let Some(wake) = &self.announce {
             wake.wake().map_err(std::io::Error::other)?;

@@ -27,13 +27,13 @@ pub(super) enum OfferIntent {
 /// Admission ends before either the workflow reply or the page's presentation wait.
 pub(super) enum OfferResult {
     Accepted,
-    Busy,
     Unavailable,
     Invalid(&'static str),
 }
 
 impl NativeSurface {
-    /// Mark temporary admission pressure without changing the version-three reply shape.
+    /// Say that another request holds the surface now, without changing the version-three reply
+    /// shape; the page asks again.
     pub(super) fn reply_busy(
         &mut self,
         identity: MainIdentity,
@@ -182,7 +182,6 @@ impl NativeSurface {
                     OfferResult::Invalid(message) => {
                         return self.reply_error(identity, &request, message, claim);
                     }
-                    OfferResult::Busy => return self.reply_busy(identity, &request, claim),
                 }
                 self.binding.as_mut().ok_or("Canvas binding disappeared")?.offered =
                     Some(workflow::OfferedOutput::new(
@@ -281,7 +280,7 @@ impl NativeSurface {
         } else {
             match self.offer_selection(identity, file, compared, target, partner, session)? {
                 Some(true) => {}
-                Some(false) => return Ok(OfferResult::Busy),
+                Some(false) => return Ok(OfferResult::Unavailable),
                 None => return Ok(OfferResult::Invalid(SELECTION_MISSING)),
             }
             if let Some(key) = &retention {
@@ -295,7 +294,7 @@ impl NativeSurface {
     }
 
     /// Offer the selected output, with any comparison output, as the session's next source.
-    /// Returns `Some(false)` while the session cannot accept a source and `None` when a
+    /// Returns `Some(false)` when the session is closing and `None` when a
     /// qualification fixture reference does not resolve inside its output folder.
     fn offer_selection(
         &mut self,

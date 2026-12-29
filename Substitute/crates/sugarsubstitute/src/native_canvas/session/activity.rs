@@ -332,7 +332,7 @@ impl Session {
             let cutoff = self.disposal_cutoff();
             let document = self.withdraw_document()?;
             let retired = Retired {
-                _open: self.pending_open.take(),
+                _opens: self.pending_open.take().into_iter().collect(),
                 _document: Some(document),
                 #[cfg(feature = "native-composition")]
                 _retained_document: self.take_retained_document(),

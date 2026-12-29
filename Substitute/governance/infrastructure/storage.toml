@@ -4339,7 +4339,7 @@ rationale = "Owned temporary cache fixtures verify retained encoded originals, a
 [[records]]
 path = "crates/sugarsubstitute/src/native_canvas/session/tests/source_io/retained.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:26399474916b984a2f00a0b7badcfc748b8e083483c0fc79d806eeb344f64f05"
+source_sha256 = "sha256:e5f9e6ed11dc0c907d4b30f7d2b57f5a56bbebf5d739b3a01dc69d33448e1a73"
 capabilities = ["tempfile::TempDir"]
 disposition = "fixture"
 rationale = "Owned temporary cache fixtures exercise canvas source replacement, worker disposal and scoped shutdown without using user data."
@@ -4347,7 +4347,7 @@ rationale = "Owned temporary cache fixtures exercise canvas source replacement, 
 [[records]]
 path = "crates/sugarsubstitute/src/native_canvas/session/tests/source_io/retained/acquisition.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:f01da7f709042ad481c48be5e59249bb7ccd88c23aa5eb00dd2d8aa4b05ea58c"
+source_sha256 = "sha256:0b8fed2e06c515690c0260478e7852408c89a96785134cd049c42dda7f4ea396"
 capabilities = ["std::fs::File::create"]
 disposition = "fixture"
 rationale = "An owned temporary PNG fixture exercises acquisition cancellation and retirement through the canvas worker."

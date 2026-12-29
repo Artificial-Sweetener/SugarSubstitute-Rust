@@ -220,12 +220,7 @@ impl Session {
             self.retirement_deadline = cutoff;
             return Ok(false);
         }
-        if self.pending_open.is_some() {
-            self.pending_retirement =
-                Some(Retired { _open: self.pending_open.take(), ..Default::default() });
-            self.retirement_deadline = self.disposal_cutoff();
-            return Ok(true);
-        }
+        self.retire_pending_source();
         if !self.document_work_settled() {
             return Ok(true);
         }

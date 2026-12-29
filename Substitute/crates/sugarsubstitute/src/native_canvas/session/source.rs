@@ -18,8 +18,7 @@ impl Session {
         }
         Ok(())
     }
-    /// Offer one original without taking it when closing or disposal capacity is unavailable.
-    /// A rejected caller retains its input for retry or worker-owned disposal. A cached
+    /// Offer one original, which only a closing canvas leaves with its caller. A cached
     /// original's final handle is released only by the existing storage worker.
     ///
     /// # Errors
@@ -39,7 +38,7 @@ impl Session {
     }
 
     /// Offer one original and an optional comparison original as a single selection.
-    /// A rejected caller retains both originals for retry or worker-owned disposal.
+    /// A closing canvas leaves both with the caller for worker-owned disposal.
     ///
     /// # Errors
     /// Preserves the caller's originals on exhausted identity, deadline or admission failure.
@@ -57,7 +56,7 @@ impl Session {
         result
     }
 
-    /// Offer an inert host adapter without taking it when source admission is unavailable.
+    /// Offer an inert host adapter, which only a closing canvas leaves with its caller.
     #[cfg(feature = "native-composition")]
     pub(crate) fn offer_acquirer(
         &mut self,
@@ -92,7 +91,7 @@ impl Session {
     }
 
     /// Fence the host's current acquisition before its backend or attachment is replaced.
-    /// A pending adapter stays retained for worker disposal, and a running job remains
+    /// An adapter that never started goes to worker disposal, and a running job remains
     /// observed until it stops and any native transport has actually retired.
     #[cfg(feature = "native-composition")]
     pub(crate) fn revoke_acquirer(&mut self) -> Result<(), Box<dyn Error>> {
@@ -125,6 +124,7 @@ impl Session {
         self.abandon_cpu_frame(self.navigation_time())?;
         #[cfg(windows)]
         self.abandon_composition_frame(self.navigation_time())?;
+        self.retire_pending_source();
         self.cancel_acquirers();
         if let Some(loading) = &self.loading {
             loading.job.cancel();
@@ -149,12 +149,13 @@ impl Session {
         Ok(())
     }
 
-    /// Stop external acquisition owners without dropping their worker/native custody.
+    /// Stop external acquisition owners. A running one keeps its worker and native custody; one
+    /// that never started goes to disposal.
     #[cfg(feature = "native-composition")]
-    fn cancel_acquirers(&self) -> bool {
+    fn cancel_acquirers(&mut self) -> bool {
         let mut revoked = false;
-        if let Some(Open { source: OpenSource::Acquired(owner), .. }) = &self.pending_open {
-            owner.cancel();
+        if matches!(&self.pending_open, Some(Open { source: OpenSource::Acquired(_), .. })) {
+            self.retire_pending_source();
             revoked = true;
         }
         if let Some(loading) = &self.loading
@@ -179,9 +180,7 @@ impl Session {
         if source.is_none() {
             return Err("Canvas source is unavailable".into());
         }
-        let Some(intent) = self.supersede_pending_source()? else {
-            return Ok(false);
-        };
+        let intent = self.supersede_pending_source()?;
         let source = source.take().ok_or("Canvas source is unavailable")?;
         self.pending_open = Some(Open {
             source,
@@ -196,22 +195,14 @@ impl Session {
     }
 
     /// Start the next source selection and fence every source-dependent job of the previous one.
-    /// An unadmitted original retires on the existing storage worker; running loads, frames and
+    /// An original that never began loading goes to disposal; running loads, frames and
     /// presentations are cancelled and remain observed until their terminal outcomes.
-    /// Returns the new selection, or `None` without any change while the retirement slot that
-    /// must receive a superseded original is occupied.
+    /// The new selection never waits for that disposal, however long its worker is busy.
     ///
     /// # Errors
-    /// Rejects exhausted source identities, deadline arithmetic and inconsistent CPU custody.
-    pub(super) fn supersede_pending_source(&mut self) -> Result<Option<u64>, Box<dyn Error>> {
+    /// Rejects exhausted source identities and inconsistent CPU custody.
+    pub(super) fn supersede_pending_source(&mut self) -> Result<u64, Box<dyn Error>> {
         let next = self.source_sequence.checked_add(1).ok_or("Canvas source revision exhausted")?;
-        let retiring = self
-            .pending_open
-            .as_ref()
-            .is_some_and(|pending| pending.source.requires_worker_retirement());
-        if retiring && self.pending_retirement.is_some() {
-            return Ok(None);
-        }
         self.abandon_cpu_frame(self.navigation_time())?;
         self.input_observed = self.navigation_time();
         self.selection = next;
@@ -223,15 +214,7 @@ impl Session {
         if self.first_image_queue_latency.is_none() {
             self.pending_first_image = Some((self.selection, self.input_observed));
         }
-        #[cfg(feature = "native-composition")]
-        if let Some(Open { source: OpenSource::Acquired(owner), .. }) = &self.pending_open {
-            owner.cancel();
-        }
-        let previous = self.pending_open.take();
-        if retiring {
-            self.pending_retirement = Some(Retired { _open: previous, ..Default::default() });
-            self.retirement_deadline = self.disposal_cutoff();
-        }
+        self.retire_pending_source();
         #[cfg(feature = "native-composition")]
         {
             self.pending_restore = None;
@@ -255,6 +238,24 @@ impl Session {
             self.inputs.output_failure = None;
         }
         self.failed = None;
-        Ok(Some(next))
+        Ok(next)
+    }
+
+    /// Give up the original that waits to be loaded. The storage worker disposes of it with
+    /// whatever already waits for that worker, so any number of selections can come and go
+    /// while it is busy.
+    pub(super) fn retire_pending_source(&mut self) {
+        let Some(pending) = self.pending_open.take() else { return };
+        #[cfg(feature = "native-composition")]
+        if let OpenSource::Acquired(owner) = &pending.source {
+            owner.cancel();
+        }
+        if !pending.source.requires_worker_retirement() {
+            return;
+        }
+        if self.pending_retirement.is_none() {
+            self.retirement_deadline = self.disposal_cutoff();
+        }
+        self.pending_retirement.get_or_insert_with(Retired::default)._opens.push(pending);
     }
 }

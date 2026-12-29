@@ -240,3 +240,44 @@ fn revoked_source_waits_for_real_job_completion_and_worker_retirement() -> Resul
     let _directory = fixture.finish()?;
     Ok(())
 }
+
+#[test]
+fn a_withdrawn_source_that_never_started_is_disposed_of_without_being_acquired()
+-> Result<(), Box<dyn Error>> {
+    let mut fixture = Fixture::new()?;
+    let running = Arc::new(BlockingSource::default());
+    let mut source: Option<Arc<dyn SourceAcquirer>> = Some(running.clone());
+    assert!(fixture.session.offer_acquirer(&mut source, CacheReuse::Compatible)?);
+    while fixture.session.loading.is_none() {
+        let revision = fixture.wake.revision();
+        fixture.client.drain_completions(std::num::NonZeroUsize::MIN.saturating_add(31))?;
+        fixture.session.poll(Duration::ZERO)?;
+        if fixture.session.loading.is_none() {
+            fixture.wake.wait_after(revision);
+        }
+    }
+    let waiting = Arc::new(BlockingSource::default());
+    let mut source: Option<Arc<dyn SourceAcquirer>> = Some(waiting.clone());
+    assert!(fixture.session.offer_acquirer(&mut source, CacheReuse::Compatible)?);
+    fixture.session.cancel_selection()?;
+    assert!(fixture.session.pending_open.is_none());
+    loop {
+        let revision = fixture.wake.revision();
+        fixture.client.drain_completions(std::num::NonZeroUsize::MIN.saturating_add(31))?;
+        fixture.session.poll(Duration::ZERO)?;
+        if fixture.session.pending_open.is_none()
+            && fixture.session.loading.is_none()
+            && fixture.session.acquisition_retirement.is_none()
+            && fixture.session.pending_retirement.is_none()
+            && fixture.session.retirement.is_none()
+        {
+            break;
+        }
+        fixture.wake.wait_after(revision);
+    }
+    assert!(!waiting.state.lock().map_err(|_| "Source state poisoned")?.entered);
+    assert_eq!(Arc::strong_count(&waiting), 1);
+    assert!(fixture.session.failed.is_none());
+    let _directory = fixture.finish()?;
+    Ok(())
+}

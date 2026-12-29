@@ -327,8 +327,8 @@ impl Session {
     /// directly. A live preview on screen is withdrawn first: the final it covered returns, and
     /// the restore waits for preview custody to settle, so a final is reused during a run too.
     /// Returns `false` without any change when no document for `key` is retained or covered by
-    /// the preview, or while closing, GPU-window presentation, an attachment transaction or a
-    /// pending source retirement prevents reuse; the caller then offers the source as usual.
+    /// the preview, or while closing, GPU-window presentation or an attachment transaction
+    /// prevents reuse; the caller then offers the source as usual.
     ///
     /// # Errors
     /// Rejects exhausted source identities and inconsistent pending CPU custody.
@@ -346,9 +346,7 @@ impl Session {
         if !current && self.parked_source(key).is_none() {
             return Ok(false);
         }
-        let Some(intent) = self.supersede_pending_source()? else {
-            return Ok(false);
-        };
+        let intent = self.supersede_pending_source()?;
         self.withdraw_preview()?;
         self.pending_restore = Some((key.clone(), intent));
         if let Some(watch) = &mut self.selection_watch {

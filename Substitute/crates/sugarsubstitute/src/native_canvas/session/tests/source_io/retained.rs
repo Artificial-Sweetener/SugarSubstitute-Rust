@@ -218,7 +218,7 @@ fn encode_source(
 }
 
 #[test]
-fn newer_retained_original_waits_for_bounded_disposal_and_is_the_only_loaded_image()
+fn a_newer_original_never_waits_for_disposal_of_earlier_ones_and_is_the_only_loaded_image()
 -> Result<(), Box<dyn Error>> {
     let mut fixture = Fixture::new()?;
     let first = fixture.encoded([255, 0, 0])?;
@@ -230,19 +230,16 @@ fn newer_retained_original_waits_for_bounded_disposal_and_is_the_only_loaded_ima
     assert!(fixture.session.offer_source(&mut first, CacheReuse::Compatible, None)?);
     assert!(fixture.session.offer_source(&mut second, CacheReuse::Compatible, None)?);
     let selection = fixture.session.selection;
-    assert!(!fixture.session.offer_source(&mut third, CacheReuse::Compatible, None)?);
-    assert!(third.is_some());
-    assert_eq!(fixture.session.selection, selection);
-    assert!(
-        fixture.session.pending_retirement.as_ref().is_some_and(|retired| retired._open.is_some())
-    );
-
-    fixture.session.poll(Duration::ZERO)?;
-    assert!(fixture.session.retirement.is_some());
     assert!(fixture.session.offer_source(&mut third, CacheReuse::Compatible, None)?);
     assert!(third.is_none());
+    assert!(fixture.session.selection > selection);
+    // Both earlier originals wait for the storage worker together.
     assert!(
-        fixture.session.pending_retirement.as_ref().is_some_and(|retired| retired._open.is_some())
+        fixture
+            .session
+            .pending_retirement
+            .as_ref()
+            .is_some_and(|retired| retired._opens.len() == 2)
     );
     fixture.finish_loading()?;
 
@@ -406,8 +403,10 @@ fn encoded_retirement_has_no_cutoff_until_the_original_shutdown_cutoff()
     let pending = fixture.session.pending_open.take().ok_or("Original was not retained")?;
     // However far the clock has run, disposal derives no cutoff from it.
     fixture.session.clock = Arc::new(TestClock(AtomicU64::new(u64::MAX - 1)));
-    fixture.session.retire(Retired { _open: Some(pending), ..Default::default() })?;
-    assert!(fixture.session.pending_retirement.as_ref().is_some_and(|value| value._open.is_some()));
+    fixture.session.retire(Retired { _opens: vec![pending], ..Default::default() })?;
+    assert!(
+        fixture.session.pending_retirement.as_ref().is_some_and(|value| !value._opens.is_empty())
+    );
     assert_eq!(fixture.session.retirement_deadline, None);
 
     fixture.session.clock = fixture.clock.clone();
