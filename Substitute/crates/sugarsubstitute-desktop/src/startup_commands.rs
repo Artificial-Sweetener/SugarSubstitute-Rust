@@ -121,6 +121,11 @@ pub(super) fn drain(
                     owner.present_backend(identity, failed, state).map(|()| None)
                 })?;
             }
+            DesktopStartupCommand::RefuseBackendRestart(identity) => {
+                main_operation(session, content, |owner| {
+                    owner.refuse_backend_restart(identity).map(|()| None)
+                })?;
+            }
             DesktopStartupCommand::ReplaceBackendOutage { identity, previous, failed, state } => {
                 main_operation(session, content, |owner| {
                     owner.replace_backend(identity, previous, failed, state).map(|()| None)

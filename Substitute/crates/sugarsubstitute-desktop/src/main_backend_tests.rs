@@ -242,3 +242,17 @@ fn the_page_is_told_each_state_and_may_retry_only_the_ready_state_it_was_shown()
     assert_eq!(owner.page_state(), (4, BackendStatus::Running));
     Ok(())
 }
+
+#[test]
+fn a_refused_restart_states_the_running_backend_again_until_an_outage_answers() -> TestResult {
+    let current = identity()?;
+    let mut owner = Recovery::new(current);
+    assert!(owner.restate_running(current)?);
+    assert_eq!(owner.page_state(), (1, BackendStatus::Running));
+    let foreign = MainIdentity { navigation: Generation::new(2)?, ..current };
+    assert_eq!(owner.restate_running(foreign), Err(RecoveryError::Identity));
+    owner.present(current, lease(current, 1)?, MainBackendState::Retiring)?;
+    assert!(!owner.restate_running(current)?);
+    assert_eq!(owner.page_state(), (2, BackendStatus::Stopped));
+    Ok(())
+}

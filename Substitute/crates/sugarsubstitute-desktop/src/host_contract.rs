@@ -405,6 +405,9 @@ pub enum DesktopStartupCommand {
         /// Current composing-owner presentation, independent of frontend readiness.
         state: MainBackendState,
     },
+    /// Tell this Main's page that the backend restart it asked for was refused: it still runs.
+    /// Stale once a newer backend state has been presented, which answers the page itself.
+    RefuseBackendRestart(MainIdentity),
     /// Replace a rendered outage only through the composing owner's exact retained handoff lineage.
     /// This handles successor failure before positive current-backend output, without false recovery.
     ReplaceBackendOutage {

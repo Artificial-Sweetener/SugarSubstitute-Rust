@@ -62,6 +62,20 @@ impl Recovery {
         self.outage = Some((failed, state));
         Ok(true)
     }
+    /// Name the running state anew, so the page hears it again; false once an outage is told.
+    pub(crate) fn restate_running(
+        &mut self,
+        identity: MainIdentity,
+    ) -> Result<bool, RecoveryError> {
+        if identity != self.identity {
+            return Err(RecoveryError::Identity);
+        }
+        if self.closed || self.page_state().1 != BackendStatus::Running {
+            return Ok(false);
+        }
+        self.advance()?;
+        Ok(true)
+    }
     fn check(&self, identity: MainIdentity, failed: LeaseKey) -> Result<(), RecoveryError> {
         if identity != self.identity
             || failed.run != identity.run

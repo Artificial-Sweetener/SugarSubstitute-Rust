@@ -489,3 +489,24 @@ fn request_update_check_refuses_and_queues_nothing_unregistered_or_closing() -> 
     assert_eq!(checks(&child), 0);
     Ok(())
 }
+
+/// The page that asked for a restart is answered only when the coordinator refuses it; an
+/// accepted restart is answered by the backend stopping.
+#[test]
+fn only_a_refused_restart_is_answered_to_the_page_that_asked() -> Result<()> {
+    use sugarsubstitute_contracts::lifecycle::{
+        LeaseId, LifecycleRejection, ResourceGeneration, ResourceId,
+    };
+    let (child, _owner, _clock) = crate::production::child::test_support::child()?;
+    let current = LeaseReference {
+        resource: ResourceId::new(1)?,
+        generation: ResourceGeneration::new(1)?,
+        lease: LeaseId::new(1)?,
+    };
+    let restart = Control::RestartBackend(child.identity, current);
+    let refused = DecodedPayload::Reply(ReplyOutcome::Rejected(LifecycleRejection::WrongPhase));
+    assert_eq!(restart.refused_restart(&refused), Some(child.identity));
+    assert_eq!(restart.refused_restart(&DecodedPayload::Reply(ReplyOutcome::Acknowledged)), None);
+    assert_eq!(Control::CheckForUpdates.refused_restart(&refused), None);
+    Ok(())
+}

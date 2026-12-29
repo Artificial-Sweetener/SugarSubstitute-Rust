@@ -36,6 +36,17 @@ impl MainActor {
         let change = self.recovery.present(identity, failed, state);
         self.finish_recovery_presentation(change)
     }
+    /// Answer a refused restart by stating again that the backend runs.
+    pub(crate) fn refuse_backend_restart(
+        &mut self,
+        identity: crate::MainIdentity,
+    ) -> Result<(), DesktopError> {
+        if self.admission.closing() || self.retired {
+            return Ok(());
+        }
+        let change = self.recovery.restate_running(identity);
+        self.finish_recovery_presentation(change)
+    }
     /// Present exact authenticated handoff data while preserving an unresolved outage.
     pub(crate) fn replace_backend(
         &mut self,

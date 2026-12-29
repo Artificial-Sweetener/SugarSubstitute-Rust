@@ -42,7 +42,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute/src/production/child/retirement/tests.rs"
-source_sha256 = "sha256:cb3c821db02b4be53c6ec5132cc08db47429655b9b94bceb776e2be796230de1"
+source_sha256 = "sha256:33accf3aa983ce02ffa4fa816f827f404016b89405a037db7157b1fb574c202f"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. Verify the real transaction queue and immutable cleanup budget without native authority fakes."
 
@@ -426,7 +426,7 @@ rationale = "Validate existing control labels for emptiness/NUL and unique ident
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/host_contract.rs"
-source_sha256 = "sha256:1d1d6cc1c2c7687dcb6818215ff0d17d8f565fdb846ec824fb2fc15f57b55ef9"
+source_sha256 = "sha256:045eafaf2237ad6fdd41fb50a3d71595a1350cff51c087481587beda8a40cc85"
 kind = "native"
 rationale = "Main caption/recovery contracts borrow localized labels from the host. They define presentation data and no catalog or fallback policy."
 

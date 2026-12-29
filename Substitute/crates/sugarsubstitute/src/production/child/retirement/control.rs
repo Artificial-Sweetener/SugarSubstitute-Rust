@@ -5,6 +5,7 @@ use super::*;
 use crate::close_diagnostic::{
     CloseTrace, Control as CloseControl, ControlStage, DeadlineSource, Prepared,
 };
+use sugarsubstitute_contracts::lifecycle::LifecycleRejection;
 impl Control {
     /// Name only finite lifecycle controls; normal activity never floods close diagnostics.
     pub(super) fn diagnostic_label(self) -> Option<CloseControl> {
@@ -16,6 +17,16 @@ impl Control {
             Self::CheckForUpdates | Self::RestartBackend(..) => None,
             Self::ExitCompleted => Some(CloseControl::ExitCompleted),
             Self::Activity { .. } => None,
+        }
+    }
+    /// The Main whose restart request this reply refuses.
+    pub(super) fn refused_restart(self, reply: &DecodedPayload) -> Option<MainIdentity> {
+        match (self, reply) {
+            (
+                Self::RestartBackend(identity, _),
+                DecodedPayload::Reply(ReplyOutcome::Rejected(LifecycleRejection::WrongPhase)),
+            ) => Some(identity),
+            _ => None,
         }
     }
 }
@@ -60,8 +71,9 @@ impl ProductionChild {
             let decoded = FrameCodec::decode(
                 self.failed_frame.as_ref().ok_or("Retained lifecycle reply absent")?.as_bytes(),
             )?;
+            let refused_restart = pending.control.refused_restart(&decoded.payload);
             let acknowledged = match pending.control {
-                Control::RestartBackend(..)=>matches!(decoded.payload,DecodedPayload::Reply(ReplyOutcome::Acknowledged|ReplyOutcome::Rejected(sugarsubstitute_contracts::lifecycle::LifecycleRejection::WrongPhase))),
+                _ if refused_restart.is_some() => true,
                 Control::Release(_) => {
                     matches!(decoded.payload, DecodedPayload::Reply(ReplyOutcome::Released))
                 }
@@ -100,6 +112,9 @@ impl ProductionChild {
             }
             self.shutdown.pending = None;
             self.failed_frame = None;
+            if let Some(identity) = refused_restart.filter(|_| !self.shutdown.closing) {
+                self.push_command(DesktopStartupCommand::RefuseBackendRestart(identity))?;
+            }
         }
         if self.shutdown.pending.is_none()
             && let Some(control) = take_first(&mut self.shutdown.queued)
