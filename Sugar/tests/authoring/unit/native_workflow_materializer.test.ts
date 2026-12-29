@@ -20,6 +20,7 @@ import type {
   CubePlacementService,
   PlacedCube,
 } from '../../../frontend/comfyui/ui/cube/CubePlacementService.js';
+import type { ImportPayload } from '../../../frontend/comfyui/ui/import/PlacementPayload.js';
 import type { CubeNode } from '../../../frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.js';
 import { NativeWorkflowMaterializer } from '../../../frontend/comfyui/ui/workflow/NativeWorkflowMaterializer.js';
 import type { SugarScriptNativeWorkflowPlan } from '../../../frontend/comfyui/ui/sugarscript/SugarScriptAuthoringModels.js';
@@ -46,6 +47,11 @@ test('places, bypasses, connects, and attaches source in one batch', () => {
   const result = materializer.materializeSugarScript(plan(), 'use source\n', [100, 200]);
 
   expect(result.instanceIds).toEqual(['source', 'target']);
+  // Every Cube is built from the copy that holds its own nested definitions.
+  expect(placeBatch.mock.calls[0]![0]).toEqual([
+    expect.objectContaining({ payload: { cube: {}, own: true } }),
+    expect.objectContaining({ payload: { cube: {}, own: true } }),
+  ]);
   expect(placed[0]!.node.mode).toBe(4);
   expect(connect).toHaveBeenCalledWith(0, placed[1]!.node, 0);
   // The imported Cubes form one chain from the drop point, laid out at their real sizes.
@@ -133,18 +139,21 @@ test('restores exact companion metadata when batch finalization fails', () => {
       throw new Error('missing boundary');
     },
   );
-  const subgraphs = nestedDefinitions(['nested-definition']);
+  const definitions = nestedDefinitions();
   const materializer = new NativeWorkflowMaterializer(
     { placeBatch } as unknown as CubePlacementService,
     graph,
-    subgraphs,
+    definitions,
   );
 
   expect(() => materializer.materializeSugarScript(plan(), 'source', [0, 0])).toThrow(
     'input.image',
   );
   expect(graph.extra).toBe(previousExtra);
-  expect(subgraphs.discard).toHaveBeenCalledWith(['nested-definition']);
+  expect(definitions.discard.mock.calls).toEqual(
+    definitions.add.mock.results.map((result) => [result.value]),
+  );
+  expect(definitions.discard).toHaveBeenCalledTimes(2);
 });
 
 function plan(): SugarScriptNativeWorkflowPlan {
@@ -236,9 +245,14 @@ function placedCube(
   } as unknown as PlacedCube;
 }
 
-function nestedDefinitions(createdIds: string[] = []) {
+/** Give each payload a marked copy, as the owner of nested definitions does. */
+function nestedDefinitions() {
   return {
-    register: jest.fn(() => ({ warnings: [], createdIds })),
+    add: jest.fn((payload: ImportPayload) => ({
+      payload: { ...payload, own: true },
+      definitionIds: ['nested-definition'],
+      warnings: [],
+    })),
     discard: jest.fn(),
   };
 }

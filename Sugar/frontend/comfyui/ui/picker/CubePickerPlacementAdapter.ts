@@ -17,7 +17,7 @@
 
 import type { ComfyCubeRuntime } from '../cube/ComfyCubeRuntimeContract.js';
 import type { CubePlacementOptions } from '../cube/CubePlacementService.js';
-import type { CubeSubgraphRegistrationResult } from '../cube/CubeSubgraphRegistrar.js';
+import type { AddedCubeDefinitions } from '../cube/graph/CubeEmbeddedDefinitionStager.js';
 import type { ConstructedCube } from '../cube/CubeConstructionService.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
 import { planPlacementGeometry } from '../geometry/PlacementGeometryPlanner.js';
@@ -70,13 +70,13 @@ export class CubePickerPlacementAdapter {
   create(type: string, position: Vec2 | null = null): CubeNode {
     const prepared = this.prepare(type, position);
     const runtime = this.#getRuntime();
-    const registration = runtime.registerSubgraphs(prepared.payload);
+    const definitions = runtime.definitions.add(prepared.payload);
     try {
-      const constructed = runtime.construction.construct(prepared.payload, prepared.options);
-      this.reportWarnings(prepared.descriptor.cubeId, registration, constructed);
+      const constructed = runtime.construction.construct(definitions.payload, prepared.options);
+      this.reportWarnings(prepared.descriptor.cubeId, definitions, constructed);
       return constructed.node;
     } catch (error: unknown) {
-      runtime.discardSubgraphs(registration.createdIds);
+      runtime.definitions.discard(definitions);
       throw error;
     }
   }
@@ -126,10 +126,10 @@ export class CubePickerPlacementAdapter {
   /** Report non-fatal registration and construction diagnostics consistently. */
   reportWarnings(
     cubeId: string,
-    registration: CubeSubgraphRegistrationResult,
+    definitions: Pick<AddedCubeDefinitions, 'warnings'>,
     constructed: ConstructedCube,
   ): void {
-    for (const warning of registration.warnings) {
+    for (const warning of definitions.warnings) {
       this.#logger.warn('SugarCubes picker registered a nested definition with a warning.', {
         cubeId,
         warning,

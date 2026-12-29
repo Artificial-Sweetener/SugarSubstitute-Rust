@@ -17,6 +17,10 @@
 
 import { readImportPayload, type ImportPayload } from '../../import/PlacementPayload.js';
 import { isRecord } from '../../types/common.js';
+import {
+  followRenewedNodeIds,
+  renewDefinitionNodeIds,
+} from '../graph/NativeCubeDefinitionClone.js';
 import type { UnknownRecord } from '../../types/common.js';
 
 export interface RemappedCubeSubgraphs {
@@ -24,7 +28,7 @@ export interface RemappedCubeSubgraphs {
   definitionIds: readonly string[];
 }
 
-/** Clone one payload and replace embedded definition references with fresh runtime IDs. */
+/** Clone one payload whose embedded definitions, and their nodes, have fresh runtime IDs. */
 export function remapCubeEmbeddedSubgraphs(
   payload: ImportPayload,
   createId: () => string,
@@ -38,6 +42,21 @@ export function remapCubeEmbeddedSubgraphs(
     if (idMap.has(id)) throw new Error(`Embedded subgraph identity '${id}' is duplicated.`);
     idMap.set(id, requireFreshId(createId()));
   }
+  const nodeIds = new Map(
+    definitions.map((definition) => [
+      readString(definition.id),
+      renewDefinitionNodeIds(definition, createId),
+    ]),
+  );
+  for (const node of cloned.nodes ?? []) {
+    const renewed = nodeIds.get(readString(node.class_type));
+    if (renewed) followRenewedNodeIds(node.extras?.properties, renewed);
+  }
+  for (const definition of definitions)
+    for (const node of Array.isArray(definition.nodes) ? definition.nodes : []) {
+      const renewed = isRecord(node) && nodeIds.get(readString(node.type));
+      if (renewed) followRenewedNodeIds(node.properties, renewed);
+    }
   cloned.nodes = (cloned.nodes ?? []).map((node) => remapNodeType(node, idMap));
   cloned.subgraphs = definitions.map((definition) => remapDefinition(definition, idMap));
   return { payload: cloned, definitionIds: [...idMap.values()] };

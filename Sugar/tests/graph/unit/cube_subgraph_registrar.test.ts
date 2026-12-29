@@ -20,23 +20,15 @@ import { CubeSubgraphRegistrar } from '../../../frontend/comfyui/ui/cube/CubeSub
 import type { UnknownRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 describe('CubeSubgraphRegistrar', () => {
-  test('normalizes and configures an absent embedded subgraph once', () => {
-    const configure = jest.fn();
-    let createdData: UnknownRecord | null = null;
-    const createSubgraph = jest.fn<(data: UnknownRecord) => { configure: typeof configure }>(
-      (data) => {
-        createdData = data;
-        return { configure };
-      },
-    );
+  test('creates each embedded subgraph once from its normalized content', () => {
+    const createSubgraph = jest.fn<(data: UnknownRecord) => object>(() => ({}));
     const registrar = new CubeSubgraphRegistrar({
-      getSubgraph: () => null,
       createSubgraph,
       createNode: () => null,
       discardSubgraph: jest.fn(),
     });
 
-    const result = registrar.register({
+    const warnings = registrar.register({
       nodes: [
         {
           symbol: 'nested',
@@ -59,7 +51,7 @@ describe('CubeSubgraphRegistrar', () => {
       ],
     });
 
-    expect(result).toEqual({ warnings: [], createdIds: ['nested-id'] });
+    expect(warnings).toEqual([]);
     expect(createSubgraph).toHaveBeenCalledTimes(1);
     expect(createSubgraph).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -69,60 +61,30 @@ describe('CubeSubgraphRegistrar', () => {
         outputNode: expect.objectContaining({ id: -20 }),
       }),
     );
-    expect(configure).toHaveBeenCalledWith(createdData);
   });
 
-  test('reconfigures an already registered definition from the current cube payload', () => {
-    const configure = jest.fn();
-    const createSubgraph = jest.fn<(data: UnknownRecord) => null>(() => null);
+  test('names a definition Comfy did not create or refused', () => {
     const registrar = new CubeSubgraphRegistrar({
-      getSubgraph: (id) => (id === 'existing' ? { configure } : null),
-      createSubgraph,
-      createNode: () => ({ widgets: [{ name: 'width', value: 512 }] }),
+      createSubgraph: (data) => {
+        if (data.id === 'refused') throw new Error('no such node');
+        return data.id === 'absent' ? null : {};
+      },
+      createNode: () => null,
       discardSubgraph: jest.fn(),
     });
 
+    const entry = (id: string) => ({ id, nodes: [], links: [], groups: [] });
     expect(
-      registrar.register({
-        subgraphs: [
-          {
-            id: 'existing',
-            nodes: [
-              {
-                id: 7,
-                type: 'EmptyLatentImage',
-                inputs: [{ name: 'width', link: 41, widget: { name: 'width' } }],
-                widgets_values: [1080],
-              },
-            ],
-            links: [
-              {
-                id: 41,
-                origin_id: -10,
-                origin_slot: 0,
-                target_id: 7,
-                target_slot: 0,
-                type: 'INT',
-              },
-            ],
-            groups: [],
-          },
-        ],
-      }),
-    ).toEqual({ warnings: [], createdIds: [] });
-    expect(createSubgraph).not.toHaveBeenCalled();
-    expect(configure).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: 'existing',
-        nodes: [expect.objectContaining({ widgets_values: [1080] })],
-      }),
-    );
+      registrar.register({ subgraphs: [entry('absent'), entry('refused'), entry('made')] }),
+    ).toEqual([
+      "Subgraph 'absent' could not be created; skipping.",
+      "Failed to register subgraph 'refused': no such node",
+    ]);
   });
 
   test('configures interleaved linked widgets without shifting named values', () => {
     const createdEntries: UnknownRecord[] = [];
     const registrar = new CubeSubgraphRegistrar({
-      getSubgraph: () => null,
       createSubgraph: (data) => {
         createdEntries.push(data);
         return {};
@@ -141,7 +103,7 @@ describe('CubeSubgraphRegistrar', () => {
       discardSubgraph: jest.fn(),
     });
 
-    const result = registrar.register({
+    const warnings = registrar.register({
       subgraphs: [
         {
           id: 'resize-subgraph',
@@ -167,7 +129,7 @@ describe('CubeSubgraphRegistrar', () => {
       ],
     });
 
-    expect(result).toEqual({ warnings: [], createdIds: ['resize-subgraph'] });
+    expect(warnings).toEqual([]);
     const createdData = createdEntries[0];
     expect(createdData).toBeDefined();
     const nodes = Array.isArray(createdData?.nodes) ? createdData.nodes : [];

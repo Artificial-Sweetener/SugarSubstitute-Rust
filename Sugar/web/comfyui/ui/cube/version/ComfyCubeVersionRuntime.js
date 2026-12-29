@@ -1,4 +1,3 @@
-import { CubeEmbeddedDefinitionStager } from '../graph/CubeEmbeddedDefinitionStager.js';
 import { ComfyCubeVersionReplacementAdapter } from './ComfyCubeVersionReplacementAdapter.js';
 import { ComfyCubeVersionSelectionAdapter } from './ComfyCubeVersionSelectionAdapter.js';
 import { CubeVersionSwitchService } from './CubeVersionSwitchService.js';
@@ -15,9 +14,6 @@ export function createComfyCubeVersionSwitch(options) {
             selection: new ComfyCubeVersionSelectionAdapter(options.selection),
             logger: options.logger,
         }),
-        definitions: new CubeEmbeddedDefinitionStager({
-            registrar: options.registrar,
-            createId: options.createId,
-        }),
+        definitions: options.definitions,
     });
 }

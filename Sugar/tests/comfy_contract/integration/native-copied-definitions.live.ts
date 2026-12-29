@@ -218,6 +218,84 @@ for (const [id, title, promoted] of [
   });
 }
 
+test(
+  'every further copy of a Cube with a nested graph is complete and leaves the first one alone',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    const place = 'use "Artificial-Sweetener/Base-Cubes/NestedSwatch.cube" as ';
+    await importIntoBlank(page, place + 'First');
+    const observed = await page.evaluate(async (place) => {
+      const { app } = await import('/scripts/app.js');
+      const h = app as unknown as Host;
+      const nested = (cube: Node) => cube.subgraph._nodes.find((node) => node.subgraph)!;
+      // What ComfyUI would run for each Cube: its two inner nodes and the link between them.
+      const read = async () => {
+        const prompt = Object.entries((await h.graphToPrompt()).output);
+        return h.graph._nodes.map((cube) => {
+          const own = prompt.filter(([key]) => key.startsWith(String(cube.id) + ':'));
+          const image = own.find(([, node]) => node.class_type === 'EmptyImage');
+          const invert = own.find(([, node]) => node.class_type === 'ImageInvert');
+          return {
+            title: cube.title,
+            definition: nested(cube).subgraph.id,
+            nodes: nested(cube).subgraph._nodes.map((node) => String(node.id)),
+            width: image?.[1].inputs.width,
+            height: image?.[1].inputs.height,
+            inverts: (invert?.[1].inputs.image as unknown[] | undefined)?.[0] === image?.[0],
+          };
+        });
+      };
+      const first = h.graph._nodes[0]!;
+      const image = nested(first).subgraph._nodes.find((node) => node.type === 'EmptyImage')!;
+      const height = image.widgets.find((widget) => widget.name === 'height')!;
+      height.value = 48;
+      height.callback?.(48, h.canvas, image);
+      const edited = await read();
+      // A second copy from a script, a third from ComfyUI's node list as the Cube library adds it.
+      await window.SugarCubes.importSugarScript(place + 'Second');
+      const lite = window.LiteGraph as unknown as {
+        registered_node_types: Record<string, { title?: string }>;
+        createNode(type: string): Node;
+      };
+      const type = Object.keys(lite.registered_node_types).find(
+        (key) =>
+          key.startsWith('SugarCubes.Cube.') &&
+          lite.registered_node_types[key]?.title === 'NestedSwatch',
+      )!;
+      h.graph.add(lite.createNode(type));
+      const placed = await read();
+      await h.loadGraphData(JSON.parse(JSON.stringify(h.graph.serialize())));
+      return { edited, placed, reopened: await read() };
+    }, place);
+    const rows = (cubes: typeof observed.placed) =>
+      cubes.map((cube) => [cube.title, cube.width, cube.height, cube.inverts]);
+    const actual = {
+      edited: rows(observed.edited),
+      placed: rows(observed.placed),
+      reopened: rows(observed.reopened),
+      definitions: new Set(observed.placed.map((cube) => cube.definition)).size,
+      nodes: new Set(observed.placed.flatMap((cube) => cube.nodes)).size,
+    };
+    await observeInstalledBehavior(info, observed, actual);
+    const cubes = [
+      ['First', 32, 48, true],
+      ['Second', 32, 16, true],
+      ['NestedSwatch', 32, 16, true],
+    ];
+    expect(
+      actual,
+      'S194: each placed copy runs its own complete nested graph and an edit inside the first one stays',
+    ).toEqual({
+      edited: [cubes[0]],
+      placed: cubes,
+      reopened: cubes,
+      definitions: 3,
+      nodes: 6,
+    });
+  },
+);
+
 for (const [id, title, withoutType] of [
   [
     'S39',

@@ -33,14 +33,11 @@ describe('CubePickerPlacementAdapter', () => {
       warnings: ['construction warning'],
       internalNodeCount: 2,
     }));
-    const registerSubgraphs = jest.fn(() => ({
-      warnings: ['registration warning'],
-      createdIds: [],
-    }));
+    const own = { payload: { cube: {}, own: true }, definitionIds: ['own'], warnings: ['one'] };
+    const add = jest.fn(() => own);
     const runtime = {
       construction: { construct },
-      registerSubgraphs,
-      discardSubgraphs: jest.fn(),
+      definitions: { add, discard: jest.fn() },
       graphScope: { assertCurrentRoot: jest.fn() },
     } as unknown as ComfyCubeRuntime;
     const cachedPayload = {
@@ -66,11 +63,15 @@ describe('CubePickerPlacementAdapter', () => {
     const created = adapter.create(type, [120, 240]);
 
     expect(created).toBe(node);
-    expect(registerSubgraphs).toHaveBeenCalledTimes(1);
-    expect(construct).toHaveBeenCalledWith(
+    expect(add).toHaveBeenCalledTimes(1);
+    expect(add).toHaveBeenCalledWith(
       expect.objectContaining({ layout: expect.objectContaining({ origin: [120, 240] }) }),
-      { instanceAlias: 'Demo Cube', position: [120, 240] },
     );
+    // The Cube is built from the copy that holds its own nested definitions.
+    expect(construct).toHaveBeenCalledWith(own.payload, {
+      instanceAlias: 'Demo Cube',
+      position: [120, 240],
+    });
     expect(cachedPayload.layout.origin).toEqual([0, 0]);
     expect(logger.warn).toHaveBeenCalledTimes(2);
   });
@@ -93,7 +94,7 @@ describe('CubePickerPlacementAdapter', () => {
   });
 
   test('rejects nested picker placement before definition registration or construction', () => {
-    const registerSubgraphs = jest.fn();
+    const add = jest.fn();
     const construct = jest.fn();
     const adapter = new CubePickerPlacementAdapter({
       registry: {
@@ -115,7 +116,7 @@ describe('CubePickerPlacementAdapter', () => {
             },
           },
           construction: { construct },
-          registerSubgraphs,
+          definitions: { add },
         }) as unknown as ComfyCubeRuntime,
       getLiteGraph: () => ({ createNode: jest.fn() }),
       getNodeRenderer: () => 'litegraph',
@@ -123,7 +124,7 @@ describe('CubePickerPlacementAdapter', () => {
     });
 
     expect(() => adapter.create(type)).toThrow('top-level workflow');
-    expect(registerSubgraphs).not.toHaveBeenCalled();
+    expect(add).not.toHaveBeenCalled();
     expect(construct).not.toHaveBeenCalled();
   });
 });

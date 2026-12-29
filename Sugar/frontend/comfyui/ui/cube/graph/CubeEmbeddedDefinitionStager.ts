@@ -19,12 +19,23 @@ import type { ImportPayload } from '../../import/PlacementPayload.js';
 import type { CubeSubgraphRegistrar } from '../CubeSubgraphRegistrar.js';
 import { remapCubeEmbeddedSubgraphs } from '../version/CubeEmbeddedSubgraphRemapper.js';
 
+/** A payload whose nested definitions belong to one Cube alone. */
 export interface StagedCubeDefinitions {
   payload: ImportPayload;
   definitionIds: readonly string[];
 }
 
-/** Own isolated embedded-definition registration and compensation. */
+export interface AddedCubeDefinitions extends StagedCubeDefinitions {
+  /** The nested definitions that could not be created, and why. */
+  warnings: readonly string[];
+}
+
+/**
+ * Own the nested definitions a Cube brings into the workflow.
+ *
+ * Every placed Cube gets definitions of its own. A definition two Cubes shared would take the
+ * content of the last one placed, and changes made inside the first Cube would be gone.
+ */
 export class CubeEmbeddedDefinitionStager {
   readonly #registrar: Pick<CubeSubgraphRegistrar, 'register' | 'discard'>;
   readonly #createId: () => string;
@@ -38,18 +49,21 @@ export class CubeEmbeddedDefinitionStager {
     this.#createId = options.createId;
   }
 
-  /** Register an isolated clone or remove every staged definition on failure. */
-  stage(payload: ImportPayload): StagedCubeDefinitions {
+  /** Create the definitions of one Cube and name those that could not be. */
+  add(payload: ImportPayload): AddedCubeDefinitions {
     const staged = remapCubeEmbeddedSubgraphs(payload, this.#createId);
-    const registration = this.#registrar.register(staged.payload);
-    if (registration.warnings.length === 0) return staged;
-    this.#registrar.discard(staged.definitionIds);
-    throw new Error(
-      `Cube embedded definitions could not be staged: ${registration.warnings.join(' ')}`,
-    );
+    return { ...staged, warnings: this.#registrar.register(staged.payload) };
   }
 
-  /** Remove staged definitions after construction or replacement compensation. */
+  /** Create all definitions of one Cube, or none of them and fail. */
+  stage(payload: ImportPayload): StagedCubeDefinitions {
+    const added = this.add(payload);
+    if (added.warnings.length === 0) return added;
+    this.discard(added);
+    throw new Error(`Cube embedded definitions could not be staged: ${added.warnings.join(' ')}`);
+  }
+
+  /** Remove the definitions of a Cube that did not stay in the workflow. */
   discard(staged: StagedCubeDefinitions): void {
     this.#registrar.discard(staged.definitionIds);
   }

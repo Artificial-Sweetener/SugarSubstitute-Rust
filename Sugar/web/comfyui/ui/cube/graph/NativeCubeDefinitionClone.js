@@ -24,16 +24,28 @@ export function cloneNativeCubeDefinition(original, createId) {
     const data = JSON.parse(JSON.stringify(original.asSerialisable()));
     if (!isRecord(data) || !Array.isArray(data.nodes))
         throw new TypeError('Cube definition serialization must contain nodes.');
+    renewDefinitionNodeIds(data, createId);
+    return data;
+}
+/**
+ * Give the nodes of serialized definition content identities no other graph of a workflow has.
+ *
+ * ComfyUI 0.29 keeps a field's value under its node's identity in the whole workflow, so a second
+ * definition with the same inner identities would write its values into the first one. Links and
+ * exposed widgets follow; the returned map lets references from outside follow too.
+ */
+export function renewDefinitionNodeIds(data, createId) {
+    const nodes = Array.isArray(data.nodes) ? data.nodes : [];
     const ids = new Map();
     const reserved = new Set();
-    for (const node of data.nodes) {
+    for (const node of nodes) {
         if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
             throw new TypeError('Cube definition contains an invalid node identity.');
         if (reserved.has(String(node.id)))
             throw new Error('Cube definition node identities are duplicated.');
         reserved.add(String(node.id));
     }
-    for (const node of data.nodes) {
+    for (const node of nodes) {
         if (!isRecord(node) || (typeof node.id !== 'string' && typeof node.id !== 'number'))
             throw new TypeError('Cube definition contains an invalid node identity.');
         const id = createId().trim();
@@ -42,7 +54,7 @@ export function cloneNativeCubeDefinition(original, createId) {
         ids.set(String(node.id), id);
         node.id = id;
     }
-    for (const link of Array.isArray(data.links) ? data.links : []) {
+    for (const link of [data.links, data.floatingLinks].flatMap((links) => Array.isArray(links) ? links : [])) {
         if (Array.isArray(link)) {
             for (const field of ['originId', 'targetId']) {
                 const replacement = ids.get(String(linkTupleField(link, field))) ?? linkTupleField(link, field);
@@ -55,10 +67,22 @@ export function cloneNativeCubeDefinition(original, createId) {
         }
     }
     remapNativeReferences(data.widgets, ids);
-    for (const node of data.nodes)
+    for (const node of nodes)
         if (isRecord(node) && isRecord(node.properties))
             remapNativeReferences(node.properties.previewExposures, ids);
-    return data;
+    return ids;
+}
+/** Let a wrapper node's promoted widgets and previews follow the renewed nodes of its definition. */
+export function followRenewedNodeIds(wrapperProperties, ids) {
+    if (!isRecord(wrapperProperties))
+        return;
+    const { proxyWidgets, previewExposures } = wrapperProperties;
+    for (const entry of Array.isArray(proxyWidgets) ? proxyWidgets : [])
+        if (Array.isArray(entry))
+            entry[0] = ids.get(String(entry[0])) ?? entry[0];
+    for (const entry of Array.isArray(previewExposures) ? previewExposures : [])
+        if (isRecord(entry))
+            entry.sourceNodeId = ids.get(String(entry.sourceNodeId)) ?? entry.sourceNodeId;
 }
 /** Rewrite native promoted and preview references without interpreting user widget values. */
 function remapNativeReferences(value, ids) {

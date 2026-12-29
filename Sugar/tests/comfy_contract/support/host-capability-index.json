@@ -6591,6 +6591,12 @@
       "resolve-native-workflow-types-and-registered-node",
       "unregister-a-stale-native-picker-type-or"
     ],
+    "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts": [
+      "read-comfy-graph-groups",
+      "read-live-comfy-graph-nodes-with-the",
+      "resolve-a-native-graph-node-without-changing",
+      "resolve-and-enumerate-native-graph-links"
+    ],
     "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": [
       "consume-ordered-native-node-input-and-output",
       "read-a-native-link-identity",
@@ -20862,6 +20868,7 @@
         "frontend/comfyui/ui/cube/geometry/NativeCubeBoundaryLayout.ts",
         "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts",
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
         "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
         "frontend/comfyui/ui/cube/migration/LegacyCubeGraphBuilder.ts",
         "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
@@ -21112,6 +21119,7 @@
         "frontend/comfyui/ui/cube/geometry/NativeCubeBoundaryLayout.ts",
         "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts",
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
         "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
         "frontend/comfyui/ui/cube/migration/LegacyCubeGraphBuilder.ts",
         "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
@@ -24135,6 +24143,7 @@
         "frontend/comfyui/ui/cube/geometry/NativeCubeBoundaryLayout.ts",
         "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts",
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
         "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
         "frontend/comfyui/ui/cube/migration/LegacyCubeGraphBuilder.ts",
         "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",
@@ -24408,6 +24417,7 @@
         "frontend/comfyui/ui/cube/geometry/NativeCubeBoundaryLayout.ts",
         "frontend/comfyui/ui/cube/geometry/NativeCubeGeometryCoordinator.ts",
         "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionOwnership.ts",
+        "frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts",
         "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts",
         "frontend/comfyui/ui/cube/migration/LegacyCubeGraphBuilder.ts",
         "frontend/comfyui/ui/cube/node/ComfyCubeNodeFactory.ts",

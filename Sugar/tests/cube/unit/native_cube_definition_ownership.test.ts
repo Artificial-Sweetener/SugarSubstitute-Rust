@@ -35,7 +35,7 @@ function definition(id: string): NativeCubeSubgraph {
     addInput: () => ({ connect() {} }),
     addOutput: () => ({ connect() {} }),
     configure() {},
-    asSerialisable: () => ({ id, name: 'Cube', nodes: [] }),
+    asSerialisable: () => ({ id, name: 'Cube', nodes: [{ id: 1, type: 'Inner' }] }),
   };
 }
 

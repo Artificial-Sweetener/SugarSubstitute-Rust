@@ -240,9 +240,6 @@ export class CubeImportHostCoordinator {
     runtime: ComfyCubeRuntime,
     graph: NonNullable<ComfyApplication['graph']>,
   ): NativeWorkflowMaterializer {
-    return new NativeWorkflowMaterializer(runtime.placement, graph, {
-      register: (payload) => runtime.registerSubgraphs(payload),
-      discard: (ids) => runtime.discardSubgraphs(ids),
-    });
+    return new NativeWorkflowMaterializer(runtime.placement, graph, runtime.definitions);
   }
 }

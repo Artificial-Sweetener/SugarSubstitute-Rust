@@ -15,7 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Stage operation-specific embedded subgraphs without mutating live definitions. */
 import { remapCubeEmbeddedSubgraphs } from '../version/CubeEmbeddedSubgraphRemapper.js';
-/** Own isolated embedded-definition registration and compensation. */
+/**
+ * Own the nested definitions a Cube brings into the workflow.
+ *
+ * Every placed Cube gets definitions of its own. A definition two Cubes shared would take the
+ * content of the last one placed, and changes made inside the first Cube would be gone.
+ */
 export class CubeEmbeddedDefinitionStager {
     #registrar;
     #createId;
@@ -24,16 +29,20 @@ export class CubeEmbeddedDefinitionStager {
         this.#registrar = options.registrar;
         this.#createId = options.createId;
     }
-    /** Register an isolated clone or remove every staged definition on failure. */
-    stage(payload) {
+    /** Create the definitions of one Cube and name those that could not be. */
+    add(payload) {
         const staged = remapCubeEmbeddedSubgraphs(payload, this.#createId);
-        const registration = this.#registrar.register(staged.payload);
-        if (registration.warnings.length === 0)
-            return staged;
-        this.#registrar.discard(staged.definitionIds);
-        throw new Error(`Cube embedded definitions could not be staged: ${registration.warnings.join(' ')}`);
+        return { ...staged, warnings: this.#registrar.register(staged.payload) };
     }
-    /** Remove staged definitions after construction or replacement compensation. */
+    /** Create all definitions of one Cube, or none of them and fail. */
+    stage(payload) {
+        const added = this.add(payload);
+        if (added.warnings.length === 0)
+            return added;
+        this.discard(added);
+        throw new Error(`Cube embedded definitions could not be staged: ${added.warnings.join(' ')}`);
+    }
+    /** Remove the definitions of a Cube that did not stay in the workflow. */
     discard(staged) {
         this.#registrar.discard(staged.definitionIds);
     }

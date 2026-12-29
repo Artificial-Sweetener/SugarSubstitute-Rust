@@ -146,9 +146,6 @@ export class CubeImportHostCoordinator {
     }
     /** Build the shared native workflow mutation owner for one root graph. */
     #nativeWorkflowMaterializer(runtime, graph) {
-        return new NativeWorkflowMaterializer(runtime.placement, graph, {
-            register: (payload) => runtime.registerSubgraphs(payload),
-            discard: (ids) => runtime.discardSubgraphs(ids),
-        });
+        return new NativeWorkflowMaterializer(runtime.placement, graph, runtime.definitions);
     }
 }

@@ -32,7 +32,10 @@ import type { NativeCubeSubgraph } from '../ComfyCubeGraphBuilder.js';
 import { isNativeCubeSubgraph } from '../ComfyCubeRuntimeGraphBoundary.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import type { ComfyNode } from '../../types/graph.js';
-import { registerNativeCubeCopy } from './NativeCubeDefinitionRegistry.js';
+import {
+  completeNativeCubeDefinition,
+  registerNativeCubeCopy,
+} from './NativeCubeDefinitionRegistry.js';
 import { cloneNativeCubeDefinition } from './NativeCubeDefinitionClone.js';
 import { transferCubeInstanceState } from '../node/CubeInstanceStateTransfer.js';
 import { isCubeNode } from '../node/ComfyCubeNodeFactory.js';
@@ -156,7 +159,7 @@ export class NativeCubeDefinitionOwnership {
     );
     if (!isNativeCubeSubgraph(definition) || definition === original || definition.id !== id)
       throw new TypeError('Comfy did not create an independent native Cube definition.');
-    definition.configure(data);
+    completeNativeCubeDefinition(definition, data);
     return definition;
   }
 

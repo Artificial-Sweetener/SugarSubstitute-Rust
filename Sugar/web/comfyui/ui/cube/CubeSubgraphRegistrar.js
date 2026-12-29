@@ -24,10 +24,9 @@ export class CubeSubgraphRegistrar {
     constructor(host) {
         this.#host = host;
     }
-    /** Synchronize every nested definition and identify rollback-owned additions. */
+    /** Create every nested definition of a payload and tell which could not be. */
     register(payload) {
         const warnings = [];
-        const createdIds = [];
         const hints = buildHintLookup(payload);
         for (const entry of payload.subgraphs ?? []) {
             const id = readString(entry.id);
@@ -43,23 +42,16 @@ export class CubeSubgraphRegistrar {
                     continue;
                 }
                 rebindSubgraphWidgetValues(normalized, (type) => type ? this.#host.createNode(type) : null);
-                const existing = this.#host.getSubgraph(id);
-                const subgraph = existing ?? this.#host.createSubgraph(normalized);
-                if (!subgraph) {
-                    warnings.push(`Subgraph '${id}' could not be synchronized; skipping.`);
-                    continue;
-                }
-                if (!existing)
-                    createdIds.push(id);
-                subgraph.configure?.(normalized);
+                if (!this.#host.createSubgraph(normalized))
+                    warnings.push(`Subgraph '${id}' could not be created; skipping.`);
             }
             catch (error) {
                 warnings.push(`Failed to register subgraph '${id}': ${readErrorMessage(error)}`);
             }
         }
-        return { warnings, createdIds };
+        return warnings;
     }
-    /** Discard isolated definitions that did not reach a committed Cube version. */
+    /** Discard definitions whose Cube did not reach the workflow. */
     discard(ids) {
         for (const id of ids)
             this.#host.discardSubgraph(id);

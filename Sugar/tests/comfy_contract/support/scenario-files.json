@@ -255,7 +255,8 @@
     "copied-native-type-rollback",
     "native-bulk-clear-receipts",
     "native-inspector-cube-identity",
-    "native-workflow-hook-release"
+    "native-workflow-hook-release",
+    "placed-copy-nested-graph"
   ],
   "native-credential-header.live.ts": [
     "native-credential-header-ownership"

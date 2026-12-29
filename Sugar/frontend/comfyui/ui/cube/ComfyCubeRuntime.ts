@@ -57,7 +57,10 @@ import {
   comfyConnectionLiteGraph,
 } from './connection/CubeConnectionTypePolicy.js';
 import { ComfyCubeChainCommitHost } from './chain/ComfyCubeChainCommitHost.js';
-import { discardNativeCubeDefinition } from './graph/NativeCubeDefinitionRegistry.js';
+import {
+  completeNativeCubeDefinition,
+  discardNativeCubeDefinition,
+} from './graph/NativeCubeDefinitionRegistry.js';
 import { ComfyCubeNodeLifecycleAdapter } from './node/ComfyCubeNodeLifecycleAdapter.js';
 import {
   isNativeGraphNode,
@@ -151,6 +154,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
         if (!isNativeCubeSubgraph(value)) {
           throw new TypeError('Comfy returned an invalid native subgraph.');
         }
+        completeNativeCubeDefinition(value, data);
         return value;
       },
     },
@@ -268,18 +272,16 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     ...(metadataHud ? { metadataHud } : {}),
   });
   const graphBuilder = new ComfyCubeGraphBuilder(graphBuilderHost);
-  const subgraphRegistrar = new CubeSubgraphRegistrar({
-    getSubgraph(id) {
-      return runtimeGraph.subgraphs.get(id) ?? null;
-    },
-    createSubgraph(data) {
-      return graphBuilderHost.rootGraph.createSubgraph(data);
-    },
-    createNode,
-    discardSubgraph(id) {
-      const subgraph = runtimeGraph.subgraphs.get(id);
-      if (subgraph) discardSubgraph(subgraph);
-    },
+  const definitions = new CubeEmbeddedDefinitionStager({
+    registrar: new CubeSubgraphRegistrar({
+      createSubgraph: (data) => graphBuilderHost.rootGraph.createSubgraph(data),
+      createNode,
+      discardSubgraph(id) {
+        const subgraph = runtimeGraph.subgraphs.get(id);
+        if (subgraph) discardSubgraph(subgraph);
+      },
+    }),
+    createId: createUuid,
   });
   const construction = new CubeConstructionService({
     graphBuilder,
@@ -301,8 +303,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     history,
     logger: options.logger,
     construction,
-    registrar: subgraphRegistrar,
-    createId: createUuid,
+    definitions,
   });
   const chain = createComfyCubeChain({
     graph,
@@ -319,10 +320,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
       nodes,
       history,
       construction,
-      definitions: new CubeEmbeddedDefinitionStager({
-        registrar: subgraphRegistrar,
-        createId: createUuid,
-      }),
+      definitions,
     }),
     reportError: (error) => {
       options.logger.error('SugarCubes could not move the Cube.', { error });
@@ -471,8 +469,7 @@ export function createComfyCubeRuntime(options: ComfyCubeRuntimeOptions): ComfyC
     proximityEndpoints,
     proximityPresentation: portPresentation,
     getNativeRenderer: () => presenter.getNativeRenderer(),
-    registerSubgraphs: (payload) => subgraphRegistrar.register(payload),
-    discardSubgraphs: (ids) => subgraphRegistrar.discard(ids),
+    definitions,
     restoreLegacy: (batch) => legacyMigration.restore(batch),
     detectLegacyBlueprints: () => blueprintMigration.scan(graph),
     dispose: () => {

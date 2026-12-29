@@ -37,14 +37,14 @@ export class CubePickerPlacementAdapter {
     create(type, position = null) {
         const prepared = this.prepare(type, position);
         const runtime = this.#getRuntime();
-        const registration = runtime.registerSubgraphs(prepared.payload);
+        const definitions = runtime.definitions.add(prepared.payload);
         try {
-            const constructed = runtime.construction.construct(prepared.payload, prepared.options);
-            this.reportWarnings(prepared.descriptor.cubeId, registration, constructed);
+            const constructed = runtime.construction.construct(definitions.payload, prepared.options);
+            this.reportWarnings(prepared.descriptor.cubeId, definitions, constructed);
             return constructed.node;
         }
         catch (error) {
-            runtime.discardSubgraphs(registration.createdIds);
+            runtime.definitions.discard(definitions);
             throw error;
         }
     }
@@ -85,8 +85,8 @@ export class CubePickerPlacementAdapter {
         };
     }
     /** Report non-fatal registration and construction diagnostics consistently. */
-    reportWarnings(cubeId, registration, constructed) {
-        for (const warning of registration.warnings) {
+    reportWarnings(cubeId, definitions, constructed) {
+        for (const warning of definitions.warnings) {
             this.#logger.warn('SugarCubes picker registered a nested definition with a warning.', {
                 cubeId,
                 warning,

@@ -1561,7 +1561,8 @@
     "host member graph.subgraphs",
     "host member liteGraph.unregisterNodeType",
     "host member liteGraph.unregisterNodeType.call",
-    "host type removal unregisterNodeType"
+    "host type removal unregisterNodeType",
+    "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
   "frontend/comfyui/ui/cube/graph/NativeSubgraphBoundaryResolver.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyInputWidget.ts",

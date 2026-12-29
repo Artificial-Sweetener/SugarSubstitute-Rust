@@ -15,7 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own native Cube copy registration, disposal and host type unregistration. */
 import type { CubeRuntimeGraph } from '../ComfyCubeRuntimeGraphBoundary.js';
+import { collectGraphLinks, nativeGraphNodes } from '../../graph/GraphQuery.js';
 import type { UnknownRecord } from '../../types/common.js';
+import type { NativeCubeSubgraph } from '../ComfyCubeGraphBuilder.js';
 
 interface NativeTypeRegistry extends UnknownRecord {
   unregisterNodeType?: unknown;
@@ -39,6 +41,23 @@ export function discardNativeCubeDefinition(
   graph.subgraphs.delete(id);
   if (typeof liteGraph.unregisterNodeType === 'function')
     liteGraph.unregisterNodeType.call(liteGraph, id);
+}
+
+/**
+ * Complete a definition ComfyUI just created from serialized data.
+ *
+ * ComfyUI 0.29 registers the definition empty and leaves its content to the caller. Later versions
+ * create the content themselves and give a link another number when a graph of the workflow already
+ * uses its own. Configuring such a definition again would ask for the used numbers, and ComfyUI
+ * refuses every link whose number is taken.
+ */
+export function completeNativeCubeDefinition(
+  definition: NativeCubeSubgraph,
+  data: UnknownRecord,
+): void {
+  const stated = [data.nodes, data.links].some((items) => Array.isArray(items) && items.length > 0);
+  if (!stated || nativeGraphNodes(definition).length > 0) return;
+  if (collectGraphLinks(definition).length === 0) definition.configure(data);
 }
 
 /** Validate the current factory and reserve the new identity for rollback before dispatch. */

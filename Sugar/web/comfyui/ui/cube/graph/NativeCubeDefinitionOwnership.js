@@ -22,7 +22,7 @@ import { comfyNodeIdText } from '../../graph/ComfyNodeIdentity.js';
 import { comfyNodeWidgets } from '../../graph/ComfyNodeWidgets.js';
 import { comfyStoredFieldAddress } from '../../graph/ComfyStoredFieldAddress.js';
 import { isNativeCubeSubgraph } from '../ComfyCubeRuntimeGraphBoundary.js';
-import { registerNativeCubeCopy } from './NativeCubeDefinitionRegistry.js';
+import { completeNativeCubeDefinition, registerNativeCubeCopy, } from './NativeCubeDefinitionRegistry.js';
 import { cloneNativeCubeDefinition } from './NativeCubeDefinitionClone.js';
 import { transferCubeInstanceState } from '../node/CubeInstanceStateTransfer.js';
 import { isCubeNode } from '../node/ComfyCubeNodeFactory.js';
@@ -134,7 +134,7 @@ export class NativeCubeDefinitionOwnership {
         const { definition, data, id } = registerNativeCubeCopy(this.graph, () => cloneNativeCubeDefinition(original, this.createId), this.createId, created);
         if (!isNativeCubeSubgraph(definition) || definition === original || definition.id !== id)
             throw new TypeError('Comfy did not create an independent native Cube definition.');
-        definition.configure(data);
+        completeNativeCubeDefinition(definition, data);
         return definition;
     }
     /** Rebind native promoted slots after changing the definition while preserving external links. */

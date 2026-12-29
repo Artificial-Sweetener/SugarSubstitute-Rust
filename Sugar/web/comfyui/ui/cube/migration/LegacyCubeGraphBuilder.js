@@ -33,7 +33,6 @@ export class LegacyCubeGraphBuilder {
         const definition = this.#serializer.serialize(plan, this.#host.createUuid());
         rebindSubgraphWidgetValues(definition, (type) => (type ? this.#host.createNode(type) : null));
         const subgraph = this.#host.rootGraph.createSubgraph(definition);
-        subgraph.configure(definition);
         if (nativeGraphNodes(subgraph).length !== plan.nodes.length) {
             throw new Error(`Comfy restored ${nativeGraphNodes(subgraph).length} of ${plan.nodes.length} internal nodes.`);
         }

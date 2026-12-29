@@ -26,11 +26,16 @@ import { writeNativeCubePosition } from '../graph/ComfyNodePosition.js';
 import { comfyNodeSize } from '../graph/ComfyNodeSize.js';
 import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
 import type { CubePlacementService, PlacedCube } from '../cube/CubePlacementService.js';
+import type {
+  AddedCubeDefinitions,
+  CubeEmbeddedDefinitionStager,
+} from '../cube/graph/CubeEmbeddedDefinitionStager.js';
 import { readCubeBoundaryDefinitions } from '../cube/CubeBoundaryDefinitions.js';
 import type { ImportPayload } from '../import/PlacementPayload.js';
 import { isRecord, type Vec2 } from '../types/common.js';
 import type {
   SugarScriptNativeConnection,
+  SugarScriptNativeInstance,
   SugarScriptNativeWorkflowPlan,
 } from '../sugarscript/SugarScriptAuthoringModels.js';
 import { SugarScriptWorkflowCompanion } from '../sugarscript/SugarScriptWorkflowCompanion.js';
@@ -49,26 +54,21 @@ interface MaterializedCube {
   payload: ImportPayload;
 }
 
-export interface NativeNestedDefinitionRegistry {
-  register(payload: ImportPayload): { warnings: string[]; createdIds: string[] };
-  discard(ids: readonly string[]): void;
-}
-
 /** Own atomic placement, bypass projection, Cube connections, and companions. */
 export class NativeWorkflowMaterializer {
   readonly #placement: CubePlacementService;
   readonly #companion: SugarScriptWorkflowCompanion;
-  readonly #subgraphs: NativeNestedDefinitionRegistry;
+  readonly #definitions: Pick<CubeEmbeddedDefinitionStager, 'add' | 'discard'>;
 
   /** Bind normal Cube placement and authoritative workflow metadata owners. */
   constructor(
     placement: CubePlacementService,
     graph: ComfyGraphExtraOwner,
-    subgraphs: NativeNestedDefinitionRegistry,
+    definitions: Pick<CubeEmbeddedDefinitionStager, 'add' | 'discard'>,
   ) {
     this.#placement = placement;
     this.#companion = new SugarScriptWorkflowCompanion(graph);
-    this.#subgraphs = subgraphs;
+    this.#definitions = definitions;
   }
 
   /** Create one native SugarScript workflow and attach its source companion. */
@@ -95,17 +95,13 @@ export class NativeWorkflowMaterializer {
     attachCompanion: () => void,
   ): NativeWorkflowMaterializationResult {
     const snapshot = this.#companion.capture();
-    const createdSubgraphIds = new Set<string>();
+    const cubes: { instance: SugarScriptNativeInstance; definitions: AddedCubeDefinitions }[] = [];
     try {
-      const registrationWarnings: string[] = [];
-      for (const instance of plan.instances) {
-        const registration = this.#subgraphs.register(instance.payload);
-        registrationWarnings.push(...registration.warnings);
-        for (const id of registration.createdIds) createdSubgraphIds.add(id);
-      }
+      for (const instance of plan.instances)
+        cubes.push({ instance, definitions: this.#definitions.add(instance.payload) });
       const placed = this.#placement.placeBatch(
-        plan.instances.map((instance) => ({
-          payload: instance.payload,
+        cubes.map(({ instance, definitions }) => ({
+          payload: definitions.payload,
           options: {
             instanceAlias: instance.alias,
             instanceId: instance.instanceId,
@@ -128,10 +124,10 @@ export class NativeWorkflowMaterializer {
             if (position) writeNativeCubePosition(item.node, position);
           }
           const byId = new Map<string, MaterializedCube>();
-          for (const [index, instance] of plan.instances.entries()) {
+          for (const [index, { instance, definitions }] of cubes.entries()) {
             const placed = items[index];
             if (!placed) throw new Error(`Workflow Cube '${instance.alias}' was not placed.`);
-            byId.set(instance.instanceId, { placed, payload: instance.payload });
+            byId.set(instance.instanceId, { placed, payload: definitions.payload });
             if (instance.bypassed) setComfyNodeMode(placed.node, comfyExecutionMode.bypass);
           }
           refuseUnavailableNodes(byId.values());
@@ -142,10 +138,13 @@ export class NativeWorkflowMaterializer {
       return {
         semanticHash: plan.semanticHash,
         instanceIds: plan.instances.map((instance) => instance.instanceId),
-        warnings: [...registrationWarnings, ...placed.flatMap((item) => item.warnings)],
+        warnings: [
+          ...cubes.flatMap(({ definitions }) => definitions.warnings),
+          ...placed.flatMap((item) => item.warnings),
+        ],
       };
     } catch (error: unknown) {
-      this.#subgraphs.discard([...createdSubgraphIds]);
+      for (const { definitions } of cubes) this.#definitions.discard(definitions);
       this.#companion.restore(snapshot);
       throw error;
     }

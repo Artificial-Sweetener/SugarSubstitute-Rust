@@ -1,0 +1,297 @@
+{
+  "cube_id": "Artificial-Sweetener/Base-Cubes/NestedSwatch.cube",
+  "version": "1.0.0",
+  "description": "One native EmptyImage and ImageInvert inside a graph nested in the Cube.",
+  "metadata": {
+    "default_alias": "NestedSwatch"
+  },
+  "implementation": {
+    "nodes": {
+      "swatch": {
+        "class_type": "5a0f4c1e-7d52-4b9a-9d1b-3f2f6d1c8a10",
+        "inputs": {
+          "width": 32
+        }
+      }
+    },
+    "inputs": {
+      "input.width": {
+        "kind": "input",
+        "targets": [
+          [
+            "swatch",
+            "width"
+          ]
+        ]
+      }
+    },
+    "outputs": {
+      "output.image": [
+        "swatch",
+        0
+      ]
+    },
+    "layout": {},
+    "definitions": {
+      "EmptyImage": {
+        "input": {
+          "required": {
+            "width": [
+              "INT"
+            ],
+            "height": [
+              "INT"
+            ],
+            "batch_size": [
+              "INT"
+            ],
+            "color": [
+              "INT"
+            ]
+          }
+        },
+        "output": [
+          "IMAGE"
+        ],
+        "output_name": [
+          "IMAGE"
+        ]
+      },
+      "ImageInvert": {
+        "input": {
+          "required": {
+            "image": [
+              "IMAGE"
+            ]
+          }
+        },
+        "output": [
+          "IMAGE"
+        ],
+        "output_name": [
+          "IMAGE"
+        ]
+      }
+    },
+    "subgraphs": [
+      {
+        "id": "5a0f4c1e-7d52-4b9a-9d1b-3f2f6d1c8a10",
+        "version": 1,
+        "revision": 0,
+        "state": {
+          "lastNodeId": 3,
+          "lastLinkId": 12,
+          "lastGroupId": 0,
+          "lastRerouteId": 0
+        },
+        "config": {},
+        "name": "Swatch",
+        "inputNode": {
+          "id": -10,
+          "bounding": [
+            -320,
+            40,
+            120,
+            60
+          ]
+        },
+        "outputNode": {
+          "id": -20,
+          "bounding": [
+            720,
+            40,
+            120,
+            60
+          ]
+        },
+        "inputs": [
+          {
+            "id": "0d2c0f35-0a3c-4a55-9e3a-6f0f0b1d7c01",
+            "type": "INT",
+            "linkIds": [
+              10
+            ],
+            "name": "width",
+            "label": "width"
+          }
+        ],
+        "outputs": [
+          {
+            "id": "0d2c0f35-0a3c-4a55-9e3a-6f0f0b1d7c02",
+            "type": "IMAGE",
+            "linkIds": [
+              12
+            ],
+            "name": "IMAGE",
+            "label": "IMAGE"
+          }
+        ],
+        "widgets": [],
+        "nodes": [
+          {
+            "id": 2,
+            "type": "EmptyImage",
+            "pos": [
+              0,
+              0
+            ],
+            "size": [
+              270,
+              130
+            ],
+            "flags": {},
+            "order": 0,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "width",
+                "name": "width",
+                "type": "INT",
+                "link": 10,
+                "widget": {
+                  "name": "width"
+                }
+              },
+              {
+                "localized_name": "height",
+                "name": "height",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "height"
+                }
+              },
+              {
+                "localized_name": "batch_size",
+                "name": "batch_size",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "batch_size"
+                }
+              },
+              {
+                "localized_name": "color",
+                "name": "color",
+                "type": "INT",
+                "link": null,
+                "widget": {
+                  "name": "color"
+                }
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "IMAGE",
+                "name": "IMAGE",
+                "type": "IMAGE",
+                "links": [
+                  11
+                ]
+              }
+            ],
+            "title": "color",
+            "properties": {
+              "Node name for S&R": "EmptyImage",
+              "sugarcubes_symbol": "color"
+            },
+            "widgets_values": [
+              32,
+              16,
+              1,
+              16711680
+            ]
+          },
+          {
+            "id": 3,
+            "type": "ImageInvert",
+            "pos": [
+              360,
+              0
+            ],
+            "size": [
+              210,
+              30
+            ],
+            "flags": {},
+            "order": 1,
+            "mode": 0,
+            "inputs": [
+              {
+                "localized_name": "image",
+                "name": "image",
+                "type": "IMAGE",
+                "link": 11
+              }
+            ],
+            "outputs": [
+              {
+                "localized_name": "IMAGE",
+                "name": "IMAGE",
+                "type": "IMAGE",
+                "links": [
+                  12
+                ]
+              }
+            ],
+            "title": "invert",
+            "properties": {
+              "Node name for S&R": "ImageInvert",
+              "sugarcubes_symbol": "invert"
+            }
+          }
+        ],
+        "groups": [],
+        "links": [
+          {
+            "id": 10,
+            "origin_id": -10,
+            "origin_slot": 0,
+            "target_id": 2,
+            "target_slot": 0,
+            "type": "INT"
+          },
+          {
+            "id": 11,
+            "origin_id": 2,
+            "origin_slot": 0,
+            "target_id": 3,
+            "target_slot": 0,
+            "type": "IMAGE"
+          },
+          {
+            "id": 12,
+            "origin_id": 3,
+            "origin_slot": 0,
+            "target_id": -20,
+            "target_slot": 0,
+            "type": "IMAGE"
+          }
+        ],
+        "extra": {}
+      }
+    ]
+  },
+  "surface": {
+    "default_flavor_id": "default",
+    "controls": [
+      {
+        "input_name": "width",
+        "symbol": "swatch",
+        "value_type": "number",
+        "class_type": "5a0f4c1e-7d52-4b9a-9d1b-3f2f6d1c8a10",
+        "label": "Width",
+        "control_id": "swatch.width"
+      }
+    ]
+  },
+  "flavors": {
+    "authored": [
+      {
+        "id": "default",
+        "name": "Default",
+        "values": {}
+      }
+    ]
+  }
+}

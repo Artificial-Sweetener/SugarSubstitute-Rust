@@ -22,13 +22,9 @@ import { isRecord } from '../types/common.js';
 import type { UnknownRecord } from '../types/common.js';
 import type { ComfyNode } from '../types/graph.js';
 
-interface ImportedSubgraph {
-  configure?(data: UnknownRecord): unknown;
-}
-
 export interface CubeSubgraphRegistrationHost {
-  getSubgraph(id: string): ImportedSubgraph | null;
-  createSubgraph(data: UnknownRecord): ImportedSubgraph | null;
+  /** Create a definition holding the given content; null when Comfy did not. */
+  createSubgraph(data: UnknownRecord): object | null;
   createNode(type: string): ComfyNode | null;
   discardSubgraph(id: string): void;
 }
@@ -36,11 +32,6 @@ export interface CubeSubgraphRegistrationHost {
 interface SubgraphHint {
   fallbackName: string;
   expectedInputNames: string[];
-}
-
-export interface CubeSubgraphRegistrationResult {
-  warnings: string[];
-  createdIds: string[];
 }
 
 /** Own normalization and host registration of Cube-embedded nested subgraphs. */
@@ -52,10 +43,9 @@ export class CubeSubgraphRegistrar {
     this.#host = host;
   }
 
-  /** Synchronize every nested definition and identify rollback-owned additions. */
-  register(payload: ImportPayload): CubeSubgraphRegistrationResult {
+  /** Create every nested definition of a payload and tell which could not be. */
+  register(payload: ImportPayload): string[] {
     const warnings: string[] = [];
-    const createdIds: string[] = [];
     const hints = buildHintLookup(payload);
     for (const entry of payload.subgraphs ?? []) {
       const id = readString(entry.id);
@@ -73,22 +63,16 @@ export class CubeSubgraphRegistrar {
         rebindSubgraphWidgetValues(normalized, (type) =>
           type ? this.#host.createNode(type) : null,
         );
-        const existing = this.#host.getSubgraph(id);
-        const subgraph = existing ?? this.#host.createSubgraph(normalized);
-        if (!subgraph) {
-          warnings.push(`Subgraph '${id}' could not be synchronized; skipping.`);
-          continue;
-        }
-        if (!existing) createdIds.push(id);
-        subgraph.configure?.(normalized);
+        if (!this.#host.createSubgraph(normalized))
+          warnings.push(`Subgraph '${id}' could not be created; skipping.`);
       } catch (error: unknown) {
         warnings.push(`Failed to register subgraph '${id}': ${readErrorMessage(error)}`);
       }
     }
-    return { warnings, createdIds };
+    return warnings;
   }
 
-  /** Discard isolated definitions that did not reach a committed Cube version. */
+  /** Discard definitions whose Cube did not reach the workflow. */
   discard(ids: readonly string[]): void {
     for (const id of ids) this.#host.discardSubgraph(id);
   }

@@ -18,8 +18,7 @@ import type { UnknownRecord } from '../types/common.js';
 import type { ComfyCubeAuthoringAdapter } from './ComfyCubeAuthoringAdapter.js';
 import type { CubePlacementService } from './CubePlacementService.js';
 import type { CubeConstructionService } from './CubeConstructionService.js';
-import type { CubeSubgraphRegistrationResult } from './CubeSubgraphRegistrar.js';
-import type { ImportPayload } from '../import/PlacementPayload.js';
+import type { CubeEmbeddedDefinitionStager } from './graph/CubeEmbeddedDefinitionStager.js';
 import type { LegacyCubeMigrationResult } from './migration/LegacyCubeMigrationCoordinator.js';
 import type { LegacyCubeMigrationBatch } from './migration/LegacyCubeWorkflowExtractor.js';
 import type { NativeNodeCardRenderer } from '../surface/NativeNodeCardRenderer.js';
@@ -104,8 +103,8 @@ export interface ComfyCubeRuntime {
   proximityEndpoints: ProximityEndpointSource;
   proximityPresentation: ProximityMatchSink;
   getNativeRenderer(): Promise<NativeNodeCardRenderer>;
-  registerSubgraphs(payload: ImportPayload): CubeSubgraphRegistrationResult;
-  discardSubgraphs(ids: readonly string[]): void;
+  /** The nested definitions of Cubes placed outside a chain or version change. */
+  definitions: Pick<CubeEmbeddedDefinitionStager, 'add' | 'discard'>;
   restoreLegacy(batch: LegacyCubeMigrationBatch | null): LegacyCubeMigrationResult;
   detectLegacyBlueprints(): number;
   dispose(): void;

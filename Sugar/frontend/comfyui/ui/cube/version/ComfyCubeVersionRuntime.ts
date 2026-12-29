@@ -16,8 +16,7 @@
 /** Compose the services that switch a placed Cube to another released version. */
 import type { ComfyCubeRuntimeCaches } from '../ComfyCubeRuntimeCaches.js';
 import type { CubeConstructionService } from '../CubeConstructionService.js';
-import type { CubeSubgraphRegistrar } from '../CubeSubgraphRegistrar.js';
-import { CubeEmbeddedDefinitionStager } from '../graph/CubeEmbeddedDefinitionStager.js';
+import type { CubeEmbeddedDefinitionStager } from '../graph/CubeEmbeddedDefinitionStager.js';
 import { ComfyCubeVersionReplacementAdapter } from './ComfyCubeVersionReplacementAdapter.js';
 import { ComfyCubeVersionSelectionAdapter } from './ComfyCubeVersionSelectionAdapter.js';
 import { CubeVersionSwitchService } from './CubeVersionSwitchService.js';
@@ -30,8 +29,7 @@ export interface ComfyCubeVersionRuntimeOptions extends Omit<ReplacementOptions,
   caches: Pick<ComfyCubeRuntimeCaches, 'versionAvailability' | 'versionRepository'>;
   selection: SelectionOptions;
   construction: CubeConstructionService;
-  registrar: CubeSubgraphRegistrar;
-  createId(): string;
+  definitions: CubeEmbeddedDefinitionStager;
 }
 
 /** Build one version switch that keeps the replaced Cube's selection and connections. */
@@ -49,9 +47,6 @@ export function createComfyCubeVersionSwitch(
       selection: new ComfyCubeVersionSelectionAdapter(options.selection),
       logger: options.logger,
     }),
-    definitions: new CubeEmbeddedDefinitionStager({
-      registrar: options.registrar,
-      createId: options.createId,
-    }),
+    definitions: options.definitions,
   });
 }

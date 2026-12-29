@@ -75,8 +75,10 @@ function createRuntime(dispose: () => void, rootGraph: object = {}): ComfyCubeRu
       mount: () => ({ refresh() {}, unmount() {} }),
       dispose() {},
     }),
-    registerSubgraphs: () => ({ warnings: [], createdIds: [] }),
-    discardSubgraphs: () => undefined,
+    definitions: {
+      add: (payload) => ({ payload, definitionIds: [], warnings: [] }),
+      discard: () => undefined,
+    },
     restoreLegacy: () => ({ migrated: 0, connected: 0, warnings: [] }),
     detectLegacyBlueprints: () => 0,
     dispose,

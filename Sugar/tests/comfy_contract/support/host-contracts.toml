@@ -2747,6 +2747,14 @@ assumption = "Changing the promoted Width on the pasted Cube to 96 leaves the or
 repair = "Compare the outer Widths and per-instance native image prompt inputs and inspect the promoted binding after definition reassignment."
 
 [[contract]]
+id = "placed-copy-nested-graph"
+evidence = { kind = "measured", states = [{ edited = "array", placed = "array", reopened = "array" }], outcomes = [{ edited = "array", placed = "array", reopened = "array", definitions = "number", nodes = "number" }] }
+test = "every further copy of a Cube with a nested graph"
+owners = ["frontend/comfyui/ui/cube/graph/NativeCubeDefinitionRegistry.ts", "frontend/comfyui/ui/cube/ComfyCubeRuntime.ts"]
+assumption = "A second and a third copy of a Cube send their nested EmptyImage and ImageInvert with the link between them, under definitions and node numbers of their own. The height changed inside the first copy stays, also after saving and reopening."
+repair = "Compare what createSubgraph returns with completeNativeCubeDefinition: ComfyUI either leaves the definition empty or fills it with renumbered links. Then compare the inner node numbers of the copies, under which ComfyUI may keep field values."
+
+[[contract]]
 id = "copied-native-definition-discard"
 evidence = { kind = "measured", states = [{ initial = "object", nativeType = "object", end = "object", allocated = "array", discarded = "array", leakedTypes = "array", calls = "number", repeat = "null", error = "string", source = "string" }], outcomes = [{ interrupted = "boolean", assignedThenRebound = "boolean", discarded = "number", registryRestored = "boolean", leakedTypes = "number", definitionRestored = "boolean", typeRestored = "boolean", ownershipRestored = "boolean", surfaceRestored = "boolean", originallyAbsent = "boolean" }] }
 test = "interrupted real Cube copy discards"
