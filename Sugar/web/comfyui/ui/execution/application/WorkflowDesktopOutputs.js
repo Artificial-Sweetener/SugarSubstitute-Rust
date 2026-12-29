@@ -9,6 +9,8 @@ export class WorkflowDesktopOutputs {
     submissions;
     artifacts;
     #snapshotSources = new WeakMap();
+    /** Finals already reported as left out, so repeated captures stay quiet about them. */
+    #leftOut = new WeakSet();
     constructor(identities, submissions, artifacts) {
         this.identities = identities;
         this.submissions = submissions;
@@ -82,8 +84,15 @@ export class WorkflowDesktopOutputs {
         }
         this.identities.retainMembership(binding.entryId, sources, runs, outputs, scenes);
     }
-    /** Capture every retained final once, including scene finals outside the currently selected scene. */
-    prepare(binding, backend, result) {
+    /**
+     * Capture every retained final once, including scene finals outside the currently selected scene.
+     *
+     * `durable` holds the finals of this workflow's last durable checkpoint: they are finished, and
+     * the host keeps what it needs of them, so ComfyUI is asked only about the others. A final it
+     * cannot confirm is left out until a later capture; it never holds back the workflow itself.
+     */
+    prepare(binding, backend, result, durable) {
+        const recorded = new Map(durable.map((output) => [output.id, output]));
         const retained = new Map();
         for (const set of retainedSets(result))
             for (const [listIndex, item] of set.items.entries())
@@ -125,11 +134,9 @@ export class WorkflowDesktopOutputs {
                     continue;
                 }
                 const { item, scene, listIndex, prompt, id, runId, sourceId } = plannedItem;
-                const resolved = await this.artifacts.receipt(item.file, cancellation);
-                assertCurrent(cancellation);
-                if (!resolved.available)
-                    throw new DesktopSessionRefusal('unavailable', `Final output receipt is unavailable: ${resolved.code}.`);
-                const receipt = resolved.receipt;
+                const receipt = recorded.get(id) ?? (await this.#confirm(item, cancellation));
+                if (!receipt)
+                    continue;
                 outputs.push(Object.freeze({
                     id,
                     entryId: binding.entryId,
@@ -155,6 +162,29 @@ export class WorkflowDesktopOutputs {
             }
             return Object.freeze(outputs);
         };
+    }
+    /** Ask ComfyUI what a final's file holds; null when it is gone or ComfyUI does not answer. */
+    async #confirm(item, cancellation) {
+        let reason;
+        try {
+            const resolved = await this.artifacts.receipt(item.file, cancellation);
+            assertCurrent(cancellation);
+            if (resolved.available)
+                return resolved.receipt;
+            reason = resolved.code;
+        }
+        catch (error) {
+            assertCurrent(cancellation);
+            reason = error;
+        }
+        if (!this.#leftOut.has(item)) {
+            this.#leftOut.add(item);
+            console.warn('SugarCubes saves a workflow without a picture ComfyUI could not confirm.', {
+                file: item.file.filename,
+                reason,
+            });
+        }
+        return null;
     }
 }
 /** Retire external work before any new checkpoint or runtime mutation. */

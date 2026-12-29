@@ -23,6 +23,7 @@ import { ComfyDesktopArtifacts } from './ComfyDesktopArtifacts.js';
 import { OutputArtifactClient } from '../../output_saving/OutputArtifactClient.js';
 import { DesktopSessionClient } from '../application/DesktopSessionClient.js';
 import { ComfyAboutInformation } from '../../settings/ComfyAboutInformation.js';
+import { ComfyProducerVersions } from './ComfyProducerVersions.js';
 import { AuthoredEditObservation } from './AuthoredEditObservation.js';
 import { readComfyDraftTimes } from './ComfyWorkflowDraftTimes.js';
 
@@ -63,6 +64,10 @@ export class ComfyDesktopSessionHost {
     if (!transport) return;
     const request: typeof globalThis.fetch = (input, init) => this.window.fetch(input, init);
     const nextId = (): string => this.window.crypto.randomUUID();
+    const versions = new ComfyProducerVersions(
+      () => Reflect.get(this.window, '__COMFYUI_FRONTEND_VERSION__') as unknown,
+      new ComfyAboutInformation(),
+    );
     const runtime = new ComfyDesktopSessionRuntime({
       ...this.options,
       scope: transport.scope,
@@ -91,16 +96,7 @@ export class ComfyDesktopSessionHost {
         new OutputArtifactClient(request),
         new BrowserDesktopAssets(transport, request, this.window),
       ),
-      versions: async () => {
-        const metadata = await new ComfyAboutInformation().load();
-        const frontend: unknown = Reflect.get(this.window, '__COMFYUI_FRONTEND_VERSION__');
-        return {
-          frontend: typeof frontend === 'string' && frontend.length ? frontend : 'Unavailable',
-          sugarcubes:
-            metadata.components.find((component) => component.name === 'SugarCubes')?.version ??
-            'Unavailable',
-        };
-      },
+      versions: () => versions.read(),
     });
     this.#runtime = runtime;
     try {

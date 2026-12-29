@@ -21,7 +21,7 @@ const WORKSPACE_GRAPH_BYTES = 128 * 1024 * 1024;
 /** Keep checkpoint inventory and bounded DTO admission together; this owner never changes workflow state. */
 export class ComfyDesktopCapture {
     options;
-    /** Each workflow's last durable entry, available if its live capture fails. */
+    /** Each workflow's last durable entry: the finals already kept, and the fallback if its live capture fails. */
     #kept = new Map();
     #candidate = null;
     #retry = new Map();
@@ -174,7 +174,7 @@ export class ComfyDesktopCapture {
         const input = this.options.input.get(binding.entryId) ?? null;
         const scroll = this.options.presentation.captureScroll(context.sessionId);
         const submissions = this.options.submissions.read(binding.entryId);
-        const receipts = this.options.outputs.prepare(binding, this.options.scope.backend, result);
+        const receipts = this.options.outputs.prepare(binding, this.options.scope.backend, result, this.#kept.get(binding.entryId)?.outputs ?? []);
         const route = readComfyWorkflowInputState(JSON.parse(document.graphJson))?.route ?? 'output';
         const view = this.options.canvas.capture(context, binding, this.options.identities, preferences, route);
         const sources = this.options.identities.inventory(binding.entryId);

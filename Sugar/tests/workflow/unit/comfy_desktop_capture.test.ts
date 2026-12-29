@@ -128,6 +128,56 @@ test('a workflow that cannot be captured again keeps its last durable state inst
   warn.mockRestore();
 });
 
+test('a capture is told which finals the last durable checkpoint already holds', async () => {
+  const shared = desktopSessionFixture();
+  const entry = shared.checkpoint.entries[0];
+  if (!entry?.outputs.length) throw new Error('The fixture needs a recorded final.');
+  const context = { sessionId: 'workflow:durable', generation: 0, title: 'Durable' };
+  const binding: SessionBinding = {
+    entryId: entry.id,
+    runtimeSession: context.sessionId,
+    generation: 0,
+    graphRevision: entry.document.graphRevision,
+    sourceRevision: entry.sourceRevision,
+    navigationRevision: entry.navigationRevision,
+  };
+  const told: unknown[] = [];
+  const capture = new ComfyDesktopCapture({
+    execution: {
+      sessions: { read: () => ({ open: [context], active: context, loading: false }) },
+      results: { read: () => ({ outputs: [] }) },
+    },
+    documents: { capture: () => entry.document },
+    bindings: { fence: () => ({ revision: 1, bindings: [binding] }) },
+    outputs: {
+      prepare: (_binding: unknown, _backend: unknown, _result: unknown, durable: unknown) => {
+        told.push(durable);
+        return async () => entry.outputs;
+      },
+    },
+    identities: { inventory: () => entry.sources },
+    submissions: { read: () => entry.submissions },
+    canvas: { capture: () => () => entry.view },
+    presentation: {
+      capture: () => ({ canvas: true, masonry: false, editorWidth: 0 }),
+      captureScroll: () => null,
+    },
+    input: new Map(),
+    assets: new Map(shared.checkpoint.assets.map((asset) => [asset.digest, asset])),
+    scope: shared.checkpoint.scope,
+    versions: async () => ({ frontend: '1', sugarcubes: '1' }),
+    now: () => 1,
+    previousId: () => null,
+    assertCurrent: () => {},
+  } as unknown as ConstructorParameters<typeof ComfyDesktopCapture>[0]);
+  const id = shared.checkpoint.id;
+  await capture.capture(id, 5, new DesktopSessionCancellation());
+  const saved = await capture.capture(id, 6, new DesktopSessionCancellation());
+  capture.acknowledge(saved.id, saved.revision);
+  await capture.capture(id, 7, new DesktopSessionCancellation());
+  expect(told).toEqual([[], [], entry.outputs]);
+});
+
 test('closing one of five tabs during receipt delivery retries the inventory and reuses unchanged peers', async () => {
   const shared = desktopSessionFixture();
   const entry = shared.checkpoint.entries[1];

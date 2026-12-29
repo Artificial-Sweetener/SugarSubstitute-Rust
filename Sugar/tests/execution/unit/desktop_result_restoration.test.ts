@@ -15,6 +15,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise immutable final import through the actual result and scene owners with no live job resurrection. */
+import { jest } from '@jest/globals';
 import { desktopSessionFixture } from '../../workflow/support/desktop_session.js';
 import { restoreDesktopResults } from '../../../frontend/comfyui/ui/execution/application/WorkflowDesktopResultImport.js';
 import { WorkflowDesktopOutputs } from '../../../frontend/comfyui/ui/execution/application/WorkflowDesktopOutputs.js';
@@ -141,6 +142,7 @@ test('imports exact UUID finals and sparse batch positions with a restore-only p
     f.binding,
     f.checkpoint.scope.backend,
     result!,
+    [],
   )(new DesktopSessionCancellation());
   expect(captured).toEqual(f.entry.outputs);
   expect(f.requests()).toBe(1);
@@ -170,6 +172,7 @@ test('unavailable and changed artifacts retain exact membership and survive reca
       f.binding,
       f.checkpoint.scope.backend,
       store.read(f.context.sessionId)!,
+      [],
     )(new DesktopSessionCancellation()),
   ).toEqual(f.entry.outputs);
   expect(f.requests()).toBe(1);
@@ -231,35 +234,106 @@ test('a newer real run keeps its finals and blocks a delayed restored import', a
   expect(store.read(f.context.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe('live.png');
 });
 
-test('initial receipt refusal preserves the visible source final for a later successful capture', async () => {
-  const f = fixture(false);
+/** Deliver one live final of the accepted prompt, as a run does. */
+function liveFinal(f: ReturnType<typeof fixture>): WorkflowResultStore {
+  const accepted = f.entry.submissions[0];
+  const recorded = accepted?.sources[0];
+  if (!accepted || !recorded) throw new Error('The fixture needs a frozen prompt source.');
   const store = new WorkflowResultStore();
   store.synchronize([f.context]);
   const source = {
-    id: outputSourceId('7'),
-    executionPath: 'cube/7',
-    label: 'Changed label',
+    id: outputSourceId(recorded.nodeId),
+    executionPath: recorded.executionPath,
+    label: 'Final',
     breadcrumb: [],
     order: 0,
   };
   const run = {
     session: f.context,
-    promptId: promptId('accepted-prompt-1'),
-    order: 1,
+    promptId: promptId(accepted.promptId),
+    order: accepted.runOrder,
     status: 'running' as const,
     sources: [source],
   };
   const media = decodeComfyMedia({ images: [{ filename: 'final.png' }] });
   if (!media) throw new Error('Missing media.');
   store.retain({ run, source, ...media, merge: false, delivery: 'live' });
+  return store;
+}
+
+test.each([
+  ['refused', async () => ({ available: false, code: 'missing', message: 'Gone.' }) as const],
+  [
+    'unanswered',
+    async () => {
+      throw new TypeError('Failed to fetch');
+    },
+  ],
+])(
+  'a final whose receipt is %s is left out of this capture and taken into a later one',
+  async (_, answer) => {
+    const f = fixture();
+    const store = liveFinal(f);
+    const receipt = f.artifacts.receipt;
+    f.artifacts.receipt = answer;
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const capture = () =>
+      f.outputs.prepare(
+        f.binding,
+        f.checkpoint.scope.backend,
+        store.read(f.context.sessionId)!,
+        [],
+      )(new DesktopSessionCancellation());
+    expect(await capture()).toEqual([]);
+    expect(await capture()).toEqual([]);
+    expect(warn).toHaveBeenCalledTimes(1);
+    warn.mockRestore();
+    expect(store.read(f.context.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe('final.png');
+    f.artifacts.receipt = receipt;
+    expect(await capture()).toHaveLength(1);
+  },
+);
+
+test('a final in the last durable checkpoint stays recorded without asking ComfyUI again', async () => {
+  const f = fixture();
+  const store = liveFinal(f);
+  const result = store.read(f.context.sessionId)!;
+  const durable = await f.outputs.prepare(
+    f.binding,
+    f.checkpoint.scope.backend,
+    result,
+    [],
+  )(new DesktopSessionCancellation());
+  expect(durable).toHaveLength(1);
+  expect(f.requests()).toBe(1);
+  f.artifacts.receipt = async () => {
+    throw new Error('A recorded final was asked for again.');
+  };
+  expect(
+    await f.outputs.prepare(
+      f.binding,
+      f.checkpoint.scope.backend,
+      result,
+      durable,
+    )(new DesktopSessionCancellation()),
+  ).toEqual(durable);
+});
+
+test('a capture cancelled while a receipt is awaited ends as cancelled, not without its final', async () => {
+  const f = fixture();
+  const cancellation = new DesktopSessionCancellation();
+  f.artifacts.receipt = async () => {
+    cancellation.cancel();
+    throw new DOMException('Aborted', 'AbortError');
+  };
   await expect(
     f.outputs.prepare(
       f.binding,
       f.checkpoint.scope.backend,
-      store.read(f.context.sessionId)!,
-    )(new DesktopSessionCancellation()),
-  ).rejects.toThrow('unavailable');
-  expect(store.read(f.context.sessionId)?.outputs[0]?.items[0]?.file.filename).toBe('final.png');
+      liveFinal(f).read(f.context.sessionId)!,
+      [],
+    )(cancellation),
+  ).rejects.toMatchObject({ code: 'cancelled' });
 });
 
 test('a failed replacement group keeps the prior visible final tied to its accepted scene', async () => {
@@ -307,6 +381,7 @@ test('a failed replacement group keeps the prior visible final tied to its accep
     f.binding,
     f.checkpoint.scope.backend,
     result,
+    [],
   )(new DesktopSessionCancellation());
   expect(outputs).toMatchObject([{ promptId: accepted.promptId, scene: accepted.scene }]);
 });
@@ -367,6 +442,7 @@ test('a long batch keeps its accepted source and run throughout delayed receipt 
     f.binding,
     f.checkpoint.scope.backend,
     store.read(f.context.sessionId)!,
+    [],
   )(new DesktopSessionCancellation());
   expect(captured.map((item) => item.file.filename)).toEqual(images.map((item) => item.filename));
   expect(new Set(captured.map((item) => item.id)).size).toBe(images.length);
@@ -402,6 +478,7 @@ test('workflow snapshot source identity retains its observed graph revision and 
     edited,
     f.checkpoint.scope.backend,
     result,
+    [],
   )(new DesktopSessionCancellation());
   expect(captured[0]?.sourceId).toBe(expected?.id);
   expect(

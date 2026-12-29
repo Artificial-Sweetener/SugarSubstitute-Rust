@@ -1626,6 +1626,7 @@
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSnapshots.ts",
+  "frontend/comfyui/ui/workflow/infrastructure/ComfyProducerVersions.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowComposition.ts",
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts",
