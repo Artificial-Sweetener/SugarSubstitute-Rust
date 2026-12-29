@@ -21,6 +21,7 @@
  * draws those at other sizes, so the stated heights no longer fit and would push the card past
  * its node. A row the user dragged to a height of its own keeps exactly that height.
  */
+import { HostSurfaceObserver } from '../../core/HostSurfaceObserver.js';
 /** State on a row whose height Comfy states. */
 export const GROWING_ROW = 'data-sc-style-grows';
 /** State on a field list holding such a row: the list fills the card so its rows can share it. */
@@ -30,40 +31,49 @@ export const GROWING_ROW_SHARE = '--sc-row-share';
 /** Own the marks of growing rows and follow the heights Comfy states for them. */
 export class NativeGrowingRows {
     #rows = new Map();
-    #observer = null;
+    #lists = new Map();
     /** Follow the rows of one card's field list, reading each through its present field. */
-    follow(rows) {
+    follow(list, rows) {
+        if (!this.#lists.has(list))
+            this.#lists.set(list, this.#observe(list));
         for (const row of rows) {
-            const { element } = row;
-            const followed = this.#rows.has(element);
-            this.#rows.set(element, row);
-            const view = element.ownerDocument.defaultView;
-            if (!followed && view) {
-                this.#observer ??= new view.MutationObserver((changes) => {
-                    for (const { target } of changes) {
-                        const changed = target instanceof view.HTMLElement && this.#rows.get(target);
-                        if (changed)
-                            share(changed);
-                    }
-                });
-                this.#observer.observe(element, { attributes: true, attributeFilter: ['style'] });
-            }
+            this.#rows.set(row.element, row);
             share(row);
         }
     }
-    /** Forget rows whose cards were retired. */
+    /** Forget lists and rows whose cards were retired. */
     prune() {
         for (const row of this.#rows.keys())
             if (!row.isConnected)
                 this.#rows.delete(row);
+        for (const [list, observer] of this.#lists) {
+            if (list.isConnected)
+                continue;
+            observer.disconnect();
+            this.#lists.delete(list);
+        }
     }
     /** Give every row back the height Comfy states when themed presentation ends. */
     clear() {
-        this.#observer?.disconnect();
-        this.#observer = null;
+        for (const observer of this.#lists.values())
+            observer.disconnect();
+        this.#lists.clear();
         for (const row of this.#rows.keys())
             release(row);
         this.#rows.clear();
+    }
+    /** Comfy states a height as the row's own style; the card's fields arrive through `follow`. */
+    #observe(list) {
+        return new HostSurfaceObserver(list, `[${GROWING_ROW}]`, (changes) => {
+            for (const { element } of changes) {
+                const row = this.#rows.get(element);
+                if (row)
+                    share(row);
+            }
+        }, {
+            attributes: ['style'],
+            attributeSurface: (target) => target instanceof HTMLElement && this.#rows.has(target) ? target : null,
+        });
     }
 }
 /** State one row's share from its present height, unless it has none or its user chose it. */

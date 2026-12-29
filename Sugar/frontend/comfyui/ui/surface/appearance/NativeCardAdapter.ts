@@ -185,7 +185,7 @@ export class NativeCardAdapter {
       mark(container, 'fields', annotated);
       const containerFields: NativeFieldDescriptor[] = [];
       const candidates = indexFieldComponents(widgets);
-      this.#growing.follow(growingRows(container, candidates));
+      this.#growing.follow(container, growingRows(container, candidates));
       const rows = new Map<string, HTMLElement>();
       for (const child of Array.from(container.children)) {
         if (!(child instanceof HTMLElement)) continue;

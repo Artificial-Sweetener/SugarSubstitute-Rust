@@ -30,7 +30,6 @@ interface Row {
 function row(height: string, chosen: number | null = null): Row {
   const element = document.createElement('div');
   element.style.height = height;
-  document.body.append(element);
   return { element, chosen, userHeight: () => rows.get(element)!.chosen };
 }
 const rows = new Map<HTMLElement, Row>();
@@ -38,19 +37,26 @@ function made(...all: Row[]): Row[] {
   for (const one of all) rows.set(one.element, one);
   return all;
 }
+/** The rows in a field list of their own, as a card shows them. */
+function listOf(...all: Row[]): HTMLElement {
+  const list = document.createElement('div');
+  list.append(...all.map(({ element }) => element));
+  document.body.append(list);
+  return list;
+}
 const share = ({ element }: Row) =>
   element.hasAttribute(GROWING_ROW) ? element.style.getPropertyValue(GROWING_ROW_SHARE) : null;
 const settled = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 test('a row with a stated height gets it as its share, and a row without one is left alone', () => {
   const all = made(row('170.5px'), row('82px'), row(''));
-  new NativeGrowingRows().follow(all);
+  new NativeGrowingRows().follow(listOf(...all), all);
   expect(all.map(share)).toEqual(['170.5', '82', null]);
 });
 
 test('a row keeps exactly the height its user drags it to, and the others go on sharing', async () => {
   const [prompt, other] = made(row('170px'), row('170px')) as [Row, Row];
-  new NativeGrowingRows().follow([prompt, other]);
+  new NativeGrowingRows().follow(listOf(prompt, other), [prompt, other]);
   prompt.chosen = 210;
   prompt.element.style.height = '210px';
   other.element.style.height = '191px';
@@ -65,10 +71,8 @@ test('a row keeps exactly the height its user drags it to, and the others go on 
 
 test('a list is marked while one of its rows grows, and no longer', async () => {
   const [prompt, other] = made(row('170px'), row('170px')) as [Row, Row];
-  const list = document.createElement('div');
-  list.append(prompt.element, other.element);
-  document.body.append(list);
-  new NativeGrowingRows().follow([prompt, other]);
+  const list = listOf(prompt, other);
+  new NativeGrowingRows().follow(list, [prompt, other]);
   expect(list.hasAttribute(GROWING_LIST)).toBe(true);
   prompt.element.style.height = '';
   await settled();
@@ -80,7 +84,7 @@ test('a list is marked while one of its rows grows, and no longer', async () => 
 
 test('a share appears with a stated height and goes with it', async () => {
   const [late] = made(row('')) as [Row];
-  new NativeGrowingRows().follow([late]);
+  new NativeGrowingRows().follow(listOf(late), [late]);
   late.element.style.height = '60px';
   await settled();
   expect(share(late)).toBe('60');
@@ -93,10 +97,22 @@ test('a share appears with a stated height and goes with it', async () => {
 test('the host has its stated heights back when the style ends', async () => {
   const [prompt] = made(row('82px')) as [Row];
   const growing = new NativeGrowingRows();
-  growing.follow([prompt]);
+  growing.follow(listOf(prompt), [prompt]);
   growing.clear();
   prompt.element.style.height = '90px';
   await settled();
   expect(share(prompt)).toBeNull();
   expect(prompt.element.style.height).toBe('90px');
+});
+
+test('a retired card is no longer followed', async () => {
+  const [prompt] = made(row('82px')) as [Row];
+  const growing = new NativeGrowingRows();
+  const list = listOf(prompt);
+  growing.follow(list, [prompt]);
+  list.remove();
+  growing.prune();
+  prompt.element.style.height = '90px';
+  await settled();
+  expect(share(prompt)).toBe('82');
 });

@@ -60,12 +60,8 @@ export class NativeCanvasAttachment {
     #backdrops = null;
     #overlay;
     #editing;
-    #stopView;
-    #stopTransfer;
-    #stopCamera;
-    #keyboard;
-    #stopFocusRequests;
-    #stopRoute;
+    /** Ends each part this attachment holds; closing runs it backwards. */
+    #cleanup;
     /** Fixed per attachment; changed host capabilities rebuild the attachment. */
     #comparison;
     /** Present only for a host that paints overview cells; fixed like the comparison flag. */
@@ -225,48 +221,45 @@ export class NativeCanvasAttachment {
             viewport: (command, scope) => this.#native.viewport(command, scope),
             accepts: () => !this.#disposed && options.accepts(),
         });
-        this.#stopCamera =
-            host?.camera?.listen((change) => {
-                if (nativeCanvasAddressed(options.address, change.address))
-                    this.#native.settled(change.selectionRevision, change.viewport);
-            }) ?? (() => { });
-        this.#stopTransfer =
-            options.transferChanged?.(() => {
-                this.#overview?.invalidateDrag();
-                if (this.#ready)
-                    this.#status.changed(true);
-            }) ?? (() => { });
+        const stopCamera = host?.camera?.listen((change) => {
+            if (nativeCanvasAddressed(options.address, change.address))
+                this.#native.settled(change.selectionRevision, change.viewport);
+        });
+        const stopTransfer = options.transferChanged?.(() => {
+            this.#overview?.invalidateDrag();
+            if (this.#ready)
+                this.#status.changed(true);
+        });
         this.#reveal = new NativeCanvasPendingReveal({
             dispatch: (target) => this.#dispatchReveal(target),
             revision: () => options.views.read(options.address.viewId).revision,
             report: (error) => options.report(error, null),
         });
-        this.#keyboard = new CanvasViewportKeyboard(this.viewport, this.port, options.report);
+        const keyboard = new CanvasViewportKeyboard(this.viewport, this.port, options.report);
         this.viewport.addEventListener('pointerdown', this.#focusViewport);
-        this.#stopFocusRequests = options.route?.subscribeFocus(this.#takeFocus) ?? (() => { });
+        const stopFocusRequests = options.route?.subscribeFocus(this.#takeFocus);
         // The Input route withdraws the Output preview, which otherwise locks the viewer controls.
-        this.#stopRoute = options.route?.subscribe(() => this.refresh()) ?? (() => { });
+        const stopRoute = options.route?.subscribe(() => this.refresh());
         this.#readiness = new NativeCanvasReadiness();
         this.ready = this.#readiness.ready;
-        const cleanup = [
-            () => this.#readiness.dispose(),
-            () => this.#keyboard.dispose(),
-            () => this.#reveal.drop(),
-            () => this.viewport.removeEventListener('pointerdown', this.#focusViewport),
-            this.#stopFocusRequests,
-            this.#stopRoute,
-            () => this.#native.dispose(),
-            () => this.#inspection.dispose(),
-            this.#stopCamera,
+        this.#cleanup = [
             () => this.#overview?.dispose(),
+            () => stopCamera?.(),
+            () => this.#inspection.dispose(),
+            () => void this.#native.dispose(),
             () => this.#media.dispose(),
-            () => this.#status.dispose(),
             () => this.port.dispose(),
-            this.#stopTransfer,
+            () => this.#status.dispose(),
+            () => stopTransfer?.(),
+            () => stopRoute?.(),
+            () => stopFocusRequests?.(),
+            () => this.viewport.removeEventListener('pointerdown', this.#focusViewport),
+            () => this.#reveal.drop(),
+            () => keyboard.dispose(),
         ];
         try {
             this.#overlay = mountCanvasOverlay(overlay, this.port, options.report, element, undefined, options.route ?? null);
-            cleanup.push(() => this.#overlay.dispose());
+            this.#cleanup.push(() => this.#overlay.dispose());
             this.#editing = mountCanvasEditOverlay({
                 root: editing,
                 scope: element,
@@ -276,17 +269,16 @@ export class NativeCanvasAttachment {
                 sliders: (document, option, input) => new StyledNumericSlider(document, option, input),
                 report: (error) => options.report(error, null),
             });
-            cleanup.push(() => this.#editing.dispose());
+            this.#cleanup.push(() => this.#editing.dispose());
             if (nativeCanvasBackdrop(host)) {
                 this.#backdrops = new NativeCanvasBackdrops(element, () => this.#publish(), nativeCanvasBackdropLimit(host, options.declaresBackdropRegions?.() === true));
-                cleanup.push(() => this.#backdrops?.dispose());
+                this.#cleanup.push(() => this.#backdrops?.dispose());
             }
             this.#geometry = new CanvasSurfaceGeometryObserver(this.viewport, options.frames, (geometry) => this.#observeGeometry(geometry), 
             // The host routes OS gestures itself, around the web content the page reports covering it.
             nativeCanvasInput(host) ? new NativeCanvasOcclusions(element, this.viewport) : null, this.#backdrops);
-            cleanup.push(() => this.#geometry.dispose());
-            this.#stopView = options.views.subscribe(options.address.viewId, () => this.refresh());
-            cleanup.push(this.#stopView);
+            this.#cleanup.push(() => this.#geometry.dispose());
+            this.#cleanup.push(options.views.subscribe(options.address.viewId, () => this.refresh()));
             this.#ready = true;
             this.#resize(this.#geometry.read());
             this.refresh();
@@ -294,12 +286,7 @@ export class NativeCanvasAttachment {
             options.route?.surfaced();
         }
         catch (error) {
-            this.#ready = false;
-            this.#disposed = true;
-            for (const stop of cleanup.reverse())
-                stop();
-            options.views.releaseAttachment(options.address);
-            element.replaceChildren();
+            this.#close();
             throw error;
         }
     }
@@ -389,32 +376,20 @@ export class NativeCanvasAttachment {
     }
     /** Release the native surface and shared controls before retiring their view lease. */
     dispose() {
-        if (this.#disposed)
-            return this.#native.dispose();
+        if (!this.#disposed)
+            this.#close();
+        return this.#native.dispose();
+    }
+    /** End every part this attachment took, whether it was mounted in full or failed midway. */
+    #close() {
         this.#disposed = true;
         this.#ready = false;
         this.#readiness.dispose();
-        this.#keyboard.dispose();
-        this.#reveal.drop();
-        this.viewport.removeEventListener('pointerdown', this.#focusViewport);
-        this.#stopFocusRequests();
-        this.#stopRoute();
-        this.#stopView();
-        this.#stopTransfer();
-        this.#status.dispose();
-        this.port.dispose();
-        this.#geometry.dispose();
-        this.#overlay.dispose();
-        this.#editing.dispose();
-        this.#media.dispose();
-        const released = this.#native.dispose();
-        this.#inspection.dispose();
-        this.#stopCamera();
-        this.#overview?.dispose();
+        for (const end of this.#cleanup.reverse())
+            end();
         this.options.views.releaseAttachment(this.options.address);
         this.element.replaceChildren();
         this.element.classList.remove('sc-output-overview-mode');
-        return released;
     }
     /** Dispatch a reveal through the shared command port, which requires committed acceptance. */
     async #dispatchReveal(target) {

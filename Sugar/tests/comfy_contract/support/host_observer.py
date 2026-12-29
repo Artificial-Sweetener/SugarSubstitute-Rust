@@ -703,7 +703,9 @@ def install() -> None:
         token = uuid4().hex
         prefix = request.query.get("prefix", "compatibility-refresh")
         if not prefix.replace("-", "").isalnum():
-            raise web.HTTPBadRequest(text="A model prefix holds letters, digits and dashes.")
+            raise web.HTTPBadRequest(
+                text="A model prefix holds letters, digits and dashes."
+            )
         model = source.with_name(f"{prefix}-{token}.safetensors")
         model.write_bytes(source.read_bytes())
         refreshed_models[token] = model
