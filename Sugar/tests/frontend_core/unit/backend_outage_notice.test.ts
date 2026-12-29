@@ -71,14 +71,15 @@ test('a running backend says nothing, and the page asks the host once to watch i
   expect(f.notice.canRestart).toBe(false);
 });
 
-test('a stopped backend is announced, offered for restart, restarted on a yes and welcomed back', async () => {
+test('a stopped backend is offered for restart, restarted on a yes and welcomed back', async () => {
   const f = fixture(true);
   f.host(1, 'stopped');
-  expect(f.shown).toEqual(['lasting warn ComfyUI stopped: It cannot be restarted yet.']);
+  // The host is still clearing up what ended; the question follows as soon as it can restart.
+  expect(f.shown).toEqual([]);
   f.host(2, 'retry-ready');
   expect(f.notice.canRestart).toBe(true);
   await f.settle();
-  expect(f.shown.at(-1)).toBe('ask ComfyUI stopped / Restart ComfyUI');
+  expect(f.shown).toEqual(['ask ComfyUI stopped / Restart ComfyUI']);
   expect(f.sent.at(-1)).toEqual({ ...f.envelope, type: 'retry', revision: 2 });
   expect(f.notice.canRestart).toBe(false);
   f.host(3, 'retrying');
@@ -149,15 +150,11 @@ test('only the newest state stands: an earlier notice or open question is withdr
   const retry = jest.fn(() => true);
   notice.state({ status: 'stopped', revision: 1 }, retry, { reload: null, restart: null });
   notice.state({ status: 'retry-ready', revision: 2 }, retry, { reload: null, restart: null });
-  expect(shown).toEqual([
-    'standing It cannot be restarted yet.',
-    'withdrawn It cannot be restarted yet.',
-    'ask ComfyUI stopped',
-  ]);
+  expect(shown).toEqual(['ask ComfyUI stopped']);
   // ComfyUI comes back by another road while the question is still open.
   notice.state({ status: 'running', revision: 3 }, retry, { reload: null, restart: null });
   for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
-  expect(shown.slice(3)).toEqual(['question withdrawn', 'success ComfyUI is running again']);
+  expect(shown.slice(1)).toEqual(['question withdrawn', 'success ComfyUI is running again']);
   expect(retry).not.toHaveBeenCalled();
   expect(ask).not.toBeNull();
   // A declined offer leaves its reminder standing until the state moves on.
@@ -165,7 +162,7 @@ test('only the newest state stands: an earlier notice or open question is withdr
   (ask as unknown as { resolve(value: boolean): void }).resolve(false);
   for (let turn = 0; turn < 4; turn += 1) await Promise.resolve();
   notice.state({ status: 'retrying', revision: 5 }, retry, { reload: null, restart: null });
-  expect(shown.slice(5)).toEqual([
+  expect(shown.slice(3)).toEqual([
     'ask ComfyUI stopped',
     'standing Choose Restart ComfyUI in the application menu when you want it back.',
     'withdrawn Choose Restart ComfyUI in the application menu when you want it back.',
@@ -222,20 +219,36 @@ test('declining or retiring a running restart confirmation never authorizes shut
   }
 });
 
-test('an unacknowledged restart releases its menu and cannot authorize a later outage', async () => {
+test('a restart may take as long as ComfyUI needs to stop, and is asked for once', async () => {
   jest.useFakeTimers();
   try {
     const f = fixture(true, { reload: true, restart: true });
     f.host(1, 'running');
     f.notice.restart();
     await f.settle();
-    jest.advanceTimersByTime(15000);
-    expect(f.notice.canRestart).toBe(true);
-    expect(f.shown.at(-1)).toContain('has not stopped');
-    f.host(2, 'retry-ready');
+    await jest.advanceTimersByTimeAsync(600_000);
+    expect(f.shown).toEqual(['ask Restart ComfyUI? / Restart ComfyUI']);
+    expect(f.notice.canRestart).toBe(false);
+    f.host(2, 'stopped');
+    f.host(3, 'retry-ready');
     await f.settle();
-    expect(f.confirm).toHaveBeenCalledTimes(2);
+    expect(f.confirm).toHaveBeenCalledTimes(1);
+    expect(f.sent.at(-1)).toEqual({ ...f.envelope, type: 'retry', revision: 3 });
   } finally {
     jest.useRealTimers();
   }
+});
+
+test('a restart the host refuses is told at once and cannot authorize a later outage', async () => {
+  const f = fixture(true, { reload: true, restart: true });
+  f.host(1, 'running');
+  f.notice.restart();
+  await f.settle();
+  // The host answers a refused restart by stating again that ComfyUI runs.
+  f.host(2, 'running');
+  expect(f.shown.at(-1)).toBe('warn ComfyUI was not restarted');
+  expect(f.notice.canRestart).toBe(true);
+  f.host(3, 'retry-ready');
+  await f.settle();
+  expect(f.confirm).toHaveBeenCalledTimes(2);
 });

@@ -2,10 +2,12 @@ const STOPPED = 'ComfyUI stopped';
 /**
  * Follow one host's backend and keep the person informed.
  *
- * When ComfyUI stops they are told; once the host can start it again they are asked whether to,
- * and the offer stays in the application menu (`restart`) if they would rather wait. Starting it is
- * never done without them. They are told when a restart begins and when ComfyUI is back. Only
- * the newest state stands on screen: a notice or question about an earlier one is withdrawn.
+ * When ComfyUI stops they are asked whether to restart it, as soon as the host can, and the offer
+ * stays in the application menu (`restart`) if they would rather wait. Starting it is never done
+ * without them. They are told when a restart begins and when ComfyUI is back. Only the newest
+ * state stands on screen: a notice or question about an earlier one is withdrawn. A restart they
+ * asked for lasts until the host answers: ComfyUI stops, however long that takes, or the host
+ * refuses by stating again that it runs.
  */
 export class BackendOutageNotice {
     present;
@@ -14,13 +16,7 @@ export class BackendOutageNotice {
     #controls = null;
     #confirmation = null;
     #restarting = false;
-    #deadline = null;
     #asked = -1;
-    #cancelDeadline() {
-        if (this.#deadline !== null)
-            clearTimeout(this.#deadline);
-        this.#deadline = null;
-    }
     /** Takes back the notice or question now standing for an earlier state. */
     #withdraw = null;
     constructor(present) {
@@ -37,7 +33,6 @@ export class BackendOutageNotice {
     }
     /** Clear stale menu actions and withdraw a question when the document retires. */
     disconnected() {
-        this.#cancelDeadline();
         this.#confirmation?.abort();
         this.#confirmation = null;
         this.#controls = null;
@@ -73,13 +68,7 @@ export class BackendOutageNotice {
             const agreed = await this.present.confirm('Restart ComfyUI?', 'Restarting stops running jobs. Close any other windows using this backend first. This workspace stays open.', 'Restart ComfyUI', question.signal);
             if (agreed && !question.signal.aborted && this.#controls?.restart === request) {
                 this.#restarting = true;
-                this.#deadline = setTimeout(() => {
-                    this.#deadline = null;
-                    this.#restarting = false;
-                    this.present.toast('warn', 'ComfyUI has not stopped', 'Close any other windows using this backend and try again.');
-                }, 15000);
                 if (!request()) {
-                    this.#cancelDeadline();
                     this.#restarting = false;
                     this.present.toast('warn', 'Could not request restart', 'Try again from the application menu.');
                 }
@@ -95,26 +84,23 @@ export class BackendOutageNotice {
     }
     /** Hear the backend's newest state from the host. */
     state(state, retry, controls) {
-        this.#cancelDeadline();
         this.#confirmation?.abort();
         this.#confirmation = null;
         this.#controls = state.status === 'running' ? controls : null;
         this.#retry = state.status === 'retry-ready' ? retry : null;
         switch (state.status) {
             case 'running':
-                this.#restarting = false;
                 this.#stand(null);
                 if (this.#down)
                     this.present.toast('success', 'ComfyUI is running again', '');
+                else if (this.#restarting)
+                    this.present.toast('warn', 'ComfyUI was not restarted', 'Close any other windows using this backend and try again.');
+                this.#restarting = false;
                 this.#down = false;
                 return;
             case 'stopped':
-                if (this.#restarting) {
-                    this.#down = true;
-                    return;
-                }
-                if (!this.#down)
-                    this.#stand(this.present.standingToast('warn', STOPPED, 'It cannot be restarted yet.'));
+                // The host is still clearing up what ended and says when it can start ComfyUI again.
+                this.#stand(null);
                 this.#down = true;
                 return;
             case 'retrying':
