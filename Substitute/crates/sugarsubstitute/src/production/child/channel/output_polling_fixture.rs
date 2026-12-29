@@ -48,4 +48,16 @@ impl ChildChannel {
         self.client = Some(client.clone());
         Ok(())
     }
+    /// Record a prepared request as written, which only the absent native transport could do.
+    pub(in crate::production::child) fn admitted_fixture(
+        &mut self,
+        header: WireHeader,
+    ) -> Result<()> {
+        self.requests.as_mut().ok_or("Original ledger absent")?.admitted(header)?;
+        Ok(())
+    }
+    /// Whether a request was admitted and now only waits for its reply to be disposed of.
+    pub(in crate::production::child) fn retiring_fixture(&self, header: WireHeader) -> bool {
+        self.requests.as_ref().is_some_and(|requests| requests.retiring(header) == Ok(true))
+    }
 }

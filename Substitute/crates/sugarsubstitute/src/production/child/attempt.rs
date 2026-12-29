@@ -142,7 +142,8 @@ impl ProductionChild {
         self.main.close();
         self.output.close();
         self.fence_acquisition_retirement()?;
-        if self.main.profile().is_some() && !self.shutdown.main_retired {
+        let page_retiring = self.reload.as_ref().is_some_and(reload::FrontendReload::retiring);
+        if self.main.profile().is_some() && !self.shutdown.main_retired && !page_retiring {
             let slot = self
                 .commands
                 .iter_mut()

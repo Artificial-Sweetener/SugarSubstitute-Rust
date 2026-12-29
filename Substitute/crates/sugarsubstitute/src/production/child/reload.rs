@@ -38,6 +38,10 @@ impl FrontendReload {
     pub(super) const fn granted(&self) -> bool {
         matches!(self.stage, Stage::Granted)
     }
+    /// Whether this reload has asked for the page it replaces to retire.
+    pub(super) const fn retiring(&self) -> bool {
+        matches!(self.stage, Stage::Retiring)
+    }
 }
 impl ProductionChild {
     /// Retain the authenticated current lease; attached servers have no managed output owner.
@@ -192,8 +196,12 @@ impl ProductionChild {
     /// Retain late closed-operation replies for disposal, never fresh Main admission.
     /// Already-admitted writes keep their original order; a current late grant requires
     /// actual native absence before Root can settle its fresh profile authorization.
+    ///
+    /// A close and the cleanup of a failed attempt both end the open reload here. The cleanup
+    /// retires the page itself and consumes a grant like any other attempt's, so what stays of
+    /// the reload is only a request the parent already has: its reply is still to come.
     pub(super) fn retire_reload_reply(&mut self) -> Result<()> {
-        if !self.shutdown.closing() {
+        if !self.shutdown.closing() && self.attempt.is_none() {
             return Ok(());
         }
         let Some(reload) = &self.reload else {
@@ -201,6 +209,10 @@ impl ProductionChild {
         };
         let (header, admitted) = match reload.stage {
             Stage::Request { header, admitted } => (header, admitted),
+            Stage::Retiring | Stage::Granted if !self.shutdown.closing() => {
+                self.reload = None;
+                return Ok(());
+            }
             Stage::Granted => (self.grant_header.ok_or("Reload grant header absent")?, true),
             Stage::Retiring => return Ok(()),
         };
@@ -229,6 +241,7 @@ impl ProductionChild {
             {
                 if !self.main.construction_pending()
                     && self.main.profile().is_none()
+                    && !self.shutdown.main_retired
                     && !self.shutdown.main_absence_pending
                 {
                     self.push_command(DesktopStartupCommand::ConfirmMainAbsent(next))?;
@@ -246,12 +259,13 @@ impl ProductionChild {
         Ok(())
     }
     /// The composing owner calls after genuine child/native progression; no unrelated completion is required.
-    /// Every pending write retains the original header; close prevents any new-generation effect.
+    /// Every pending write retains the original header; a close or a failed attempt prevents any
+    /// new-generation effect.
     pub(in crate::production) fn advance_reload(
         &mut self,
         prepared: &mut PreparedChildStartup,
     ) -> Result<()> {
-        if self.shutdown.closing() {
+        if self.shutdown.closing() || self.failed || self.attempt.is_some() {
             return Ok(());
         }
         let Some(reload) = &self.reload else {

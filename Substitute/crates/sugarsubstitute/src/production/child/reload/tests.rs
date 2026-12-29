@@ -169,3 +169,69 @@ fn reload_wait_lifts_only_after_admission_and_never_renews_retirement_or_wire_cu
     drop((child, owner));
     Ok(())
 }
+
+/// How far a reload came before its attempt failed.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Reached {
+    Retiring,
+    Prepared,
+    Admitted,
+    Granted,
+}
+
+/// A child whose reload came as far as `reached`, with the request its ledger holds for it.
+fn reloading(
+    reached: Reached,
+) -> Result<(ProductionChild, sugarsubstitute_execution::ExecutionOwner, WireHeader)> {
+    let (mut child, owner, _) = super::super::test_support::child()?;
+    connection_fixture(&mut child, ConnectionBudgetKind::Attached)?;
+    let client = child.client()?.clone();
+    let channel = child.bootstrap.channel_mut();
+    channel.output_polling_fixture(&client, ConnectionId::new(1)?)?;
+    let until = Moment::from_nanos(30_000_000_000);
+    let header = channel.prepare_request(until)?;
+    channel.frontend_reload(header)?;
+    if matches!(reached, Reached::Admitted | Reached::Granted) {
+        channel.admitted_fixture(header)?;
+    }
+    child.reload = Some(FrontendReload {
+        previous: child.identity,
+        next: child.identity,
+        lease: child.lease.ok_or("Fixture lease absent")?,
+        until,
+        origin: None,
+        stage: match reached {
+            Reached::Retiring => Stage::Retiring,
+            Reached::Prepared => Stage::Request { header, admitted: false },
+            Reached::Admitted => Stage::Request { header, admitted: true },
+            Reached::Granted => Stage::Granted,
+        },
+    });
+    Ok((child, owner, header))
+}
+
+/// ComfyUI ended while its page was being reloaded: the start failed, its cleanup made the
+/// parent cancel the reload, and the window took that cancellation for a broken reload and closed.
+#[test]
+fn a_failed_attempt_takes_its_open_reload_with_it() -> Result<()> {
+    for reached in [Reached::Retiring, Reached::Prepared, Reached::Admitted, Reached::Granted] {
+        let (mut child, owner, header) = reloading(reached)?;
+        // The attempt is still live, so its reload is too.
+        child.retire_reload_reply()?;
+        assert!(child.reload.is_some(), "{reached:?}");
+        child.attempt = Some(attempt::AttemptCleanup::boundary_fixture(false, false, false));
+        child.retire_reload_reply()?;
+        // Only a request the parent already has keeps its place, for the reply that ends it.
+        assert_eq!(child.reload.is_some(), reached == Reached::Admitted, "{reached:?}");
+        assert_eq!(
+            child.bootstrap.channel_mut().retiring_fixture(header),
+            reached == Reached::Admitted,
+            "{reached:?}"
+        );
+        if reached == Reached::Prepared {
+            assert!(child.bootstrap.channel_mut().request_prepared(header).is_err());
+        }
+        drop((child, owner));
+    }
+    Ok(())
+}
