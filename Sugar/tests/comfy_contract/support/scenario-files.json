@@ -36,6 +36,7 @@
     "native-registered-display-names"
   ],
   "console-delivery.live.ts": [
+    "console-after-reconnect",
     "native-workspace-console-delivery"
   ],
   "cube-native-editor-actions.live.ts": [

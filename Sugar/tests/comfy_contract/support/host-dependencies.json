@@ -291,7 +291,8 @@
     "host terminal feed method subscribeLogs",
     "host transport addEventListener logs",
     "host transport removeEventListener logs",
-    "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts"
+    "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts",
+    "owner import frontend/comfyui/ui/core/ComfyReconnection.ts"
   ],
   "frontend/comfyui/ui/console/ConsoleCaptionButton.ts": [
     "product CSS custom property --sc-caption-icon",
@@ -696,6 +697,10 @@
   "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": [
     "host queue response collection queue_pending",
     "host queue response collection queue_running"
+  ],
+  "frontend/comfyui/ui/core/ComfyReconnection.ts": [
+    "host transport addEventListener reconnected",
+    "host transport removeEventListener reconnected"
   ],
   "frontend/comfyui/ui/core/ComfyRendererMode.ts": [
     "DOM lookup \".lg-node[data-node-id]\"",
@@ -7333,18 +7338,17 @@
     "host transport addEventListener execution_interrupted",
     "host transport addEventListener execution_start",
     "host transport addEventListener execution_success",
-    "host transport addEventListener reconnected",
     "host transport addEventListener status",
     "host transport removeEventListener execution_error",
     "host transport removeEventListener execution_interrupted",
     "host transport removeEventListener execution_start",
     "host transport removeEventListener execution_success",
-    "host transport removeEventListener reconnected",
     "host transport removeEventListener status",
     "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts",
     "owner import frontend/comfyui/ui/core/ComfyFileView.ts",
     "owner import frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts",
     "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts",
+    "owner import frontend/comfyui/ui/core/ComfyReconnection.ts",
     "owner import frontend/comfyui/ui/surface/frame/queue/ComfyJobRoutes.ts"
   ],
   "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": [

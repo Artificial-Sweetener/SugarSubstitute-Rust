@@ -274,6 +274,7 @@ const workflowWorkspace = createWorkflowWorkspace({
     saving: hostSettingsController.outputSaving,
     report: hostFeedback.failure('SugarCubes output canvas failed', 'Output canvas unavailable'),
     reportSession: desktopSessionFailureReporter(logger, pushToastMessage, readErrorMessage),
+    reportConsole: hostFeedback.failure('SugarCubes console failed', 'Console unavailable'),
 }, {
     stack: createCubeStackCommands({
         document: documentRef ?? document,

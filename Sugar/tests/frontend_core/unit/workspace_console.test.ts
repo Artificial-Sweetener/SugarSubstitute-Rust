@@ -76,25 +76,151 @@ test('the panel shows text literally, keeps its last lines, copies plain text an
   expect(panel.text()).toBe('');
 });
 
+/** The failure ComfyUI's API client raises for a request nothing answered. */
+const unanswered = () => Object.assign(new Error('Network Error'), { isAxiosError: true });
+
 /** A ComfyUI API client whose log feed is driven by the test. */
 function logApi() {
-  const listeners = new Set<(event: Event) => void>();
+  const listeners = new Map<string, Set<(event: Event) => void>>();
+  const on = (type: string) => {
+    const known = listeners.get(type) ?? new Set<(event: Event) => void>();
+    listeners.set(type, known);
+    return known;
+  };
+  const raise = (type: string, detail: unknown) => {
+    for (const listener of on(type)) listener(new CustomEvent(type, { detail }));
+  };
   const api = {
+    away: false,
+    kept: [{ t: '2026-01-01T00:00:00.100000', m: 'kept line' }],
+    /** Whether this ComfyUI streams its output to the page. */
+    streaming: false,
     subscribed: [] as boolean[],
-    getRawLogs: async () => ({ entries: [{ m: 'kept line' }] }),
+    getRawLogs: async () => {
+      if (api.away) throw unanswered();
+      return { entries: [...api.kept] };
+    },
     subscribeLogs: async (enabled: boolean) => {
+      if (api.away) throw unanswered();
+      api.streaming = enabled;
       api.subscribed.push(enabled);
     },
-    addEventListener: (_type: string, listener: (event: Event) => void) => listeners.add(listener),
-    removeEventListener: (_type: string, listener: (event: Event) => void) =>
-      listeners.delete(listener),
-    emit: (message: string) => {
-      for (const listener of listeners)
-        listener(new CustomEvent('logs', { detail: { entries: [{ m: message }] } }));
+    addEventListener: (type: string, listener: (event: Event) => void) => on(type).add(listener),
+    removeEventListener: (type: string, listener: (event: Event) => void) =>
+      on(type).delete(listener),
+    /** Write one line as ComfyUI does: keep it, and stream it to a subscribed page. */
+    write: (at: string, message: string) => {
+      const entry = { t: at, m: message };
+      api.kept.push(entry);
+      if (api.streaming) raise('logs', { entries: [entry] });
+    },
+    /** End this ComfyUI: what it kept and who listened is gone with it. */
+    stop: () => {
+      api.away = true;
+      api.kept = [];
+      api.streaming = false;
+    },
+    /** Start another ComfyUI, which the page's connection finds. */
+    start: () => {
+      api.away = false;
+      raise('reconnected', null);
     },
   };
   return api;
 }
+
+/** The frame's console over a driven log feed, with every failure it reports. */
+function frameConsole(api: ReturnType<typeof logApi>) {
+  document.documentElement.setAttribute('data-sc-substitute-frame', '');
+  const host = document.createElement('div');
+  document.body.append(host);
+  const failures: unknown[] = [];
+  const console = new WorkspaceConsole({
+    document,
+    app: { api, extensionManager: { command: { execute: jest.fn() } } },
+    getHost: () => host,
+    reserve: () => undefined,
+    report: (error) => failures.push(error),
+  });
+  console.setup();
+  const lines = () =>
+    [...host.querySelectorAll('.sc-console__line')].map((line) => line.textContent);
+  return { console, failures, lines };
+}
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+test('an open console goes on with the output of the ComfyUI that comes back', async () => {
+  const api = logApi();
+  const { console, failures, lines } = frameConsole(api);
+  console.toggle();
+  await settle();
+  api.write('2026-01-01T00:00:01', 'before the restart');
+  api.stop();
+  await settle();
+  api.write('2026-01-01T00:00:09', 'starting again');
+  api.start();
+  await settle();
+  api.write('2026-01-01T00:00:10', 'after the restart');
+  expect(lines()).toEqual([
+    'kept line',
+    'before the restart',
+    'starting again',
+    'after the restart',
+  ]);
+  expect(failures).toEqual([]);
+  console.dispose();
+});
+
+test('a connection that only dropped repeats no line of the console', async () => {
+  const api = logApi();
+  const { console, lines } = frameConsole(api);
+  console.toggle();
+  await settle();
+  api.write('2026-01-01T00:00:01', 'one');
+  // ComfyUI forgets a page whose connection ends, and writes on meanwhile.
+  api.streaming = false;
+  api.write('2026-01-01T00:00:01', 'two');
+  api.start();
+  await settle();
+  api.write('2026-01-01T00:00:02', 'three');
+  expect(lines()).toEqual(['kept line', 'one', 'two', 'three']);
+  console.dispose();
+});
+
+test('opening and closing the console while ComfyUI is away reports nothing', async () => {
+  const api = logApi();
+  api.stop();
+  const { console, failures, lines } = frameConsole(api);
+  console.toggle();
+  await settle();
+  console.toggle();
+  await settle();
+  console.toggle();
+  await settle();
+  expect(failures).toEqual([]);
+  api.write('2026-01-01T00:00:09', 'starting again');
+  api.start();
+  await settle();
+  expect(lines()).toEqual(['starting again']);
+  console.dispose();
+  await settle();
+  expect(failures).toEqual([]);
+});
+
+test('a ComfyUI that refuses the console its output is reported', async () => {
+  const api = logApi();
+  const refused = Object.assign(new Error('Request failed with status code 500'), {
+    isAxiosError: true,
+    response: { status: 500 },
+  });
+  api.getRawLogs = () => Promise.reject(refused);
+  const { console, failures } = frameConsole(api);
+  console.toggle();
+  await settle();
+  expect(failures).toEqual([refused]);
+  console.dispose();
+});
 
 test('inside the SugarSubstitute frame the console docks under the card column and follows ComfyUI', async () => {
   document.documentElement.setAttribute('data-sc-substitute-frame', '');
@@ -116,7 +242,7 @@ test('inside the SugarSubstitute frame the console docks under the card column a
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(host.querySelector('.sc-console')).not.toBeNull();
   expect(host.style.getPropertyValue('--sc-console-inset')).toBe('200px');
-  api.emit('live line');
+  api.write('2026-01-01T00:00:01', 'live line');
   expect(host.querySelector('.sc-console__output')?.textContent).toContain('kept line');
   expect(host.querySelector('.sc-console__output')?.textContent).toContain('live line');
   expect(api.subscribed).toEqual([true]);

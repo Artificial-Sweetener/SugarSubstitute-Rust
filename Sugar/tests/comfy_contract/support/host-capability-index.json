@@ -2674,7 +2674,7 @@
       "follow-native-job-execution-progress-and-preview"
     ],
     "host transport addEventListener reconnected": [
-      "refresh-the-generation-queue-on-native-queue-signals"
+      "learn-that-the-page-is-connected-again"
     ],
     "host transport addEventListener status": [
       "refresh-the-generation-queue-on-native-queue-signals"
@@ -2701,7 +2701,7 @@
       "read-and-subscribe-to-the-native-terminal"
     ],
     "host transport removeEventListener reconnected": [
-      "refresh-the-generation-queue-on-native-queue-signals"
+      "learn-that-the-page-is-connected-again"
     ],
     "host transport removeEventListener status": [
       "refresh-the-generation-queue-on-native-queue-signals"
@@ -3666,6 +3666,9 @@
     "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": [
       "read-the-running-and-pending-native-prompt"
     ],
+    "frontend/comfyui/ui/core/ComfyReconnection.ts": [
+      "learn-that-the-page-is-connected-again"
+    ],
     "frontend/comfyui/ui/core/ComfyRendererMode.ts": [
       "resolve-and-observe-the-native-node-renderer"
     ],
@@ -4414,6 +4417,9 @@
     ],
     "console": [
       "contribute-command-definitions-and-menu-placement"
+    ],
+    "console-after-reconnect": [
+      "learn-that-the-page-is-connected-again"
     ],
     "contributions": [
       "contribute-command-definitions-and-menu-placement",
@@ -6153,7 +6159,8 @@
       "read-comfy-s-native-command-keybinding-and"
     ],
     "frontend/comfyui/ui/console/ComfyLogFeed.ts": [
-      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
+      "learn-that-the-page-is-connected-again"
     ],
     "frontend/comfyui/ui/console/ConsoleStyles.ts": [
       "use-native-graph-theme-and-control-css"
@@ -10136,6 +10143,7 @@
       "address-native-media-files",
       "address-the-native-prompt-queue-and-its",
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
+      "learn-that-the-page-is-connected-again",
       "read-the-running-and-pending-native-prompt"
     ],
     "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts": [
@@ -15834,6 +15842,47 @@
           "installed-framed-linear-progress",
           "installed-framed-queue-banner",
           "substitute-extension-strip"
+        ]
+      },
+      "aliases": []
+    },
+    "learn-that-the-page-is-connected-again": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/console/ComfyLogFeed.ts",
+        "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
+      ],
+      "interaction": "Learn that the page has its server connection again",
+      "operation": "subscribe",
+      "outcomes": {
+        "required": [
+          "console-after-reconnect"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/core/ComfyReconnection.ts",
+      "forms": [
+        "host transport addEventListener reconnected",
+        "host transport removeEventListener reconnected"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/comfy_queue_job_source.test.ts::the empty status ComfyUI sends when its connection closes asks nothing of it",
+          "tests/surface/unit/comfy_queue_job_source.test.ts::a queue signal reads once for the source it reaches, and a replaced source answers neither host",
+          "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job",
+          "tests/comfy_contract/integration/execution.live.ts::generation queue observes the browser client execution events and restores the job workflow name",
+          "tests/frontend_core/unit/workspace_console.test.ts::an open console goes on with the output of the ComfyUI that comes back",
+          "tests/comfy_contract/integration/console-delivery.live.ts::the open Workspace Console goes on after the page lost its connection"
+        ],
+        "contracts": [
+          "console-after-reconnect"
         ]
       },
       "aliases": []
@@ -23673,13 +23722,11 @@
         "host transport addEventListener execution_interrupted",
         "host transport addEventListener execution_start",
         "host transport addEventListener execution_success",
-        "host transport addEventListener reconnected",
         "host transport addEventListener status",
         "host transport removeEventListener execution_error",
         "host transport removeEventListener execution_interrupted",
         "host transport removeEventListener execution_start",
         "host transport removeEventListener execution_success",
-        "host transport removeEventListener reconnected",
         "host transport removeEventListener status"
       ],
       "proof": {

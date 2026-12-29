@@ -580,24 +580,28 @@ test('the Comfy console replays kept lines and streams new lines only to its cur
     const url = '/extensions/SugarCubes/comfyui/ui/console/ComfyLogFeed.js';
     const { ComfyLogFeed }: typeof import('../../../frontend/comfyui/ui/console/ComfyLogFeed.js') =
       await import(url);
-    const reader = new ComfyLogFeed(api);
+    const refused: string[] = [];
+    const reader = new ComfyLogFeed(api, (error) => refused.push(String(error)));
     const live: string[] = [];
-    const history = await reader.open((lines) => live.push(...lines));
-    return { reader, live, history };
+    reader.open((lines) => live.push(...lines));
+    return { reader, live, refused };
   });
   try {
-    const replay = await feed.evaluate(
-      ({ history }, kept) => history.filter((line) => kept.includes(line)),
-      kept,
-    );
-    expect(replay, 'The raw Comfy history must retain both lines in order').toEqual(kept);
+    const shown = (sample: string[]) =>
+      feed.evaluate(({ live }, sample) => live.filter((line) => sample.includes(line)), sample);
+    await expect
+      .poll(() => shown(kept), {
+        message: 'The raw Comfy history must retain both lines in order',
+      })
+      .toEqual(kept);
+    const replay = await shown(kept);
+    expect(
+      await feed.evaluate(({ refused }) => refused),
+      'Comfy must accept the page as a reader of its output',
+    ).toEqual([]);
     const first = await writeSample();
     await expect
-      .poll(
-        () =>
-          feed.evaluate(({ live }, sample) => live.filter((line) => sample.includes(line)), first),
-        { message: 'Comfy must stream both log lines in order' },
-      )
+      .poll(() => shown(first), { message: 'Comfy must stream both log lines in order' })
       .toEqual(first);
     await feed.evaluate(({ reader }) => reader.close());
     const witness = await page.evaluateHandle(async () => {
@@ -606,12 +610,17 @@ test('the Comfy console replays kept lines and streams new lines only to its cur
       const {
         ComfyLogFeed,
       }: typeof import('../../../frontend/comfyui/ui/console/ComfyLogFeed.js') = await import(url);
-      const reader = new ComfyLogFeed(api);
+      const reader = new ComfyLogFeed(api, () => undefined);
       const lines: string[] = [];
-      await reader.open((delivery) => lines.push(...delivery));
+      reader.open((delivery) => lines.push(...delivery));
       return { reader, lines };
     });
     try {
+      await expect
+        .poll(() => witness.evaluate(({ lines }) => lines.length), {
+          message: 'The second reader must receive the kept output before anything new is written',
+        })
+        .toBeGreaterThan(0);
       const afterClose = await writeSample();
       await expect
         .poll(() =>
@@ -621,10 +630,7 @@ test('the Comfy console replays kept lines and streams new lines only to its cur
           ),
         )
         .toEqual(afterClose);
-      const released = await feed.evaluate(
-        ({ live }, sample) => live.filter((line) => sample.includes(line)),
-        afterClose,
-      );
+      const released = await shown(afterClose);
       await test.info().attach('measured-host-state', {
         body: JSON.stringify({
           historyLines: replay.length,

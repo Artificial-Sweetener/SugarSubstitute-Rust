@@ -84,6 +84,7 @@ export function createWorkflowCanvasComposition(
   workspace(
     canvas: Pick<ComfyCanvasHostOptions, 'saving' | 'report'> & {
       readonly reportSession: (error: unknown, operation: DesktopSessionFailedOperation) => void;
+      readonly reportConsole: (error: unknown) => void;
     },
     masonry: Omit<
       WorkflowMasonryHostLifecycleOptions,

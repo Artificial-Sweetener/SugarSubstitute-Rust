@@ -109,14 +109,12 @@ export class WorkspaceConsole {
         this.#connect();
     }
     /**
-     * End the feed and slide the panel down; once it is gone, release it and give the card column
-     * its full height back. Opening the console again while it slides takes the slide back.
+     * Close the feed and slide the panel down; once it is gone, release both and give the card
+     * column its full height back. Opening the console again while it slides takes the slide back,
+     * and the feed goes on where it stopped.
      */
     #hide() {
-        const feed = this.#feed;
-        this.#feed = null;
-        if (feed)
-            void feed.close().catch(this.#options.report);
+        this.#feed?.close();
         const panel = this.#panel;
         if (!panel)
             return;
@@ -125,6 +123,7 @@ export class WorkspaceConsole {
                 return;
             panel.dispose();
             this.#panel = null;
+            this.#feed = null;
             this.#host?.style.removeProperty('--sc-console-height');
             this.#host?.style.removeProperty('--sc-console-inset');
             this.#host = null;
@@ -133,26 +132,15 @@ export class WorkspaceConsole {
     }
     /** Replay ComfyUI's kept output and follow it while the panel is open. */
     #connect() {
-        if (this.#feed)
-            return;
         const api = isRecord(this.#options.app) ? this.#options.app.api : null;
-        let feed;
         try {
-            feed = new ComfyLogFeed(api);
+            this.#feed ??= new ComfyLogFeed(api, this.#options.report);
         }
         catch (error) {
             this.#options.report(error);
             return;
         }
-        this.#feed = feed;
-        const panel = this.#panel;
-        feed
-            .open((lines) => this.#panel?.append(lines))
-            .then((kept) => {
-            if (this.#feed === feed && panel === this.#panel)
-                panel?.append(kept);
-        })
-            .catch(this.#options.report);
+        this.#feed.open((lines) => this.#panel?.append(lines));
     }
     /** Keep a new height from the resize handle. */
     #resize(height) {

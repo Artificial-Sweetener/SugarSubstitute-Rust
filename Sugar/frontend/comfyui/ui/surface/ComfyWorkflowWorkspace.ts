@@ -67,6 +67,8 @@ export class ComfyWorkflowWorkspace {
       readonly settingsRoute?: SettingsWorkspaceRoute;
       /** Receive desktop session failures apart from the canvas's own. */
       readonly reportSession: (error: unknown, operation: DesktopSessionFailedOperation) => void;
+      /** Receive the console's failures, which are no failure of the canvas. */
+      readonly reportConsole: (error: unknown) => void;
     },
     masonry: Omit<WorkflowMasonryHostLifecycleOptions, 'presentation' | 'getContainer'>,
     logger: Pick<Console, 'warn'>,
@@ -91,7 +93,9 @@ export class ComfyWorkflowWorkspace {
         void previews.remember(path, file);
       },
     );
-    this.changeTracker = new ComfyWorkflowChangeTracker(options.app, view, options.report);
+    this.changeTracker = new ComfyWorkflowChangeTracker(options.app, view, (error) =>
+      logger.warn('SugarCubes cannot follow the changes of this ComfyUI workflow.', error),
+    );
     this.#presentation = new ComfyWorkflowViewPreferences(
       options.execution.sessions,
       () => options.document.defaultView?.localStorage ?? null,
@@ -124,7 +128,7 @@ export class ComfyWorkflowWorkspace {
       app: options.app,
       getHost: () => this.canvas.content,
       reserve: (height) => this.canvas.reserveBottom(height),
-      report: options.report,
+      report: options.reportConsole,
     });
     const window = options.document.defaultView;
     this.#desktop = window

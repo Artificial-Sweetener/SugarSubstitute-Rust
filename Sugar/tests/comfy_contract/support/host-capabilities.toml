@@ -3823,6 +3823,22 @@ consumers = [
 ]
 
 [[capability]]
+id = "learn-that-the-page-is-connected-again"
+interaction = "Learn that the page has its server connection again"
+operation = "subscribe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["console-after-reconnect"]
+consumers = ["frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+
+[[capability]]
 id = "read-and-subscribe-to-the-native-terminal"
 interaction = "Read and subscribe to the native terminal feed"
 operation = "subscribe"

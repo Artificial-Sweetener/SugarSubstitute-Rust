@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read ComfyUI's server-wide jobs and project the active execution's progress. */
 import { ComfyApiEvents } from '../../../core/ComfyApiEvents.js';
+import { onComfyReconnected } from '../../../core/ComfyReconnection.js';
 import { comfyQueuedPrompts } from '../../../core/ComfyQueuedPrompts.js';
 import type { WorkflowProgressStore } from '../../../execution/application/WorkflowProgressStore.js';
 import { promptId } from '../../../execution/domain/ExecutionIdentity.js';
@@ -49,7 +50,6 @@ const REFRESH_EVENTS = [
   'execution_success',
   'execution_error',
   'execution_interrupted',
-  'reconnected',
 ] as const;
 const STATUSES: Readonly<Record<string, QueueJobStatus>> = {
   pending: 'pending',
@@ -72,7 +72,7 @@ export class ComfyQueueJobSource {
   readonly #names = new Map<string, string | null>();
   readonly #listeners = new Set<(snapshot: QueueSnapshot) => void>();
   readonly #onRefresh = (event: Event): void => {
-    // ComfyUI sends an empty status when its connection closes; `reconnected` follows once it is back.
+    // ComfyUI sends an empty status when its connection closes; the reconnection asks again.
     if (event.type === 'status' && 'detail' in event && event.detail === null) return;
     void this.refresh();
   };
@@ -80,6 +80,7 @@ export class ComfyQueueJobSource {
   #jobs: readonly QueueJob[] = [];
   #preview: { readonly blob: Blob; readonly url: string } | null = null;
   #stopProgress: (() => void) | null = null;
+  #stopReconnections: (() => void) | null = null;
   #reading: Promise<void> | null = null;
   #again = false;
   #started = false;
@@ -138,6 +139,7 @@ export class ComfyQueueJobSource {
     if (!this.#started) {
       this.#started = true;
       for (const type of REFRESH_EVENTS) this.#eventApi.addEventListener(type, this.#onRefresh);
+      this.#stopReconnections = onComfyReconnected(this.#eventApi, () => void this.refresh());
       this.#stopProgress = this.progress?.subscribe(() => this.#publish()) ?? null;
       void this.refresh();
     }
@@ -146,6 +148,8 @@ export class ComfyQueueJobSource {
       if (this.#listeners.size > 0 || !this.#started) return;
       this.#started = false;
       for (const type of REFRESH_EVENTS) this.#eventApi.removeEventListener(type, this.#onRefresh);
+      this.#stopReconnections?.();
+      this.#stopReconnections = null;
       this.#stopProgress?.();
       this.#stopProgress = null;
       this.#forgetPreview();

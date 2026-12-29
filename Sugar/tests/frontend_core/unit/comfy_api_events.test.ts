@@ -42,7 +42,9 @@ function comfyApi() {
       );
     },
     subscribeLogs: async (enabled: boolean): Promise<void> => void host.subscribed.push(enabled),
-    getRawLogs: async (): Promise<unknown> => ({ entries: [{ m: 'kept\n' }] }),
+    getRawLogs: async (): Promise<unknown> => ({
+      entries: [{ t: '2026-01-01T00:00:00', m: 'kept\n' }],
+    }),
   };
   const raise = (name: string, detail?: unknown): void => {
     for (const listener of [...(listeners.get(name) ?? [])])
@@ -115,25 +117,43 @@ test('a client without events is refused before anything is attached', () => {
   expect(() => new ComfyApiEvents(null)).toThrow(TypeError);
 });
 
+/** Let the feed's requests to the host settle. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+/** A feed whose host must refuse nothing. */
+function logFeed(host: unknown): ComfyLogFeed {
+  return new ComfyLogFeed(host, (error) => {
+    throw error;
+  });
+}
+
 test('a reopened log feed delivers each line once and a closed feed delivers none', async () => {
   const { host, raise, attached } = comfyApi();
-  const feed = new ComfyLogFeed(host);
+  const feed = logFeed(host);
   const first: string[] = [];
   const second: string[] = [];
 
-  expect(await feed.open((lines) => first.push(...lines))).toEqual(['kept']);
-  raise('logs', { entries: [{ m: 'one' }] });
-  expect(await feed.open((lines) => second.push(...lines))).toEqual(['kept']);
-  raise('logs', { entries: [{ m: 'two' }] });
-  expect(first).toEqual(['one']);
-  expect(second).toEqual(['two']);
+  feed.open((lines) => first.push(...lines));
+  await settle();
+  raise('logs', { entries: [{ t: '2026-01-01T00:00:01', m: 'one' }] });
+  feed.open((lines) => second.push(...lines));
+  // Written while the kept output is read again: shown after it, not lost.
+  raise('logs', { entries: [{ t: '2026-01-01T00:00:02', m: 'two' }] });
+  await settle();
+  raise('logs', { entries: [{ t: '2026-01-01T00:00:03', m: 'three' }] });
+  expect(first).toEqual(['kept', 'one']);
+  expect(second).toEqual(['two', 'three']);
   expect(attached('logs')).toBe(1);
+  expect(attached('reconnected')).toBe(1);
 
-  await feed.close();
-  await feed.close();
-  raise('logs', { entries: [{ m: 'three' }] });
-  expect(second).toEqual(['two']);
+  feed.close();
+  feed.close();
+  raise('logs', { entries: [{ t: '2026-01-01T00:00:04', m: 'four' }] });
+  raise('reconnected');
+  await settle();
+  expect(second).toEqual(['two', 'three']);
   expect(attached('logs')).toBe(0);
+  expect(attached('reconnected')).toBe(0);
   expect(host.subscribed).toEqual([true, true, false]);
 });
 
@@ -160,17 +180,19 @@ test('fifty owners that replace one another leave the host only the last ownerâ€
 
 test('a feed reopened fifty times holds one listener and a closed feed holds none', async () => {
   const { host, raise, attached } = comfyApi();
-  const feed = new ComfyLogFeed(host);
+  const feed = logFeed(host);
   const seen: number[] = [];
   for (let cycle = 0; cycle < 50; cycle++) {
-    await feed.open(() => void seen.push(cycle));
+    feed.open(() => void seen.push(cycle));
     expect(attached('logs')).toBe(1);
   }
 
-  raise('logs', { entries: [{ m: 'line' }] });
-  expect(seen).toEqual([49]);
-  await feed.close();
-  raise('logs', { entries: [{ m: 'late' }] });
-  expect(seen).toEqual([49]);
+  await settle();
+  raise('logs', { entries: [{ t: '2026-01-01T00:00:01', m: 'line' }] });
+  // The last reader alone receives the kept output and the new line.
+  expect(seen).toEqual([49, 49]);
+  feed.close();
+  raise('logs', { entries: [{ t: '2026-01-01T00:00:02', m: 'late' }] });
+  expect(seen).toEqual([49, 49]);
   expect(attached('logs')).toBe(0);
 });

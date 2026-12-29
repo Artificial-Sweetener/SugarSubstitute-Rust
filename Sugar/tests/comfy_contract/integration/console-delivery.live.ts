@@ -14,34 +14,41 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify native retained and streamed logs reach the production Workspace Console. */
+import type { APIRequestContext, Page } from '@playwright/test';
 import { expect, test } from '../support/LiveComfy.js';
 import { command } from '../support/NativeWorkflow.js';
+
+/** Have the server write its two witness lines and return them. */
+async function writeSample(request: APIRequestContext): Promise<string[]> {
+  const response = await request.post('/api/sugar-test-host/console-sample');
+  await expect(response).toBeOK();
+  const lines: unknown = await response.json();
+  if (
+    !Array.isArray(lines) ||
+    lines.length !== 2 ||
+    !lines.every((line): line is string => typeof line === 'string')
+  )
+    throw new Error('The installed server did not emit the two log witnesses.');
+  return lines;
+}
+
+/** The lines of one sample the open console shows, in its order. */
+async function shownLines(page: Page, sample: readonly string[]): Promise<string[]> {
+  const lines = await page.locator('.sc-console__output .sc-console__line').allTextContents();
+  return lines.filter((line) => sample.includes(line));
+}
 
 test(
   'the open Workspace Console displays retained and live native log lines once in order',
   { tag: '@browser' },
   async ({ loaded: page, request }, info) => {
-    const sample = async () => {
-      const response = await request.post('/api/sugar-test-host/console-sample');
-      await expect(response).toBeOK();
-      const lines: unknown = await response.json();
-      if (
-        !Array.isArray(lines) ||
-        lines.length !== 2 ||
-        !lines.every((line): line is string => typeof line === 'string')
-      )
-        throw new Error('The installed server did not emit the two log witnesses.');
-      return lines;
-    };
+    const sample = () => writeSample(request);
     const kept = await sample();
     await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
     await command(page, 'SugarCubes.ToggleConsole');
     const panel = page.locator('.sc-console__output');
     await expect(panel).toBeVisible();
-    const matching = async (lines: string[]) =>
-      (await panel.locator('.sc-console__line').allTextContents()).filter((line) =>
-        lines.includes(line),
-      );
+    const matching = (lines: string[]) => shownLines(page, lines);
     await expect
       .poll(() => matching(kept), {
         message: 'S11: the open console replays retained native messages in order',
@@ -117,5 +124,54 @@ test(
       await expect(panel).toBeHidden();
     }
     await keys.evaluate((x) => x.dispose());
+  },
+);
+
+test(
+  'the open Workspace Console goes on after the page lost its connection',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+    await command(page, 'SugarCubes.ToggleConsole');
+    await expect(page.locator('.sc-console__output')).toBeVisible();
+    const before = await writeSample(request);
+    await expect.poll(() => shownLines(page, before)).toEqual(before);
+
+    const connection = await page.evaluateHandle(async () => {
+      const { api } = await import('/scripts/api.js');
+      const events: string[] = [];
+      const client: EventTarget & { readonly socket: WebSocket } = Object(api);
+      for (const name of ['reconnecting', 'reconnected'])
+        client.addEventListener(name, () => events.push(name));
+      client.socket.close();
+      return { events };
+    });
+    await expect.poll(() => connection.evaluate(({ events }) => events[0])).toBe('reconnecting');
+    const missed = await writeSample(request);
+    await expect
+      .poll(() => connection.evaluate(({ events }) => events), {
+        message: 'S195: ComfyUI announces the connection it lost and the one it made again',
+      })
+      .toEqual(['reconnecting', 'reconnected']);
+    await expect
+      .poll(() => shownLines(page, missed), {
+        message: 'S195: the open console shows once what ComfyUI wrote while nobody listened',
+      })
+      .toEqual(missed);
+    const live = await writeSample(request);
+    await expect
+      .poll(() => shownLines(page, live), {
+        message: 'S195: ComfyUI streams its output again to the page that came back',
+      })
+      .toEqual(live);
+    expect(await shownLines(page, before), 'S195: nothing is repeated').toEqual(before);
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({
+        missed: (await shownLines(page, missed)).length,
+        streamed: (await shownLines(page, live)).length,
+      }),
+    });
+    await connection.dispose();
   },
 );

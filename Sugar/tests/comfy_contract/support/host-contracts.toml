@@ -1565,6 +1565,14 @@ assumption = "S11. The frame follows the active native console shortcut across r
 repair = "If replay fails, check app.api, getRawLogs and native entries[].m; if only live delivery fails, inspect subscribeLogs, WebSocket client identity and WorkspaceConsole panel attachment."
 
 [[contract]]
+id = "console-after-reconnect"
+evidence = { kind = "measured", states = [{ missed = "number", streamed = "number" }] }
+test = "the open Workspace Console goes on after the page lost its connection"
+owners = ["frontend/comfyui/ui/console/ComfyLogFeed.ts"]
+assumption = "S195. ComfyUI forgets a log subscriber whose connection ended, and its page announces reconnecting and reconnected. The open console then subscribes again, takes what was written meanwhile from the kept log and shows every line once."
+repair = "Compare the events the page's api raises around a lost socket with the ones ComfyLogFeed listens to. If the missed lines are absent, check getRawLogs and the t field of its entries. If only new lines are absent, check that subscribeLogs is sent again after reconnected."
+
+[[contract]]
 id = "native-classic-photopro-menu"
 evidence = { kind = "measured", states = [{ look = "string", before = "object", framed = "object", released = "object" }] }
 test = "photopro classic menu rows paint the authored palette"

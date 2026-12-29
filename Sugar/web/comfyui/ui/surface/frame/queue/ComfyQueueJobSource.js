@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read ComfyUI's server-wide jobs and project the active execution's progress. */
 import { ComfyApiEvents } from '../../../core/ComfyApiEvents.js';
+import { onComfyReconnected } from '../../../core/ComfyReconnection.js';
 import { comfyQueuedPrompts } from '../../../core/ComfyQueuedPrompts.js';
 import { promptId } from '../../../execution/domain/ExecutionIdentity.js';
 import { COMFY_PROMPT_QUEUE } from '../../../core/ComfyPromptQueueRoutes.js';
@@ -29,7 +30,6 @@ const REFRESH_EVENTS = [
     'execution_success',
     'execution_error',
     'execution_interrupted',
-    'reconnected',
 ];
 const STATUSES = {
     pending: 'pending',
@@ -56,7 +56,7 @@ export class ComfyQueueJobSource {
     #names = new Map();
     #listeners = new Set();
     #onRefresh = (event) => {
-        // ComfyUI sends an empty status when its connection closes; `reconnected` follows once it is back.
+        // ComfyUI sends an empty status when its connection closes; the reconnection asks again.
         if (event.type === 'status' && 'detail' in event && event.detail === null)
             return;
         void this.refresh();
@@ -65,6 +65,7 @@ export class ComfyQueueJobSource {
     #jobs = [];
     #preview = null;
     #stopProgress = null;
+    #stopReconnections = null;
     #reading = null;
     #again = false;
     #started = false;
@@ -115,6 +116,7 @@ export class ComfyQueueJobSource {
             this.#started = true;
             for (const type of REFRESH_EVENTS)
                 this.#eventApi.addEventListener(type, this.#onRefresh);
+            this.#stopReconnections = onComfyReconnected(this.#eventApi, () => void this.refresh());
             this.#stopProgress = this.progress?.subscribe(() => this.#publish()) ?? null;
             void this.refresh();
         }
@@ -125,6 +127,8 @@ export class ComfyQueueJobSource {
             this.#started = false;
             for (const type of REFRESH_EVENTS)
                 this.#eventApi.removeEventListener(type, this.#onRefresh);
+            this.#stopReconnections?.();
+            this.#stopReconnections = null;
             this.#stopProgress?.();
             this.#stopProgress = null;
             this.#forgetPreview();

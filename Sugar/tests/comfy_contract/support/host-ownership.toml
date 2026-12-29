@@ -1058,10 +1058,17 @@ behavior = "Read the native element at the time of each event, coordinate conver
 fixtures = ["tests/frontend_core/unit/core_services.test.ts::the drawing element follows native replacement and detachment on each read", "tests/comfy_contract/integration/host-members.live.ts::Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded"]
 
 [[interaction]]
+name = "Learn that the page has its server connection again"
+owner = "frontend/comfyui/ui/core/ComfyReconnection.ts"
+dependencies = ["host transport addEventListener reconnected", "host transport removeEventListener reconnected"]
+behavior = "ComfyUI's page raises reconnected once a lost server connection is open again. ComfyUI forgets a page whose connection ended, so the queue reads its jobs again and the open console subscribes again. Each consumer detaches its own listener."
+fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::the empty status ComfyUI sends when its connection closes asks nothing of it", "tests/surface/unit/comfy_queue_job_source.test.ts::a queue signal reads once for the source it reaches, and a replaced source answers neither host", "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job", "tests/comfy_contract/integration/execution.live.ts::generation queue observes the browser client execution events and restores the job workflow name", "tests/frontend_core/unit/workspace_console.test.ts::an open console goes on with the output of the ComfyUI that comes back", "tests/comfy_contract/integration/console-delivery.live.ts::the open Workspace Console goes on after the page lost its connection"]
+
+[[interaction]]
 name = "Read and subscribe to the native terminal feed"
 owner = "frontend/comfyui/ui/console/ComfyLogFeed.ts"
 dependencies = ["host terminal feed method getRawLogs", "host terminal feed method subscribeLogs", "host adapter member api.getRawLogs", "host adapter member api.subscribeLogs", "host transport addEventListener logs", "host transport removeEventListener logs"]
-behavior = "Bind both log methods and the API event owner before opening. Subscribe before fetching the retained lines. Split CRLF and LF, preserve embedded empty lines, and ignore malformed entries. Closing detaches the listener before unsubscribing and closing twice does nothing."
+behavior = "Bind both log methods and the API event owner before opening. Subscribe before fetching the retained lines. Split CRLF and LF, preserve embedded empty lines, and ignore malformed entries. Closing detaches the listener before unsubscribing and closing twice does nothing. Every reconnection subscribes again and shows from the kept output only what is newer than the last entry shown, by its t and m. A request ComfyUI never answered is repeated until it is; one it refused is reported."
 fixtures = ["tests/frontend_core/unit/workspace_console.test.ts::reads every line of a log payload and ignores anything malformed", "tests/frontend_core/unit/workspace_console.test.ts::inside the SugarSubstitute frame the console docks under the card column and follows ComfyUI", "tests/comfy_contract/integration/backend-shapes.live.ts::the Comfy console replays kept lines and streams new lines only to its current listener"]
 
 [[interaction]]
@@ -1102,7 +1109,7 @@ fixtures = ["tests/frontend_core/unit/comfy_api_events.test.ts::a listener attac
 [[interaction]]
 name = "Refresh the generation queue on native queue signals"
 owner = "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
-dependencies = ["host transport addEventListener status", "host transport removeEventListener status", "host transport addEventListener execution_start", "host transport removeEventListener execution_start", "host transport addEventListener execution_success", "host transport removeEventListener execution_success", "host transport addEventListener execution_error", "host transport removeEventListener execution_error", "host transport addEventListener execution_interrupted", "host transport removeEventListener execution_interrupted", "host transport addEventListener reconnected", "host transport removeEventListener reconnected"]
+dependencies = ["host transport addEventListener status", "host transport removeEventListener status", "host transport addEventListener execution_start", "host transport removeEventListener execution_start", "host transport addEventListener execution_success", "host transport removeEventListener execution_success", "host transport addEventListener execution_error", "host transport removeEventListener execution_error", "host transport addEventListener execution_interrupted", "host transport removeEventListener execution_interrupted"]
 behavior = "Listen for status, execution start, success, error, interruption and reconnection only while the queue has a subscriber. Each signal reads the job lists once and overlapping signals collapse into one further read. The last unsubscription detaches all six listeners, and a replaced source answers no further signal."
 fixtures = ["tests/surface/unit/comfy_queue_job_source.test.ts::a queue signal reads once for the source it reaches, and a replaced source answers neither host", "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job", "tests/comfy_contract/integration/execution.live.ts::generation queue observes the browser client execution events and restores the job workflow name"]
 

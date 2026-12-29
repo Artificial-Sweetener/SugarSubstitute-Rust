@@ -55,7 +55,7 @@ export class ComfyWorkflowWorkspace {
         this.#thumbnails = new WorkflowThumbnails(savedPathOfGeneration(() => options.execution.sessions.read().open, (sessionId) => savedWorkflowPath(options.execution.workflowDocuments.readHostWorkflow(sessionId))), (path, file) => {
             void previews.remember(path, file);
         });
-        this.changeTracker = new ComfyWorkflowChangeTracker(options.app, view, options.report);
+        this.changeTracker = new ComfyWorkflowChangeTracker(options.app, view, (error) => logger.warn('SugarCubes cannot follow the changes of this ComfyUI workflow.', error));
         this.#presentation = new ComfyWorkflowViewPreferences(options.execution.sessions, () => options.document.defaultView?.localStorage ?? null, () => {
             const app = isRecord(options.app) ? options.app : {};
             const methods = new ComfySettingMethods(comfySettingsRecord(app));
@@ -81,7 +81,7 @@ export class ComfyWorkflowWorkspace {
             app: options.app,
             getHost: () => this.canvas.content,
             reserve: (height) => this.canvas.reserveBottom(height),
-            report: options.report,
+            report: options.reportConsole,
         });
         const window = options.document.defaultView;
         this.#desktop = window
