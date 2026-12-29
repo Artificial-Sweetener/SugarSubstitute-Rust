@@ -1,0 +1,79 @@
+{
+  "graph": {
+    "Empty Latent Image": {
+      "card": "270x249 fill none",
+      "header": "268x49 at 1,1 fill none radius 4px",
+      "title": "Segoe UI Variable 14px 400 214,214,214,255 at 11,15",
+      "width": "268x49 at 1,87",
+      "width caption": "Segoe UI Variable 12px 400 214,214,214,255 at 31,104",
+      "width value": "Segoe UI Variable 12px 400 255,255,255,255",
+      "width control": "70x33 at 169,95 fill 255,255,255,15 radius 4px",
+      "batch_size": "268x50 at 1,186",
+      "batch_size caption": "Segoe UI Variable 12px 400 214,214,214,255 at 31,204",
+      "batch_size value": "Segoe UI Variable 12px 400 255,255,255,255",
+      "batch_size control": "70x33 at 169,195 fill 255,255,255,15 radius 4px"
+    },
+    "Upscale Image": {
+      "card": "270x299 fill none",
+      "header": "268x49 at 1,1 fill none radius 4px",
+      "title": "Segoe UI Variable 14px 400 214,214,214,255 at 11,15",
+      "upscale_method": "268x49 at 1,87",
+      "upscale_method caption": "Segoe UI Variable 12px 400 214,214,214,255 at 31,104",
+      "upscale_method value": "Segoe UI Variable 12px 400 255,255,255,255",
+      "upscale_method control": "135x33 at 104,95 fill 255,255,255,15 radius 4px",
+      "crop": "268x50 at 1,236",
+      "crop caption": "Segoe UI Variable 12px 400 214,214,214,255 at 31,254",
+      "crop value": "Segoe UI Variable 12px 400 255,255,255,255",
+      "crop control": "135x33 at 104,245 fill 255,255,255,15 radius 4px"
+    },
+    "CLIP Text Encode (Prompt)": {
+      "card": "400x230 fill none",
+      "header": "398x49 at 1,1 fill none radius 4px",
+      "title": "Segoe UI Variable 14px 400 214,214,214,255 at 11,15",
+      "prompt": "Segoe UI Variable 12px 400 255,255,255,255",
+      "prompt box": "358x114 at 31,95 fill 255,255,255,15 radius 4px"
+    }
+  },
+  "wall": {
+    "Empty Latent Image": {
+      "card": "600x151 fill none",
+      "header": "598x49 at 1,1 fill none radius 4px",
+      "title": "Segoe UI Variable 14px 400 214,214,214,255 at 41,15",
+      "width": "299x50 at 1,50",
+      "width caption": "Segoe UI Variable 12px 400 214,214,214,255 at 31,68",
+      "width value": "Segoe UI Variable 12px 400 255,255,255,255",
+      "width control": "70x33 at 220,59 fill 255,255,255,15 radius 4px",
+      "batch_size": "598x50 at 1,100",
+      "batch_size caption": "Segoe UI Variable 12px 400 214,214,214,255 at 31,118",
+      "batch_size value": "Segoe UI Variable 12px 400 255,255,255,255",
+      "batch_size control": "70x33 at 499,109 fill 255,255,255,15 radius 4px"
+    },
+    "Upscale Image": {
+      "card": "600x201 fill none",
+      "header": "598x49 at 1,1 fill none radius 4px",
+      "title": "Segoe UI Variable 14px 400 214,214,214,255 at 41,15",
+      "upscale_method": "598x50 at 1,50",
+      "upscale_method caption": "Segoe UI Variable 12px 400 214,214,214,255 at 31,68",
+      "upscale_method value": "Segoe UI Variable 12px 400 255,255,255,255",
+      "upscale_method control": "156x33 at 413,59 fill 255,255,255,15 radius 4px",
+      "crop": "598x50 at 1,150",
+      "crop caption": "Segoe UI Variable 12px 400 214,214,214,255 at 31,168",
+      "crop value": "Segoe UI Variable 12px 400 255,255,255,255",
+      "crop control": "156x33 at 413,159 fill 255,255,255,15 radius 4px"
+    },
+    "CLIP Text Encode (Prompt)": {
+      "card": "1208x196 fill none",
+      "header": "1206x49 at 1,1 fill none radius 4px",
+      "title": "Segoe UI Variable 14px 400 214,214,214,255 at 49,15",
+      "prompt": "Segoe UI 14px 400 255,255,255,255",
+      "prompt box": "1206x145 at 1,50 fill 43,43,43,255 radius 0px"
+    }
+  },
+  "settings": {
+    "window": "1352x808 fill 32,32,32,255 Segoe UI Variable 14px 400 255,255,255,255",
+    "page list": "280 wide fill none Segoe UI Variable 14px 400 255,255,255,255",
+    "page entry": "260x40 fill none Segoe UI Variable 14px 600 255,255,255,255",
+    "heading": "x36 fill none Segoe UI Variable 28px 600 255,255,255,255",
+    "search": "420x36 fill 30,30,30,179 Segoe UI Variable 14px 400 255,255,255,255"
+  }
+}

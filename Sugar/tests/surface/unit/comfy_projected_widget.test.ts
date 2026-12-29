@@ -15,7 +15,10 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Field components name their widget by record on older hosts and by stored id on newer ones. */
 import { expect, test } from '@jest/globals';
-import { comfyProjectedWidget } from '../../../frontend/comfyui/ui/surface/ComfyProjectedWidget.js';
+import {
+  comfyProjectedWidget,
+  comfyWidgetUserHeight,
+} from '../../../frontend/comfyui/ui/surface/ComfyProjectedWidget.js';
 
 const ROOT = 'f6b0c2a4-root';
 const SUBGRAPH = '9d1e7c3b-sub';
@@ -194,4 +197,18 @@ test('ambiguous node keys supply no locator and replacing the field retires the 
   Object.assign(field.props, { widget: direct });
   expect(comfyProjectedWidget(field)).toBe(direct);
   expect(view.value).toBeUndefined();
+});
+
+test('a height the user dragged a row to is read for that field alone', () => {
+  const id = `${ROOT}:2:text`;
+  const component = host({})(id);
+  const stores = component.appContext.app.config.globalProperties.$pinia._s;
+  expect(comfyWidgetUserHeight(component)).toBeNull();
+  const heights = new Map([[id, { height: 210 }]]);
+  stores.set('widgetHeight', { $id: 'widgetHeight', get: (key: string) => heights.get(key) });
+  expect(comfyWidgetUserHeight(component)).toBe(210);
+  expect(comfyWidgetUserHeight({ ...component, props: { widgetId: `${ROOT}:3:text` } })).toBeNull();
+  heights.delete(id);
+  expect(comfyWidgetUserHeight(component)).toBeNull();
+  expect(comfyWidgetUserHeight({ props: { widget: { name: 'text' } } })).toBeNull();
 });

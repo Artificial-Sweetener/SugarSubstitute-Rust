@@ -22,6 +22,10 @@
     "public-route-resolution",
     "updater-worker-websocket"
   ],
+  "card-look.live.ts": [
+    "card-look-control",
+    "dragged-row-height"
+  ],
   "classic-menu.live.ts": [
     "classic-litegraph-frame-menu",
     "native-classic-gimp-menu",

@@ -1,5 +1,6 @@
 [
   "activation-switch-parts",
+  "card-look-control",
   "classic-litegraph-frame-menu",
   "console",
   "controlled-model-local-address",
@@ -9,6 +10,7 @@
   "desktop-native-grid-occlusion",
   "desktop-native-grid-palette",
   "desktop-presentation",
+  "dragged-row-height",
   "editor-presentation",
   "enabled-manager-native-toolbar",
   "finder-native-fields",

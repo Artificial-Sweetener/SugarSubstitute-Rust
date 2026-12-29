@@ -122,22 +122,25 @@ def test_an_alternate_accompanies_only_the_primary_it_was_reviewed_beside(
     assert (control / "card-alternate.png").is_file()
 
 
-def test_the_frame_is_always_compared_with_the_controls_look(tmp_path: Path) -> None:
+@pytest.mark.parametrize("held", ["frame-top.png", "card-look-fluent.json"])
+def test_the_frame_and_our_cards_are_always_compared_with_the_controls_look(
+    tmp_path: Path, held: str
+) -> None:
     control = tmp_path / CONTROL_REFERENCES / "chromium"
     control.mkdir(parents=True)
-    (control / "frame-top.png").write_bytes(b"control frame")
+    (control / held).write_bytes(b"control look")
     reviewed = tmp_path / REVIEWED_REFERENCES / "1.59.6" / "chromium"
     reviewed.mkdir(parents=True)
-    (reviewed / "frame-top.png").write_bytes(b"newer host frame")
+    (reviewed / held).write_bytes(b"newer host look")
 
     merged = merged_references(tmp_path, "1.59.6", tmp_path / "merged")
-    assert (merged / "chromium" / "frame-top.png").read_bytes() == b"control frame"
+    assert (merged / "chromium" / held).read_bytes() == b"control look"
 
-    # A capture run on a newer host never turns that host's frame into an accepted look.
-    (reviewed / "frame-top.png").unlink()
-    (merged / "chromium" / "frame-top.png").write_bytes(b"drifted frame")
+    # A capture run on a newer host never turns that host's drawing into an accepted look.
+    (reviewed / held).unlink()
+    (merged / "chromium" / held).write_bytes(b"drifted look")
     (merged / "chromium" / "frame-look.json").write_bytes(b"{}")
     assert keep_reviewed_changes(merged, tmp_path, "1.59.6") == []
     assert not (reviewed / "frame-top.png").exists()
     assert not (reviewed / "frame-look.json").exists()
-    assert (control / "frame-top.png").read_bytes() == b"control frame"
+    assert (control / held).read_bytes() == b"control look"

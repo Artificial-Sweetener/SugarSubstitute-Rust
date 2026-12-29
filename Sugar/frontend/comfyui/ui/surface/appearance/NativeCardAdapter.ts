@@ -21,7 +21,7 @@ import {
 } from '../ComfyMountedComponent.js';
 import { mountedCardNodeData } from '../ComfyNodeCardProps.js';
 import { checkedComfyWidgetOptions } from '../../graph/ComfyWidgetOptions.js';
-import { comfyProjectedWidget } from '../ComfyProjectedWidget.js';
+import { comfyProjectedWidget, comfyWidgetUserHeight } from '../ComfyProjectedWidget.js';
 import { COMFY_SLOT } from '../../core/ComfyVueSlotElements.js';
 import { comfySelectFrame, findComfySelectTrigger } from '../../core/ComfyWidgetSelect.js';
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
@@ -58,6 +58,7 @@ import { comfyCardFieldTrees } from '../ComfyForwardedFieldLists.js';
 import { readNativeWidgetMount } from '../NativeWidgetMountBoundary.js';
 import { NativeCardAnnotations, type NativeCardAnnotationPlan } from './NativeCardAnnotations.js';
 import { NativeCardRows } from './NativeCardRows.js';
+import { NativeGrowingRows, type GrowingRow } from './NativeGrowingRows.js';
 
 export interface NativeCardBoundary {
   root: HTMLElement;
@@ -81,6 +82,7 @@ const customWidgetComponents: readonly string[] = [
 export class NativeCardAdapter {
   readonly #annotations = new NativeCardAnnotations();
   readonly #rows = new NativeCardRows();
+  readonly #growing = new NativeGrowingRows();
   readonly #vnodes = new WeakMap<HTMLElement, UnknownRecord>();
   readonly #graphNodes = new Map<HTMLElement, UnknownRecord>();
   readonly #seeds: ComfyNativeSeedControlAdapter;
@@ -114,6 +116,7 @@ export class NativeCardAdapter {
   endBatch(): void {
     this.#annotations.prune();
     this.#rows.settle();
+    this.#growing.prune();
     this.#graphNodes.clear();
     this.#seeds.endBatch();
   }
@@ -182,6 +185,7 @@ export class NativeCardAdapter {
       mark(container, 'fields', annotated);
       const containerFields: NativeFieldDescriptor[] = [];
       const candidates = indexFieldComponents(widgets);
+      this.#growing.follow(growingRows(container, candidates));
       const rows = new Map<string, HTMLElement>();
       for (const child of Array.from(container.children)) {
         if (!(child instanceof HTMLElement)) continue;
@@ -288,6 +292,7 @@ export class NativeCardAdapter {
   clear(): void {
     this.#annotations.clear();
     this.#rows.clear();
+    this.#growing.clear();
     this.endBatch();
   }
 }
@@ -381,6 +386,19 @@ function resolveFieldDescriptor(
     return descriptor;
   }
   return null;
+}
+
+/** The rows of a field list with the height each one's user chose, read from the row's field. */
+function growingRows(list: HTMLElement, candidates: readonly FieldComponent[]): GrowingRow[] {
+  return Array.from(list.children)
+    .filter((child) => child instanceof HTMLElement)
+    .map((element) => {
+      const field = candidates.find(({ vnode }) => element.contains(resolveVueElement(vnode)));
+      return {
+        element,
+        userHeight: () => (field ? comfyWidgetUserHeight(mountedVueComponent(field.vnode)) : null),
+      };
+    });
 }
 
 interface FieldComponent {

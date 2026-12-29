@@ -1,0 +1,79 @@
+{
+  "graph": {
+    "Empty Latent Image": {
+      "card": "270x246 fill none",
+      "header": "268x49 at 1,1 fill none radius 4px",
+      "title": "PhotoPro Source Sans 3 14px 400 216,216,216,255 at 11,15",
+      "width": "268x49 at 1,86",
+      "width caption": "PhotoPro Source Sans 3 12px 400 216,216,216,255 at 31,103",
+      "width value": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "width control": "48x22 at 191,100 fill 69,69,69,255 radius 2px",
+      "batch_size": "268x49 at 1,184",
+      "batch_size caption": "PhotoPro Source Sans 3 12px 400 216,216,216,255 at 31,201",
+      "batch_size value": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "batch_size control": "48x22 at 191,198 fill 69,69,69,255 radius 2px"
+    },
+    "Upscale Image": {
+      "card": "270x295 fill none",
+      "header": "268x49 at 1,1 fill none radius 4px",
+      "title": "PhotoPro Source Sans 3 14px 400 216,216,216,255 at 11,15",
+      "upscale_method": "268x49 at 1,86",
+      "upscale_method caption": "PhotoPro Source Sans 3 12px 400 216,216,216,255 at 31,103",
+      "upscale_method value": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "upscale_method control": "135x22 at 104,100 fill 69,69,69,255 radius 3px",
+      "crop": "268x49 at 1,233",
+      "crop caption": "PhotoPro Source Sans 3 12px 400 216,216,216,255 at 31,250",
+      "crop value": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "crop control": "135x22 at 104,247 fill 69,69,69,255 radius 3px"
+    },
+    "CLIP Text Encode (Prompt)": {
+      "card": "400x230 fill none",
+      "header": "398x49 at 1,1 fill none radius 4px",
+      "title": "PhotoPro Source Sans 3 14px 400 216,216,216,255 at 11,15",
+      "prompt": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "prompt box": "358x115 at 31,94 fill 69,69,69,255 radius 2px"
+    }
+  },
+  "wall": {
+    "Empty Latent Image": {
+      "card": "600x124 fill none",
+      "header": "598x24 at 1,1 fill none radius 4px",
+      "title": "PhotoPro Source Sans 3 10px 600 216,216,216,255 at 20,6",
+      "width": "299x49 at 1,25",
+      "width caption": "PhotoPro Source Sans 3 12px 400 216,216,216,255 at 31,42",
+      "width value": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "width control": "48x22 at 242,39 fill 69,69,69,255 radius 2px",
+      "batch_size": "598x49 at 1,74",
+      "batch_size caption": "PhotoPro Source Sans 3 12px 400 216,216,216,255 at 31,91",
+      "batch_size value": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "batch_size control": "48x22 at 521,88 fill 69,69,69,255 radius 2px"
+    },
+    "Upscale Image": {
+      "card": "600x173 fill none",
+      "header": "598x24 at 1,1 fill none radius 4px",
+      "title": "PhotoPro Source Sans 3 10px 600 216,216,216,255 at 20,6",
+      "upscale_method": "598x49 at 1,25",
+      "upscale_method caption": "PhotoPro Source Sans 3 12px 400 216,216,216,255 at 31,42",
+      "upscale_method value": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "upscale_method control": "156x22 at 413,39 fill 69,69,69,255 radius 3px",
+      "crop": "598x49 at 1,123",
+      "crop caption": "PhotoPro Source Sans 3 12px 400 216,216,216,255 at 31,140",
+      "crop value": "PhotoPro Source Sans 3 12px 400 234,234,234,255",
+      "crop control": "156x22 at 413,137 fill 69,69,69,255 radius 3px"
+    },
+    "CLIP Text Encode (Prompt)": {
+      "card": "1208x170 fill none",
+      "header": "1206x24 at 1,1 fill none radius 4px",
+      "title": "PhotoPro Source Sans 3 10px 600 216,216,216,255 at 11,6",
+      "prompt": "Segoe UI 14px 400 234,234,234,255",
+      "prompt box": "1186x128 at 11,33 fill 69,69,69,255 radius 2px"
+    }
+  },
+  "settings": {
+    "window": "1352x808 fill 83,83,83,255 PhotoPro Source Sans 3 14px 400 234,234,234,255",
+    "page list": "280 wide fill none PhotoPro Source Sans 3 14px 400 234,234,234,255",
+    "page entry": "260x40 fill 69,69,69,255 PhotoPro Source Sans 3 14px 400 234,234,234,255",
+    "heading": "x36 fill none PhotoPro Source Sans 3 28px 600 234,234,234,255",
+    "search": "420x36 fill 69,69,69,255 PhotoPro Source Sans 3 14px 400 234,234,234,255"
+  }
+}

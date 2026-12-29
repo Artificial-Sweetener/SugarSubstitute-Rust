@@ -1404,6 +1404,7 @@
   "frontend/comfyui/ui/surface/appearance/NativeFieldPresentation.ts",
   "frontend/comfyui/ui/surface/appearance/NativeFieldRowStyles.ts",
   "frontend/comfyui/ui/surface/appearance/NativeGraphAdvancedDisclosure.ts",
+  "frontend/comfyui/ui/surface/appearance/NativeGrowingRows.ts",
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts",
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts",
   "frontend/comfyui/ui/surface/appearance/NativeInlineFieldStyles.ts",

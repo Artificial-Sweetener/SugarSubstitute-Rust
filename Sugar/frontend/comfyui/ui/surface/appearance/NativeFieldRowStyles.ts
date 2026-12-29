@@ -19,6 +19,7 @@
  */
 import { COMFY_NODE_CARD } from '../../core/ComfyNodeCardLandmarks.js';
 import { FIELD_SOCKET_INSET, nativeFieldLayoutCss } from './NativeFieldLayoutStyles.js';
+import { GROWING_LIST, GROWING_ROW, GROWING_ROW_SHARE } from './NativeGrowingRows.js';
 
 /** A card projected into the workspace. */
 const WORKSPACE_CARD = '.sugarcubes-cube-face__node-card';
@@ -69,8 +70,9 @@ export function nativeFieldRowCss(): string {
       font-family:var(--sc-font-family); font-size:12px; gap:0;
     }
     ${ROW}[data-sc-style-kind="multiline"] { padding-right:10px; }
-    /* A workspace card shows no sockets, so its text boxes take the whole row. */
-    ${WORKSPACE_CARD} [data-sc-style-row][data-sc-style-kind="multiline"] { display:block; }
+    /* A workspace card shows no sockets, so its text boxes take the whole row. The workspace
+       sizes a text box by its text, not by the height the host states for its node. */
+    ${WORKSPACE_CARD} [data-sc-style-row][data-sc-style-kind="multiline"] { display:block; height:auto !important; }
     ${WORKSPACE_CARD} [data-sc-style-row][data-sc-style-kind="multiline"] > :first-child { display:none; }
     ${ROW} > [data-sc-style-control], ${ROW} [data-sc-style-layout]:where(:not([data-sc-style-row], ${VALUE_CHOICE})) {
       min-width:0; width:100%; height:auto; min-height:${FIELD_MIN_HEIGHT};
@@ -98,9 +100,16 @@ export function nativeFieldRowCss(): string {
       min-height:33px; padding:6px 8px; line-height:19px;
     }
     ${ROW}[data-sc-style-kind="multiline"] [data-sc-style-control] > :first-child { display:none; }
+    /* A host may state a least height on the box itself, for its own larger one. */
+    ${ROW}[data-sc-style-kind="multiline"] [data-sc-style-control] { min-height:${FIELD_MIN_HEIGHT} !important; }
     ${GRAPH_FIELDS} { grid-template-columns:minmax(0,1fr); padding-right:0; }
     ${GRAPH_ROW} {
       grid-template-columns:${GRAPH_SOCKET_COLUMN} minmax(0,1fr); padding-left:0;
+    }
+    /* A row whose height the host states in pixels takes its share of the space left instead. */
+    ${GRAPH_FIELDS}[${GROWING_LIST}] { display:flex; flex-direction:column; flex:1 1 auto; }
+    ${GRAPH_FIELDS} > [${GROWING_ROW}] {
+      flex:var(${GROWING_ROW_SHARE}) 1 0% !important; height:auto !important;
     }
     ${GRAPH_ROW}[data-sc-style-layout] { ${FIELD_SOCKET_INSET}:${GRAPH_SOCKET_COLUMN}; }
     ${GRAPH_ROW}[data-sc-style-layout] > :first-child:not([data-sc-style-caption], [data-sc-field-caption], [data-sc-style-value]) {

@@ -1,0 +1,79 @@
+{
+  "graph": {
+    "Empty Latent Image": {
+      "card": "270x169 fill none",
+      "header": "268x32 at 1,1 fill 42,42,42,255 radius 3px",
+      "title": "Segoe UI 12px 600 220,220,220,255 at 11,9",
+      "width": "268x28 at 1,70",
+      "width caption": "Segoe UI 12px 400 220,220,220,255 at 31,76",
+      "width value": "Segoe UI 12px 400 220,220,220,255",
+      "width control": "50x26 at 165,71 fill 42,42,42,255 radius 3px",
+      "batch_size": "268x29 at 1,127",
+      "batch_size caption": "drawn by the control",
+      "batch_size value": "Segoe UI 12px 400 220,220,220,255",
+      "batch_size control": "50x26 at 165,129 fill none radius 0px"
+    },
+    "Upscale Image": {
+      "card": "270x198 fill none",
+      "header": "268x32 at 1,1 fill 42,42,42,255 radius 3px",
+      "title": "Segoe UI 12px 600 220,220,220,255 at 11,9",
+      "upscale_method": "268x28 at 1,70",
+      "upscale_method caption": "Segoe UI 12px 400 220,220,220,255 at 38,75",
+      "upscale_method value": "Segoe UI 12px 400 220,220,220,255",
+      "upscale_method control": "228x26 at 31,71 fill 42,42,42,255 radius 5px",
+      "crop": "268x29 at 1,156",
+      "crop caption": "Segoe UI 12px 400 220,220,220,255 at 38,162",
+      "crop value": "Segoe UI 12px 400 220,220,220,255",
+      "crop control": "228x26 at 31,158 fill 42,42,42,255 radius 5px"
+    },
+    "CLIP Text Encode (Prompt)": {
+      "card": "400x230 fill none",
+      "header": "398x32 at 1,1 fill 42,42,42,255 radius 3px",
+      "title": "Segoe UI 12px 600 220,220,220,255 at 11,9",
+      "prompt": "Segoe UI 12px 400 220,220,220,255",
+      "prompt box": "358x145 at 31,71 fill 42,42,42,255 radius 3px"
+    }
+  },
+  "wall": {
+    "Empty Latent Image": {
+      "card": "602x117 fill none",
+      "header": "600x28 at 1,1 fill 60,60,60,255 radius 2px",
+      "title": "Segoe UI 12px 600 220,220,220,255 at 33,7",
+      "width": "600x29 at 1,29",
+      "width caption": "Segoe UI 12px 400 220,220,220,255 at 31,36",
+      "width value": "Segoe UI 12px 400 220,220,220,255",
+      "width control": "50x26 at 497,31 fill 42,42,42,255 radius 3px",
+      "batch_size": "600x29 at 1,87",
+      "batch_size caption": "drawn by the control",
+      "batch_size value": "Segoe UI 12px 400 220,220,220,255",
+      "batch_size control": "50x26 at 497,89 fill none radius 0px"
+    },
+    "Upscale Image": {
+      "card": "602x146 fill none",
+      "header": "600x28 at 1,1 fill 60,60,60,255 radius 2px",
+      "title": "Segoe UI 12px 600 220,220,220,255 at 41,7",
+      "upscale_method": "600x29 at 1,29",
+      "upscale_method caption": "Segoe UI 12px 400 220,220,220,255 at 38,35",
+      "upscale_method value": "Segoe UI 12px 400 220,220,220,255",
+      "upscale_method control": "560x26 at 31,31 fill 42,42,42,255 radius 5px",
+      "crop": "600x29 at 1,116",
+      "crop caption": "Segoe UI 12px 400 220,220,220,255 at 38,122",
+      "crop value": "Segoe UI 12px 400 220,220,220,255",
+      "crop control": "560x26 at 31,118 fill 42,42,42,255 radius 5px"
+    },
+    "CLIP Text Encode (Prompt)": {
+      "card": "1210x161 fill none",
+      "header": "1208x28 at 1,1 fill 60,60,60,255 radius 2px",
+      "title": "Segoe UI 12px 600 220,220,220,255 at 41,7",
+      "prompt": "Segoe UI 12px 400 220,220,220,255",
+      "prompt box": "1208x131 at 1,29 fill 60,60,60,255 radius 0px"
+    }
+  },
+  "settings": {
+    "window": "1352x808 fill 60,60,60,255 Segoe UI 14px 400 220,220,220,255",
+    "page list": "280 wide fill none Segoe UI 14px 400 220,220,220,255",
+    "page entry": "260x40 fill none Segoe UI 12px 600 220,220,220,255",
+    "heading": "x36 fill none Segoe UI 28px 600 220,220,220,255",
+    "search": "420x36 fill 42,42,42,255 Segoe UI 12px 400 220,220,220,255"
+  }
+}

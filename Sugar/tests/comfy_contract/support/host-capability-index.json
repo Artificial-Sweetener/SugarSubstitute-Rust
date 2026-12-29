@@ -4484,6 +4484,9 @@
       "retain-workflow-occurrences-through-native-rename-and",
       "select-the-active-native-workflow"
     ],
+    "dragged-row-height": [
+      "resolve-the-field-widget-projected-by-a"
+    ],
     "editor-presentation": [
       "bind-the-page-to-its-injected-native",
       "identify-the-current-photoshop-uxp-port-on"
@@ -25135,6 +25138,7 @@
       "operation": "observe",
       "outcomes": {
         "required": [
+          "dragged-row-height",
           "model-picker-native-checkpoint"
         ]
       },
@@ -25150,9 +25154,11 @@
           "tests/surface/unit/native_fluent_card_adapter.test.ts::projected fields preserve native prop and option identity across getter replacements",
           "tests/surface/unit/native_fluent_card_adapter.test.ts::recognizes the original field layouts in order and leaves nested, custom and unknown components alone",
           "tests/editor_actions/integration/native_editor_fields.test.ts::adapts only known native fields of the requested node and writes through its Vue emitter",
-          "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename"
+          "tests/comfy_contract/integration/native-host.live.ts::the model picker commits a catalog checkpoint on the mounted native card and rejects an unknown filename",
+          "tests/comfy_contract/integration/card-look.live.ts::a prompt row dragged taller follows the pointer and leaves its neighbor alone in a SugarCubes style"
         ],
         "contracts": [
+          "dragged-row-height",
           "model-picker-native-checkpoint"
         ]
       },

@@ -32,7 +32,7 @@ SUPPORT = Path("tests/comfy_contract/support")
 CONTROL_REFERENCES = SUPPORT / "reference-images"
 REVIEWED_REFERENCES = SUPPORT / "reviewed-reference-images"
 REVIEWED_HOSTS = SUPPORT / "reviewed-hosts.json"
-CONTROL_HELD_PREFIX = "frame-"
+CONTROL_HELD_PREFIXES = ("frame-", "card-look-")
 # A reviewed second render of a reference, accepted beside it (see expectAppearance).
 ALTERNATE_SUFFIX = "-alternate.png"
 
@@ -87,10 +87,11 @@ def is_reviewed_host(identity: dict[str, str], hosts: list[dict[str, str]]) -> b
 def is_control_held(name: Path) -> bool:
     """Tell whether a reference defines a look every host must keep, whatever its frontend draws.
 
-    The Substitute Frame's references (`frame-*`) are the accepted look on every ComfyUI version,
-    so a newer host is always compared with the control's and never stores its own.
+    The Substitute Frame's references (`frame-*`) and the measured cards, prompts and settings of
+    SugarCubes' own styles (`card-look-*`) are the accepted look on every ComfyUI version, so a
+    newer host is always compared with the control's and never stores its own.
     """
-    return name.name.startswith(CONTROL_HELD_PREFIX)
+    return name.name.startswith(CONTROL_HELD_PREFIXES)
 
 
 def merged_references(root: Path, frontend: str, target: Path) -> Path:

@@ -7175,7 +7175,7 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["model-picker-native-checkpoint"]
+outcomes.required = ["dragged-row-height", "model-picker-native-checkpoint"]
 consumers = [
   "frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts",
   "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts",

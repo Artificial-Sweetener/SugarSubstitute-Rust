@@ -6179,6 +6179,9 @@
     "product CSS custom property --sc-field-radius",
     "product CSS custom property --sc-font-family"
   ],
+  "frontend/comfyui/ui/surface/appearance/NativeGrowingRows.ts": [
+    "product CSS custom property --sc-row-share"
+  ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts": [
     "DOM lookup '[data-testid=\"widget-select-default-search-input\"]'",
     "DOM lookup COMFY_WHEEL_SELECTOR",

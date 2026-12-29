@@ -26,6 +26,7 @@ type NativeStore =
   | 'nodeData'
   | 'nodeDef'
   | 'widgetValue'
+  | 'widgetHeight'
   | 'canvas';
 
 /** Each consumer observes the current map, including store replacement after initial mount. */

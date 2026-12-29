@@ -66,6 +66,19 @@ export function comfyProjectedWidget(component: ComfyMountedInstance): ComfyProj
   return {};
 }
 
+/**
+ * The height the user dragged the field's row to, or null while the row fills its card. Comfy
+ * keeps such heights from frontend 1.61, in a store of their own beside the widgets.
+ */
+export function comfyWidgetUserHeight(component: ComfyMountedInstance): number | null {
+  const id = mountedVueProps(component).widgetId;
+  const heights = componentComfyStore(component, 'widgetHeight');
+  if (typeof id !== 'string' || !isRecord(heights) || typeof heights.get !== 'function')
+    return null;
+  const chosen = storeCall(heights, 'get', id);
+  return isRecord(chosen) && typeof chosen.height === 'number' ? chosen.height : null;
+}
+
 function storedWidget(component: ComfyMountedInstance, id: string): ComfyProjectedWidget | null {
   const values = componentComfyStore(component, 'widgetValue');
   const address = storedWidgetAddress(id);
@@ -209,7 +222,7 @@ function storedWidgetAddress(id: string): { graphId: string; nodeId: string } | 
 
 function storeCall(
   store: unknown,
-  method: 'getWidget' | 'getWidgetRenderState' | 'getNode',
+  method: 'getWidget' | 'getWidgetRenderState' | 'getNode' | 'get',
   ...args: unknown[]
 ): unknown {
   if (!isRecord(store)) return undefined;

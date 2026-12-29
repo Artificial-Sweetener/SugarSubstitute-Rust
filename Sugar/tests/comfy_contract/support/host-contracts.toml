@@ -1839,6 +1839,26 @@ assumption = "The Substitute Frame looks the same on every ComfyUI: the toolbar 
 repair = "Each failure names the measurement that drifted, this host's value and the control's. A missing menu or a toolbar row offset means a new wrapper between the toolbar line and the menu: mark it in SubstituteToolbarLayout. Floating chrome means a card or wrapper the flattening rule in SubstituteToolbarStyles does not reach. A bordered frame button means a host border rule outranks FluentHostBorderStyles. A cluster button unlike the others means a host rule outranks the cluster shape in SubstituteToolbarStyles."
 
 [[contract]]
+id = "card-look-control"
+evidence = { kind = "measured", states = [{ graph = "object", wall = "object", settings = "object" }], outcomes = [{ graph = "object", wall = "object", settings = "object" }], relation = "identity" }
+test = "cards and settings keep the look of the control"
+owners = ["frontend/comfyui/ui/surface/appearance/FluentThemeRuntime.ts", "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts", "tools/compatibility/references.py"]
+assumption = "In every SugarCubes style, native cards on the graph and on the wall, their captions, controls and prompts, and the settings window are painted with the same colours, type, size and place on every ComfyUI. Every host is compared with the control's card-look-<style>.json, never with a reference of its own. The Comfy style is ComfyUI's own look and is not held."
+repair = "Each failure names the surface, the card and the part that drifted, with this host's value beside the control's. A moved row means a host margin or gap the card styles do not reset. Another colour or type means a host rule outranks the style's own, or an element the style does not reach."
+
+[[contract]]
+id = "dragged-row-height"
+evidence = { kind = "measured", states = [{ before = "array", after = "array" }], outcomes = [{ cardFollows = "boolean", draggedFollows = "boolean", neighborKept = "boolean", cardKeepsItsSize = "boolean" }] }
+test = "a prompt row dragged taller follows the pointer and leaves its neighbor alone"
+owners = ["frontend/comfyui/ui/surface/appearance/NativeGrowingRows.ts", "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts"]
+assumption = "In a SugarCubes style a node with two prompts is drawn at its stored size. Dragging the handle of one prompt grows that row and the card by the drag, and the other prompt keeps its height."
+repair = "Compare the pixel height Comfy states on each row with the drawn row. A row that no longer follows the pointer means its height is not found in the widgetHeight store under the field's widget id. A card taller than its size means Comfy states row heights in another way than an inline height."
+
+# A frontend before 1.61 gives a row no height of its own, so its card offers no handle.
+[contract.absences.S193]
+shows = { handles = 0 }
+
+[[contract]]
 id = "frame-native-batch-release"
 evidence = { kind = "measured", states = [{ initial = "string", released = "string" }] }
 test = "the native batch selector yields to the frame control"
