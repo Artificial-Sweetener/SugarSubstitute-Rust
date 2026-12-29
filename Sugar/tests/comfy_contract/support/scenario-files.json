@@ -192,6 +192,7 @@
     "model-output-mesh"
   ],
   "named-workflow-tabs.live.ts": [
+    "frame-close-lost-workflow",
     "frame-close-named-workflow",
     "frame-inactive-tab-menu-reopen",
     "frame-named-native-workflows",
@@ -401,6 +402,7 @@
     "background-model-choice-refresh",
     "installed-native-field-domain",
     "model-picker-file-identity",
+    "model-picker-native-order",
     "model-search-worker",
     "mounted-loader-combo-refresh",
     "nested-model-selection-owner",
@@ -447,6 +449,7 @@
   ],
   "native-projected-card-fields.live.ts": [
     "native-card-specific-editor",
+    "native-editor-owned-values",
     "native-editor-writable-controls",
     "native-footer-independent-state",
     "native-locally-owned-widgets",

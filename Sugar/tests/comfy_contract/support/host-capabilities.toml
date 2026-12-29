@@ -8983,7 +8983,7 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-outcomes.required = ["frame-native-tab-captions", "frame-close-named-workflow"]
+outcomes.required = ["frame-native-tab-captions", "frame-close-named-workflow", "frame-close-lost-workflow"]
 consumers = [
   "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts",
 ]

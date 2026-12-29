@@ -1678,6 +1678,14 @@ assumption = "S162-close. Closing the first named tab removes only its native wo
 repair = "Inspect the native tab selected by path, the middle-button close event, and the resulting native workflow store order."
 
 [[contract]]
+id = "frame-close-lost-workflow"
+evidence = { kind = "measured", states = [{ before = "object", after = "object", toasts = "array" }] }
+test = "a tab whose saved workflow file is gone closes without an error"
+owners = ["frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
+assumption = "S162-lost. A tab Comfy restored in the background and never showed closes although its file was deleted meanwhile. Its neighbor stays open and no notification is raised."
+repair = "Compare how the native workflow loads a document it has not read, in ComfyWorkflow.load, with the read in ComfyFrameWorkflowAdapter.snapshots. Then check whether the native close asks for the document or reports the missing file itself."
+
+[[contract]]
 id = "frame-inactive-tab-menu-reopen"
 evidence = { kind = "measured", states = [{ before = "object", after = "object" }] }
 test = "the inactive workflow menu closes its own native document without switching the active graph"
@@ -2997,6 +3005,14 @@ steps = [
 ]
 
 [[contract]]
+id = "model-picker-native-order"
+evidence = { kind = "measured", states = [{ native = "array", picker = "array" }], outcomes = [{ same = "boolean", position = "number" }] }
+test = "the model picker lists checkpoints in the order of the native field"
+owners = ["frontend/comfyui/ui/model_library/ModelPickerHost.ts", "frontend/comfyui/ui/model_library/ComfyModelFieldAdapter.ts"]
+assumption = "The model picker lists the checkpoints in the order the native field offers them, which sorts capitals first, and not by title."
+repair = "Compare the values of the native ckpt_name widget with the picker's options. A different native order means Comfy sorts its file list in another way; a picker that differs from the field reorders the choices itself."
+
+[[contract]]
 id = "promoted-native-seed-scope"
 evidence = { kind = "measured", states = [{ before = "array", edited = "array", reopened = "array" }], outcomes = [{ admitted = "boolean", prior = "array", changed = "array", saved = "array", valuesRetained = "boolean" }] }
 test = "changing one promoted native seed mode"
@@ -3211,6 +3227,14 @@ test = "projected field writes obey"
 owners = ["frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts"]
 assumption = "A read-only or disabled native input rejects editor actions. The same action writes the enabled neighbor without changing the protected node."
 repair = "Compare HTML input state, adapter availability, write results and the two native widget values."
+
+[[contract]]
+id = "native-editor-owned-values"
+evidence = { kind = "measured", states = ["array"], outcomes = ["array"] }
+test = "every field of a card on the wall reads its owning widget"
+owners = ["frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.ts", "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts"]
+assumption = "Every field of a native card on the masonry wall reports the value its owning native widget holds and is writable, including the closed lists whose native input takes no typing. A choice made through the card changes the native widget."
+repair = "Compare the value each field reads with widget.value on the card's node, then the native combo's input: a readOnly input marks a list that takes no typing, not a field that is locked."
 
 [[contract]]
 id = "native-locally-owned-widgets"

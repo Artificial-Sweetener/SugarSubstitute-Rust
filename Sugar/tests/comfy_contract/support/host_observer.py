@@ -690,7 +690,10 @@ def install() -> None:
     refreshed_models: dict[str, Path] = {}
 
     async def add_model_choice(request: web.Request) -> web.Response:
-        """Add a unique valid checkpoint to this disposable host's native checkpoints root."""
+        """Add a unique valid checkpoint to this disposable host's native checkpoints root.
+
+        ``prefix`` names the file, so a scenario can choose where Comfy sorts it.
+        """
         folders = import_module("folder_paths")
         source = Path(
             folders.get_full_path_or_raise(
@@ -698,7 +701,10 @@ def install() -> None:
             )
         )
         token = uuid4().hex
-        model = source.with_name(f"compatibility-refresh-{token}.safetensors")
+        prefix = request.query.get("prefix", "compatibility-refresh")
+        if not prefix.replace("-", "").isalnum():
+            raise web.HTTPBadRequest(text="A model prefix holds letters, digits and dashes.")
+        model = source.with_name(f"{prefix}-{token}.safetensors")
         model.write_bytes(source.read_bytes())
         refreshed_models[token] = model
         return web.json_response({"token": token, "filename": model.name})

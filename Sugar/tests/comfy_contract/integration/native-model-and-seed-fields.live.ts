@@ -326,6 +326,56 @@ test(
   },
 );
 
+/**
+ * Comfy sorts model files by name with capitals first. By title, and without regard to case, the
+ * file installed here would stand last instead of first.
+ */
+test(
+  'the model picker lists checkpoints in the order of the native field',
+  { tag: '@browser' },
+  async ({ loaded: page, request }, info) => {
+    const created = await request.post('/api/sugar-test-host/model-choice?prefix=Zebra-order');
+    await expect(created).toBeOK();
+    const { token, filename } = (await created.json()) as { token: string; filename: string };
+    try {
+      const { id, card } = await mountCheckpointLoader(page);
+      await command(page, 'Comfy.RefreshNodeDefinitions');
+      const offered = () =>
+        page.evaluate(async (id) => {
+          const { app } = await import('/scripts/app.js');
+          const field = (app as unknown as Host).graph._nodes
+            .find((node) => node.id === id)!
+            .widgets.find((widget) => widget.name === 'ckpt_name')!;
+          const values = field.options?.values;
+          return typeof values === 'function' ? values.call(field) : (values ?? []);
+        }, id);
+      await expect.poll(offered, 'The native field offers the installed file').toContain(filename);
+      const native = await offered();
+      await card.locator('.sc-model-mount').getByRole('combobox').click();
+      const listed = () =>
+        page
+          .getByRole('listbox', { name: 'Models' })
+          .getByRole('option')
+          .evaluateAll((options) =>
+            options.map((option) => option.getAttribute('data-model-value')),
+          );
+      await expect.poll(async () => (await listed()).length).toBe(native.length);
+      const picker = await listed();
+      const position = native.indexOf(filename);
+      await observeInstalledBehavior(
+        info,
+        { native, picker },
+        { same: JSON.stringify(picker) === JSON.stringify(native), position },
+      );
+      await page.keyboard.press('Escape');
+      expect(position, 'Comfy sorts the capital first, unlike an order by title').toBe(0);
+      expect(picker, 'The picker keeps the order of the native field').toEqual(native);
+    } finally {
+      await request.delete('/api/sugar-test-host/model-choice/' + token);
+    }
+  },
+);
+
 test(
   'two native loader pickers with the same local ID apply only to their own Cube',
   { tag: '@browser' },

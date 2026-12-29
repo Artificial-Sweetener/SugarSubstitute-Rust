@@ -4507,6 +4507,9 @@
     "form-control-appearance": [
       "apply-comfy-s-primevue-button-and-text"
     ],
+    "frame-close-lost-workflow": [
+      "match-a-frame-workflow-to-its-mounted"
+    ],
     "frame-close-named-workflow": [
       "match-a-frame-workflow-to-its-mounted"
     ],
@@ -17623,7 +17626,8 @@
       "outcomes": {
         "required": [
           "frame-native-tab-captions",
-          "frame-close-named-workflow"
+          "frame-close-named-workflow",
+          "frame-close-lost-workflow"
         ]
       },
       "safety": "reversible",
@@ -17640,6 +17644,7 @@
           "tests/comfy_contract/integration/named-workflow-tabs.live.ts::each frame workflow caption matches the mounted native tab for its named document"
         ],
         "contracts": [
+          "frame-close-lost-workflow",
           "frame-close-named-workflow",
           "frame-native-tab-captions"
         ]

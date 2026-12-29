@@ -18,6 +18,12 @@ import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.j
 import { test, expect } from '../support/LiveComfy.js';
 import { mountedNativeCards } from '../support/InstalledVueCard.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import {
+  command,
+  importIntoBlank,
+  setting,
+  waitForWorkflowRestore,
+} from '../support/NativeWorkflow.js';
 
 test('adjacent projected native editors retain their own headers and ordered fields after a neighbor remount', async ({
   loaded: page,
@@ -136,6 +142,147 @@ test('projected field writes obey live read-only and disabled HTML inputs indepe
     })),
   );
 });
+
+/**
+ * Native cards and the choice made on each. No field here is a global override, which would hide it.
+ * The checkpoint's own picker keeps its input read-only while it is closed.
+ */
+const FIELD_CARDS = [
+  {
+    type: 'ImageScale',
+    title: 'Upscale Image',
+    choose: { field: 'crop', value: 'center' },
+    fields: [
+      ['upscale_method', 'combo', false],
+      ['width', 'number', false],
+      ['height', 'number', false],
+      ['crop', 'combo', false],
+    ],
+  },
+  {
+    type: 'CheckpointLoaderSimple',
+    title: 'Load Checkpoint',
+    choose: { field: 'ckpt_name', value: 'compatibility-sd3.safetensors' },
+    fields: [['ckpt_name', 'combo', false]],
+  },
+] as const;
+
+test(
+  'every field of a card on the wall reads its owning widget and takes a new choice',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
+    );
+    await page.evaluate(
+      async (types) => {
+        const { app } = await import('/scripts/app.js');
+        interface Node {
+          pos: number[];
+          subgraph?: { add(node: Node): void };
+        }
+        const host = app as unknown as {
+          graph: { _nodes: Node[] };
+          canvas: { emitBeforeChange?(): void; emitAfterChange?(): void };
+        };
+        const cube = host.graph._nodes.find((node) => node.subgraph)?.subgraph;
+        if (!cube) throw new Error('The imported Cube has no native subgraph.');
+        host.canvas.emitBeforeChange?.();
+        for (const [index, type] of types.entries()) {
+          const node = window.LiteGraph!.createNode(type) as unknown as Node;
+          node.pos = [410, 220 + 260 * index];
+          cube.add(node);
+        }
+        host.canvas.emitAfterChange?.();
+      },
+      FIELD_CARDS.map((card) => card.type),
+    );
+    await command(page, 'SugarCubes.ToggleMasonry');
+    const details = [],
+      outcome = [];
+    for (const { type, title, choose, fields } of FIELD_CARDS) {
+      const card = page
+        .locator('.sugarcubes-workflow-masonry .lg-node:visible')
+        .filter({ has: page.locator('[data-testid^="node-header-"]', { hasText: title }) });
+      await expect(card).toBeVisible();
+      /** Read the mounted card as the editor actions do, beside what its native widgets hold. */
+      const read = (value: string | null) =>
+        card.evaluate(
+          async (root, { type, field, value }) => {
+            const base = '/extensions/SugarCubes/comfyui/ui/editor_actions/infrastructure/';
+            const {
+              readNativeEditorCard,
+            }: typeof import('../../../frontend/comfyui/ui/editor_actions/infrastructure/NativeEditorCardAdapter.js') =
+              await import(base + 'NativeEditorCardAdapter.js');
+            const { app } = await import('/scripts/app.js');
+            const graph = app.graph as unknown as {
+              _nodes: {
+                subgraph?: {
+                  _nodes: { type: string; widgets: { name: string; value: unknown }[] }[];
+                };
+              }[];
+            };
+            const widgets = graph._nodes
+              .flatMap((node) => node.subgraph?._nodes ?? [])
+              .find((node) => node.type === type)!.widgets;
+            const fields = readNativeEditorCard(root as HTMLElement, () => graph)?.fields ?? [];
+            const written =
+              value === null ? null : fields.find((item) => item.name === field)?.write(value);
+            return {
+              written,
+              fields: fields.map((item) => ({
+                name: item.name,
+                kind: item.kind,
+                disabled: item.disabled(),
+                value: item.read(),
+                owner: widgets.find((widget) => widget.name === item.name)?.value,
+              })),
+            };
+          },
+          { type, field: choose.field, value },
+        );
+      // The host loads some field components on demand, so a just-mounted card lists them late.
+      await expect
+        .poll(async () => (await read(null)).fields.map((field) => field.name))
+        .toEqual(expect.arrayContaining(fields.map(([name]) => name)));
+      const before = (await read(null)).fields;
+      const { written } = await read(choose.value);
+      await expect
+        .poll(
+          async () => (await read(null)).fields.find((field) => field.name === choose.field)?.owner,
+          'The native widget of ' + type + ' takes the choice made through the card',
+        )
+        .toBe(choose.value);
+      const after = (await read(null)).fields;
+      details.push({ type, before, after });
+      outcome.push({
+        type,
+        fields: before
+          .filter((field) => fields.some(([name]) => name === field.name))
+          .map((field) => [field.name, field.kind, field.disabled]),
+        readFromOwner: [...before, ...after].every(
+          (field) => field.value !== undefined && field.value === field.owner,
+        ),
+        written,
+      });
+    }
+    await observeInstalledBehavior(info, details, outcome);
+    expect(
+      outcome,
+      'Every field reports the value its owning native widget holds, and a list accepts a choice while its input takes no typing',
+    ).toEqual(
+      FIELD_CARDS.map(({ type, fields }) => ({
+        type,
+        fields,
+        readFromOwner: true,
+        written: true,
+      })),
+    );
+  },
+);
 
 test(
   'a linked promoted width leaves the local native card while its other Cube fields remain editable',

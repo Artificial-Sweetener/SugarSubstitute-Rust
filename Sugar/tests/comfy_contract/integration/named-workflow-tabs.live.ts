@@ -207,6 +207,101 @@ test(
   },
 );
 
+/**
+ * Two saved workflows are open in tabs nobody has shown since the page loaded, so Comfy has not
+ * read either, and one file was deleted outside the app.
+ */
+test(
+  'a tab whose saved workflow file is gone closes without an error beside the workflow that is still there',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const lost = 'Canary Deleted Apricot',
+      kept = 'Canary Kept Indigo';
+    const file = (name: string) => `workflows/${name}.json`;
+    await openPair(page);
+    const removeFile = (name: string) =>
+      page.evaluate(async (path) => {
+        const { api } = await import('/scripts/api.js');
+        await (api as unknown as { deleteUserData(file: string): Promise<unknown> }).deleteUserData(
+          path,
+        );
+      }, file(name));
+    await page.evaluate(
+      async (paths) => {
+        const { app } = await import('/scripts/app.js');
+        const { api } = await import('/scripts/api.js');
+        interface Saved {
+          path: string;
+        }
+        const host = app as unknown as {
+          graph: { serialize(): unknown };
+          extensionManager: {
+            workflow: {
+              syncWorkflows(): Promise<void>;
+              getWorkflowByPath(path: string): Saved | null;
+              openWorkflow(workflow: Saved): Promise<unknown>;
+            };
+          };
+        };
+        const files = api as unknown as {
+          storeUserData(file: string, data: string, options: object): Promise<unknown>;
+        };
+        const graph = JSON.stringify(host.graph.serialize()),
+          store = host.extensionManager.workflow;
+        for (const path of paths)
+          await files.storeUserData(path, graph, { overwrite: true, stringify: false });
+        await store.syncWorkflows();
+        for (const path of paths) {
+          const saved = store.getWorkflowByPath(path);
+          if (!saved) throw new Error('Comfy does not list the workflow just saved: ' + path);
+          await store.openWorkflow(saved);
+        }
+      },
+      [file(lost), file(kept)],
+    );
+    try {
+      await tab(page, kept).click();
+      await expect.poll(() => nativeState(page)).toMatchObject({ active: kept });
+      await page.reload();
+      await waitForWorkflowRestore(page);
+      await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+      await expect(tab(page, lost), 'S162-lost: Comfy restores the saved tab').toBeVisible();
+      await removeFile(lost);
+      const toasts = await page.evaluateHandle(() => {
+        const seen: string[] = [];
+        new MutationObserver((changes) => {
+          for (const node of changes.flatMap((change) => [...change.addedNodes])) {
+            if (!(node instanceof HTMLElement)) continue;
+            const selector = '.p-toast-message, [data-testid="toast"]';
+            const shown = node.matches(selector) ? node : node.querySelector<HTMLElement>(selector);
+            if (shown) seen.push(shown.innerText);
+          }
+        }).observe(document.body, { childList: true, subtree: true });
+        return seen;
+      });
+      const before = await nativeState(page);
+      await tab(page, lost).hover();
+      await tab(page, lost).locator('.sc-workflow-close[aria-label="Close workflow"]').click();
+      await expect(
+        tab(page, lost),
+        'S162-lost: a tab closes although Comfy cannot read its file anymore',
+      ).toHaveCount(0);
+      const after = await nativeState(page);
+      const shown = await toasts.jsonValue();
+      await info.attach('measured-host-state', {
+        contentType: 'application/json',
+        body: JSON.stringify({ before, after, toasts: shown }),
+      });
+      expect(after.paths, 'S162-lost: only the lost workflow leaves').toEqual(
+        before.paths.filter((path) => path !== file(lost)),
+      );
+      expect(shown, 'S162-lost: closing it raises no notification').toEqual([]);
+    } finally {
+      await removeFile(kept);
+    }
+  },
+);
+
 test('the inactive workflow menu closes its own native document without switching the active graph', async ({
   loaded: page,
 }, info) => {
