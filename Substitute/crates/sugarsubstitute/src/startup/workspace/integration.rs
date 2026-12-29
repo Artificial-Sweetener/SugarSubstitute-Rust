@@ -29,8 +29,6 @@ impl<B: StartupBackend> StartupHost<B> {
             workspace.input_plan = plan;
         }
         if workspace.wants_inputs()
-            && let Some(startup) = &self.startup
-            && let Some(backend) = self.child.workspace_context(startup)?
             && let Some(native) = self
                 .canvas
                 .as_ref()
@@ -38,7 +36,11 @@ impl<B: StartupBackend> StartupHost<B> {
                 .transpose()?
                 .flatten()
         {
-            workspace.offer_inputs(native, backend, now)?;
+            let serving = workspace
+                .context
+                .as_ref()
+                .and_then(|context| self.child.canvas_backend(context.identity));
+            workspace.offer_inputs(native, serving, now)?;
         }
         workspace.submit_publication(now)?;
         #[cfg(feature = "native-composition")]

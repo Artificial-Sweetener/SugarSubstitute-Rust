@@ -106,7 +106,6 @@ impl StartupBackend for ProductionChild {
             installation,
             backend,
             origin: grant.origin,
-            peer: grant.peer.ok_or("Authenticated listener peer absent")?,
         }))
     }
     fn configure_workspace(

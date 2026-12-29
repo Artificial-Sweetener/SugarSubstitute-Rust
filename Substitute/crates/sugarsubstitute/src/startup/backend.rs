@@ -106,8 +106,6 @@ pub struct WorkspaceContext {
     pub backend: BackendBindingDigest,
     /// Authenticated served origin.
     pub origin: sugarsubstitute_contracts::configuration::LoopbackOrigin,
-    /// Current authenticated listener matching facts, checked natively on every transfer.
-    pub peer: sugarsubstitute_supervision::lifecycle_protocol::BackendPeer,
 }
 /// Keep policy together with its platform-owned authentication and allocation guards.
 pub trait PreparedStartup {

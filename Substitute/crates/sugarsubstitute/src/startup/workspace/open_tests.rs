@@ -8,7 +8,11 @@ type TestResult<T = ()> = Result<T, Box<dyn Error>>;
 
 /// Drain execution completions and advance the workspace at `now` until `done` holds, waiting for
 /// the next completion wake between attempts.
-fn pump(fixture: &mut Fixture, now: Moment, done: impl Fn(&WorkspaceWork) -> bool) -> TestResult {
+pub(super) fn pump(
+    fixture: &mut Fixture,
+    now: Moment,
+    done: impl Fn(&WorkspaceWork) -> bool,
+) -> TestResult {
     loop {
         let observed = fixture.wake.revision();
         let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;

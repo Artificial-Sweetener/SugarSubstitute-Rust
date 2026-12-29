@@ -20,8 +20,7 @@ impl WorkspaceDriver {
             return Err(SessionError::Stale.into());
         }
         if self.policy.admit_capture_identity(ticket, &captured.checkpoint).is_err() {
-            self.capture = None;
-            self.policy.superseded(ticket, now).map_err(application)?;
+            self.capture_again(ticket, now)?;
             return Err(SessionError::Stale.into());
         }
         captured.checkpoint.placement = self.placement.clone();
@@ -44,11 +43,19 @@ impl WorkspaceDriver {
         now: Moment,
     ) -> Result<(), StoreError> {
         if self.policy.admit_capture_identity(ticket, &captured.checkpoint).is_err() {
-            self.capture = None;
-            self.policy.superseded(ticket, now).map_err(application)?;
+            self.capture_again(ticket, now)?;
             return Err(SessionError::Stale.into());
         }
         self.policy.publish(ticket, &captured.checkpoint).map_err(application)
+    }
+    /// Release a capture no publisher was admitted for; the policy schedules the next one, at
+    /// once during a close.
+    /// # Errors
+    /// Refuses a foreign capture or one already being published.
+    pub fn capture_again(&mut self, ticket: &CaptureTicket, now: Moment) -> Result<(), StoreError> {
+        self.policy.superseded(ticket, now).map_err(application)?;
+        self.capture = None;
+        Ok(())
     }
     /// Observe checked atomic publication. An unrelated receipt cannot change durable state.
     /// # Errors

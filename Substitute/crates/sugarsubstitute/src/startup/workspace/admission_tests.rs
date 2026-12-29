@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Workspace work no executor can ever admit ends at once as a failure its owner reports.
 use super::closing_tests::{Fixture, terminal};
+use super::open_tests::pump;
 use super::*;
 use crate::completion_wake::Wake;
 use sha2::{Digest, Sha256};
@@ -78,6 +79,81 @@ fn final_capture(fixture: &mut Fixture) -> TestResult<DriverEvent> {
     driver.receive(message, now)?.ok_or_else(|| "Final decode absent".into())
 }
 
+/// Deliver the final capture up to the moment it waits for its native inputs.
+fn decoded_final_capture(fixture: &mut Fixture) -> TestResult {
+    let mut profile = open_profile(fixture)?;
+    // The store the fixture's checkpoint belongs to, which refuses any other scope.
+    profile.workspace = WorkspaceStore::new(
+        fixture.directory.path().join("checkpoints"),
+        fixture.directory.path().join("assets"),
+        fixture.checkpoint.scope.clone(),
+    )?;
+    let event = final_capture(fixture)?;
+    let now = fixture.host.clock.now();
+    let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
+    let DriverEvent::DecodeCapture { request_id, ticket, transfer } = event else {
+        return Err("Final decode absent".into());
+    };
+    let mut captured = transfer.decode()?;
+    let driver = work.driver.as_mut().ok_or("Driver")?;
+    driver.decoded_capture(&request_id, &ticket, &mut captured, now)?;
+    work.capture = Some((ticket, captured));
+    work.profile = Some(Arc::new(Mutex::new(profile)));
+    Ok(())
+}
+
+/// An input canvas nothing was opened in.
+fn no_inputs() -> TestResult<crate::input_documents::workspace::WorkspaceInputs> {
+    Ok(crate::input_documents::workspace::WorkspaceInputs {
+        archive: sugarsubstitute_canvas::InputDocumentArchive::new(Vec::new(), b"")?,
+        generation: 0,
+        surfaces: Vec::new(),
+    })
+}
+
+#[test]
+fn the_workspace_is_saved_while_no_comfyui_answers() -> TestResult {
+    let mut fixture = Fixture::new(true)?;
+    let now = fixture.host.clock.now();
+    decoded_final_capture(&mut fixture)?;
+    let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
+    work.offer_inputs(no_inputs()?, None, now)?;
+    pump(&mut fixture, now, |work| work.publish_input.is_none() && work.active.is_none())?;
+    let driver =
+        fixture.host.workspace.as_mut().and_then(|work| work.driver.as_mut()).ok_or("Driver")?;
+    let answer = driver.next_message().ok_or("The save was not acknowledged")?;
+    assert!(
+        matches!(&answer.operation, SessionOperation::Acknowledged { phase, .. } if phase == "durable"),
+        "the save ended as {:?}",
+        answer.operation
+    );
+    Ok(())
+}
+
+#[test]
+fn a_capture_whose_original_no_comfyui_serves_is_taken_again_within_the_close() -> TestResult {
+    let mut fixture = Fixture::new(true)?;
+    let now = fixture.host.clock.now();
+    decoded_final_capture(&mut fixture)?;
+    let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
+    let (_, captured) = work.capture.as_mut().ok_or("Capture")?;
+    captured.checkpoint.assets.push(SessionAsset {
+        version: 1,
+        digest: "ab".repeat(32),
+        bytes: 128,
+        extension: "png".into(),
+        media: "image".into(),
+    });
+    work.offer_inputs(no_inputs()?, None, now)?;
+    assert!(work.capture.is_none() && work.publish_input.is_none(), "nothing waits for ComfyUI");
+    let driver = work.driver.as_mut().ok_or("Driver")?;
+    assert_eq!(driver.close_verdict(now), None, "the close still saves");
+    driver.tick(now)?;
+    let again = driver.next_message().ok_or("The next capture was not asked for")?;
+    assert!(matches!(again.operation, SessionOperation::Capture { .. }));
+    Ok(())
+}
+
 #[test]
 fn a_capture_decode_no_executor_can_admit_fails_the_final_save() -> TestResult {
     let mut fixture = Fixture::new(true)?;
@@ -96,25 +172,9 @@ fn a_capture_decode_no_executor_can_admit_fails_the_final_save() -> TestResult {
 #[test]
 fn a_publication_no_executor_can_admit_fails_the_final_save() -> TestResult {
     let mut fixture = Fixture::new(true)?;
-    let profile = open_profile(&fixture)?;
-    let event = final_capture(&mut fixture)?;
     let now = fixture.host.clock.now();
-    let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
-    let DriverEvent::DecodeCapture { request_id, ticket, transfer } = event else {
-        return Err("Final decode absent".into());
-    };
-    let mut captured = transfer.decode()?;
-    let driver = work.driver.as_mut().ok_or("Driver")?;
-    driver.decoded_capture(&request_id, &ticket, &mut captured, now)?;
-    work.capture = Some((ticket, captured));
-    work.profile = Some(Arc::new(Mutex::new(profile)));
-    let context = work.context.clone().ok_or("Context")?;
-    let inputs = crate::input_documents::workspace::WorkspaceInputs {
-        archive: sugarsubstitute_canvas::InputDocumentArchive::new(Vec::new(), b"")?,
-        generation: 0,
-        surfaces: Vec::new(),
-    };
-    work.offer_inputs(inputs, context, now)?;
+    decoded_final_capture(&mut fixture)?;
+    fixture.host.workspace.as_mut().ok_or("Workspace")?.offer_inputs(no_inputs()?, None, now)?;
     let _limited = limit(&mut fixture)?;
     let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
     work.submit_publication(now)?;

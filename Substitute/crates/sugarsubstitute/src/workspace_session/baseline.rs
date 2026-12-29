@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Preserve immutable output identities while a later capture advances workspace presentation.
 use super::*;
-use std::{collections::BTreeMap, sync::Arc};
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    sync::Arc,
+};
 use sugarsubstitute_contracts::execution::JobContext;
 /// Constant-time owned loan of the preceding durable checkpoint, retaining its original charge.
 pub struct CheckpointBaseline {
@@ -16,6 +19,14 @@ impl CheckpointBaseline {
         &self,
     ) -> &[sugarsubstitute_contracts::desktop_session::wire::SessionAsset] {
         self.previous().map_or(&[], |checkpoint| checkpoint.assets.as_slice())
+    }
+    /// Whether this workspace already holds every one of `assets`.
+    pub fn retains(
+        &self,
+        assets: &[sugarsubstitute_contracts::desktop_session::wire::SessionAsset],
+    ) -> bool {
+        let held: BTreeSet<_> = self.retained_assets().iter().map(|asset| &asset.digest).collect();
+        assets.iter().all(|asset| held.contains(&asset.digest))
     }
     fn previous(&self) -> Option<&SessionCheckpoint> {
         self.published.as_ref().map(|value| &value.checkpoint).or_else(|| {

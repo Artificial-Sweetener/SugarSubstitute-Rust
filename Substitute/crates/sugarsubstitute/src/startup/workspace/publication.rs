@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Publish only after native archive receipts and every temporary final's exact original exist.
+//!
+//! Everything but a new temporary final's original is already here, so the workspace is saved
+//! whether ComfyUI answers or not.
 use super::*;
 use crate::input_documents::{InputDocumentStore, workspace::WorkspaceInputs};
+use crate::startup::CanvasBackend;
 use sugarsubstitute_application::workspace_session::{PublicationFailure, close_save::SaveFailure};
 use sugarsubstitute_comfy::output_media::{
     ComfyOutputTransfer, ComfyViewTarget, OutputArtifactIdentity,
@@ -15,7 +19,8 @@ pub(super) struct Input {
     ticket: CaptureTicket,
     captured: workspace_session::CapturedWorkspace,
     native: WorkspaceInputs,
-    backend: WorkspaceContext,
+    /// The ComfyUI that answers now, asked only for originals the workspace does not hold yet.
+    serving: Option<CanvasBackend>,
     baseline: workspace_session::CheckpointBaseline,
 }
 impl WorkspaceWork {
@@ -25,20 +30,25 @@ impl WorkspaceWork {
     pub(super) fn offer_inputs(
         &mut self,
         native: WorkspaceInputs,
-        backend: WorkspaceContext,
+        serving: Option<CanvasBackend>,
         now: Moment,
     ) -> Result<(), Box<dyn Error>> {
-        let expected = self.context.as_ref().ok_or("Workspace context absent")?;
-        if backend.identity != expected.identity
-            || backend.backend != expected.backend
-            || backend.installation != expected.installation
-            || backend.profile != expected.profile
-        {
-            return Err("Workspace backend changed before publication".into());
-        }
         let (ticket, captured) =
             self.capture.take().ok_or("Workspace input snapshot was not requested")?;
         let driver = self.driver.as_mut().ok_or("Workspace driver absent")?;
+        let baseline = driver.baseline();
+        // The page names only originals ComfyUI just confirmed. It went away since, so the page
+        // captures again and leaves out what it can no longer confirm.
+        if serving.is_none() && !baseline.retains(&captured.checkpoint.assets) {
+            tracing::info!(
+                operation = "workspace_capture_offered",
+                outcome = "original_not_served",
+                checkpoint = %ticket.checkpoint,
+                revision = ticket.revision,
+                "A workspace capture needs an original no ComfyUI serves now; capturing again"
+            );
+            return Ok(driver.capture_again(&ticket, now)?);
+        }
         match driver.publishing(&ticket, &captured, now) {
             Ok(()) => tracing::info!(
                 operation = "workspace_capture_offered",
@@ -65,8 +75,7 @@ impl WorkspaceWork {
             }
             Err(cause) => return Err(cause.into()),
         }
-        let baseline = driver.baseline();
-        self.publish_input = Some(Input { ticket, captured, native, backend, baseline });
+        self.publish_input = Some(Input { ticket, captured, native, serving, baseline });
         Ok(())
     }
     pub(super) fn input_changed(
@@ -148,8 +157,10 @@ impl WorkspaceWork {
                 let reference = serde_json::to_vec(&serde_json::json!({"filename":output.file.filename,"subfolder":output.file.subfolder,"type":output.file.storage}))
                     .map_err(std::io::Error::other)?;
                 let reference = CanvasFileReference::decode(&reference).map_err(std::io::Error::other)?;
-                let transfer = Arc::new(ComfyOutputTransfer::verified(input.backend.origin,
-                    ComfyViewTarget::artifact(&reference).map_err(std::io::Error::other)?,input.backend.peer,
+                let serving = input.serving.ok_or_else(|| std::io::Error::new(
+                    std::io::ErrorKind::NotConnected,"No ComfyUI serves an original the workspace lost"))?;
+                let transfer = Arc::new(ComfyOutputTransfer::verified(serving.origin,
+                    ComfyViewTarget::artifact(&reference).map_err(std::io::Error::other)?,serving.peer,
                     sugarsubstitute_image_io::MAX_ENCODED_SOURCE_BYTES,
                     OutputArtifactIdentity::new(&asset.digest,asset.bytes).map_err(std::io::Error::other)?)
                     .map_err(std::io::Error::other)?);

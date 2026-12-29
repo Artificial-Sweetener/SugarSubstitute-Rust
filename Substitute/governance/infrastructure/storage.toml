@@ -4965,7 +4965,7 @@ rationale = "Stage the Python export and its image in a temporary native profile
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/admission_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:fe533bad956421c7de915f58289fb558e835d947ba90ade731ca3068e51d9d7a"
+source_sha256 = "sha256:2a32b5a64c41e33531022e2cb134c5b3a7ac60b8353d2bc9ee9ab7bdee2d0a91"
 capabilities = ["std::fs::create_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary workspace is seeded with a previous run's checkpoint so a real restore begins, proving inadmissible restore encoding ends instead of waiting."
@@ -5005,7 +5005,7 @@ rationale = "Owned temporary checkpoint files qualify atomic publication, exact 
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/closing_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:7553f020cf669d775c03a06ecc6a9116f36fa4414d817734431c1ab705ea3d7d"
+source_sha256 = "sha256:ad43ecf8a9dea215749cf1f60832cce20133a9de6f8d9cf6649d1e20aad11054"
 capabilities = ["tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary workspace drives actual missing-checkpoint load and durable publication through the execution owner, proving ordinary startup polling retains the native peer until final delivery or the unchanged capture cutoff."

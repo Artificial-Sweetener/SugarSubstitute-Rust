@@ -138,10 +138,6 @@ impl Fixture {
                 [1; 32],
             ),
             origin,
-            peer: sugarsubstitute_supervision::lifecycle_protocol::BackendPeer {
-                process_id: std::num::NonZeroU32::MIN,
-                creation_time_100ns: std::num::NonZeroU64::MIN,
-            },
         };
         let workspace = host.workspace.as_mut().ok_or("Workspace")?;
         let client = workspace.client.as_ref().ok_or("Client")?;
