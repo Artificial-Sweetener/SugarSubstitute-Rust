@@ -22,19 +22,20 @@
  * - A replacement that fails leaves the image on screen.
  * - Decoded images are kept by address. An address already decoded is shown at once, wherever it
  *   is asked for again: a tile scrolled back into view, the same model on another surface.
- * - A failed address is tried again only when the record it came from changes: the catalog
- *   publishing the model's image again, or a different address.
+ * - The surface that saw an address fail tries it again only when the record it came from changes:
+ *   the catalog publishing the model's image again, or a different address. Only that surface
+ *   remembers the failure, so an image refused while ComfyUI was away is asked for again by the
+ *   next surface that shows it.
  */
 
 /** How many decoded images are kept after the surfaces showing them have gone. */
 export const DECODED_MODEL_IMAGES = 512;
 
 /** Decode one image address; resolves whether it can be shown. */
-export type ModelImageDecoder = (url: string, record?: unknown) => Promise<boolean>;
+export type ModelImageDecoder = (url: string) => Promise<boolean>;
 
 const decoded = new Map<string, HTMLImageElement>();
 const decoding = new Map<string, Promise<HTMLImageElement | null>>();
-const failed = new Map<string, Set<unknown>>();
 
 /** Relative card addresses and absolute editor addresses describe the same immutable pixels. */
 function imageAddress(url: string): string {
@@ -50,17 +51,13 @@ export function modelImageDecoded(url: string): boolean {
 export function forgetDecodedModelImages(): void {
   decoded.clear();
   decoding.clear();
-  failed.clear();
 }
 
 /**
  * Decode an image in the browser and keep it. Addresses are content hashes served as immutable,
  * so a kept image never goes stale; surfaces asking for the same address share one decode.
  */
-export function decodeModelPixels(
-  url: string,
-  record: unknown = url,
-): Promise<HTMLImageElement | null> {
+export function decodeModelPixels(url: string): Promise<HTMLImageElement | null> {
   const address = imageAddress(url);
   const kept = decoded.get(address);
   if (kept) {
@@ -69,20 +66,7 @@ export function decodeModelPixels(
     decoded.set(address, kept);
     return Promise.resolve(kept);
   }
-  if (failed.get(address)?.has(record)) return Promise.resolve(null);
-  const running = decoding.get(address) ?? startModelDecode(url, address);
-  return running.then((pixels) => {
-    if (pixels) return pixels;
-    const records = failed.get(address) ?? new Set<unknown>();
-    records.add(record);
-    if (records.size > 8) records.delete(records.values().next().value);
-    failed.set(address, records);
-    if (failed.size > DECODED_MODEL_IMAGES) {
-      const oldest = failed.keys().next().value;
-      if (oldest) failed.delete(oldest);
-    }
-    return null;
-  });
+  return decoding.get(address) ?? startModelDecode(url, address);
 }
 
 function startModelDecode(url: string, address: string): Promise<HTMLImageElement | null> {
@@ -92,7 +76,6 @@ function startModelDecode(url: string, address: string): Promise<HTMLImageElemen
   image.src = url;
   const settled = image.decode().then(
     () => {
-      failed.delete(address);
       decoded.set(address, image);
       for (const oldest of decoded.keys()) {
         if (decoded.size <= DECODED_MODEL_IMAGES) break;
@@ -108,8 +91,8 @@ function startModelDecode(url: string, address: string): Promise<HTMLImageElemen
 }
 
 /** A presentation only needs to know whether it can paint the retained address. */
-export const decodeModelImage: ModelImageDecoder = async (url, record) =>
-  (await decodeModelPixels(url, record)) !== null;
+export const decodeModelImage: ModelImageDecoder = async (url) =>
+  (await decodeModelPixels(url)) !== null;
 
 const NEVER = Symbol('never failed');
 
@@ -167,7 +150,7 @@ export class ModelImagePresentation {
     }
     this.#pending = true;
     this.changed();
-    void this.decode(url, record).then((shown) => {
+    void this.decode(url).then((shown) => {
       if (this.#disposed || attempt !== this.#attempt) return;
       this.#pending = false;
       if (shown) this.#shown = url;

@@ -21,6 +21,7 @@ import {
   DECODED_MODEL_IMAGES,
   ModelImagePresentation,
   decodeModelImage,
+  decodeModelPixels,
   forgetDecodedModelImages,
   modelImageDecoded,
 } from '../../../frontend/comfyui/ui/model_library/ModelImagePresentation.js';
@@ -86,6 +87,24 @@ test('a replacement that fails leaves the image on screen and is tried again onl
   empty.show('/missing.webp');
   await imageDecoding.release();
   expect([empty.shown, empty.loading, empty.unavailable]).toEqual([null, false, true]);
+});
+
+test('an image refused while the host was away is asked for again by the next surface', async () => {
+  const record = { url: '/away.webp' };
+  const refused = new ModelImagePresentation(() => undefined);
+  imageDecoding.broken.add(record.url);
+  refused.show(record.url, record);
+  await imageDecoding.release();
+  expect(refused.unavailable).toBe(true);
+  expect(await decodeModelPixels(record.url)).toBeNull();
+  // The host answers again. The catalog has published nothing: the record is the same one.
+  imageDecoding.broken.clear();
+  const reopened = new ModelImagePresentation(() => undefined);
+  reopened.show(record.url, record);
+  await imageDecoding.release();
+  expect(reopened.shown).toBe(record.url);
+  // Prompt chips take their pixels from the same owner.
+  expect(await decodeModelPixels(record.url)).not.toBeNull();
 });
 
 test('a decoded image is kept by address and shown at once wherever it is asked for again', async () => {

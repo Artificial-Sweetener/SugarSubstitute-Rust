@@ -22,14 +22,15 @@
  * - A replacement that fails leaves the image on screen.
  * - Decoded images are kept by address. An address already decoded is shown at once, wherever it
  *   is asked for again: a tile scrolled back into view, the same model on another surface.
- * - A failed address is tried again only when the record it came from changes: the catalog
- *   publishing the model's image again, or a different address.
+ * - The surface that saw an address fail tries it again only when the record it came from changes:
+ *   the catalog publishing the model's image again, or a different address. Only that surface
+ *   remembers the failure, so an image refused while ComfyUI was away is asked for again by the
+ *   next surface that shows it.
  */
 /** How many decoded images are kept after the surfaces showing them have gone. */
 export const DECODED_MODEL_IMAGES = 512;
 const decoded = new Map();
 const decoding = new Map();
-const failed = new Map();
 /** Relative card addresses and absolute editor addresses describe the same immutable pixels. */
 function imageAddress(url) {
     return new URL(url, document.baseURI).href;
@@ -42,13 +43,12 @@ export function modelImageDecoded(url) {
 export function forgetDecodedModelImages() {
     decoded.clear();
     decoding.clear();
-    failed.clear();
 }
 /**
  * Decode an image in the browser and keep it. Addresses are content hashes served as immutable,
  * so a kept image never goes stale; surfaces asking for the same address share one decode.
  */
-export function decodeModelPixels(url, record = url) {
+export function decodeModelPixels(url) {
     const address = imageAddress(url);
     const kept = decoded.get(address);
     if (kept) {
@@ -57,24 +57,7 @@ export function decodeModelPixels(url, record = url) {
         decoded.set(address, kept);
         return Promise.resolve(kept);
     }
-    if (failed.get(address)?.has(record))
-        return Promise.resolve(null);
-    const running = decoding.get(address) ?? startModelDecode(url, address);
-    return running.then((pixels) => {
-        if (pixels)
-            return pixels;
-        const records = failed.get(address) ?? new Set();
-        records.add(record);
-        if (records.size > 8)
-            records.delete(records.values().next().value);
-        failed.set(address, records);
-        if (failed.size > DECODED_MODEL_IMAGES) {
-            const oldest = failed.keys().next().value;
-            if (oldest)
-                failed.delete(oldest);
-        }
-        return null;
-    });
+    return decoding.get(address) ?? startModelDecode(url, address);
 }
 function startModelDecode(url, address) {
     const image = new Image();
@@ -82,7 +65,6 @@ function startModelDecode(url, address) {
     image.referrerPolicy = 'no-referrer';
     image.src = url;
     const settled = image.decode().then(() => {
-        failed.delete(address);
         decoded.set(address, image);
         for (const oldest of decoded.keys()) {
             if (decoded.size <= DECODED_MODEL_IMAGES)
@@ -96,7 +78,7 @@ function startModelDecode(url, address) {
     return settled;
 }
 /** A presentation only needs to know whether it can paint the retained address. */
-export const decodeModelImage = async (url, record) => (await decodeModelPixels(url, record)) !== null;
+export const decodeModelImage = async (url) => (await decodeModelPixels(url)) !== null;
 const NEVER = Symbol('never failed');
 /** One surface's image. `changed` is called whenever what it should draw changes. */
 export class ModelImagePresentation {
@@ -152,7 +134,7 @@ export class ModelImagePresentation {
         }
         this.#pending = true;
         this.changed();
-        void this.decode(url, record).then((shown) => {
+        void this.decode(url).then((shown) => {
             if (this.#disposed || attempt !== this.#attempt)
                 return;
             this.#pending = false;

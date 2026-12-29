@@ -188,9 +188,9 @@ test('a model banner and its prompt chip derive their pixels from one shared dec
     width: 768,
     height: 160,
   };
-  const chip = loraMediaDecoder((image) => decodeModelPixels(image.url, image));
+  const chip = loraMediaDecoder((image) => decodeModelPixels(image.url));
   const [pixels, raster] = await Promise.all([
-    decodeModelPixels(url, reference),
+    decodeModelPixels(url),
     chip(reference, new AbortController().signal),
   ]);
   expect(decode).toHaveBeenCalledTimes(1);

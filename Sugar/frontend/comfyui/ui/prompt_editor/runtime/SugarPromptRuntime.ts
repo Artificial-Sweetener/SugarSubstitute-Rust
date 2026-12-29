@@ -265,7 +265,7 @@ export class SugarPromptEditor {
       onUpdate: (snapshot) => this.#observe(snapshot),
       onSearchRefresh: (request) => this.#search?.refresh(request),
       onLayout: (metrics) => this.#layout(metrics),
-      loraMediaSource: (reference) => decodeModelPixels(reference.url, reference),
+      loraMediaSource: (reference) => decodeModelPixels(reference.url),
       onLoraMediaError: options.report,
       onRegionHover: options.regionHover,
       regionAccent: options.regionAccent,
