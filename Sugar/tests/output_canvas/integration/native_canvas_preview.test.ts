@@ -957,6 +957,32 @@ test('a busy replacement leaves the acknowledged image visible and retries only 
   expect(f.visible).toEqual([true]);
 });
 
+test('a result refused as busy is asked for until the host takes it, however long that lasts', async () => {
+  const f = fixture();
+  await commit(f);
+  f.presentation.update(previewGeometry, f.second);
+  const selections = () =>
+    f.calls.flatMap((call, at) => (call.type === 'surface.select' ? at : []));
+  for (let refusal = 0; refusal < 40; refusal++) {
+    f.respond(selections().at(-1)!, 'unavailable', undefined, 'The native canvas is busy.');
+    await settle();
+    expect(f.statuses.at(-1)?.state).toBe('loading');
+    const asked = selections().length;
+    f.clock.advance(400);
+    await settle();
+    expect(selections()).toHaveLength(asked + 1);
+  }
+  f.respond(selections().at(-1)!);
+  await settle();
+  if (f.calls.at(-1)?.type === 'surface.viewport.request')
+    f.respond(f.calls.length - 1, 'applied', finalViewport);
+  await settle();
+  expect(f.statuses.at(-1)?.state).toBe('ready');
+  expect(f.visible).toEqual([true]);
+  expect(f.errors).toEqual([]);
+  expect(f.clock.pending).toBe(0);
+});
+
 test('terminal image failure withdraws retained pixels and schedules no retry', async () => {
   const f = fixture();
   await commit(f);

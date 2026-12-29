@@ -18,7 +18,13 @@
 export const NATIVE_CANVAS_RESULT_FAILURE = 'The image could not be loaded.';
 /** The error text for a presentation the host or page failed unexpectedly. */
 export const NATIVE_CANVAS_PRESENTATION_FAILURE = 'Native canvas presentation failed.';
-/** Hold one bounded retry after the native surface refuses a still-current request as busy. */
+/** The longest wait before a request refused as busy is asked again. */
+const BUSY_WAIT_LIMIT_MS = 400;
+/**
+ * Ask again for a request the native surface refused as busy, for as long as it is still wanted.
+ * Busy says that other work holds the surface now, never that this result cannot be shown, so
+ * only an answer ends the wait: elapsed time does not.
+ */
 export class NativeCanvasBusyRetry {
     #cancel = null;
     #attempts = 0;
@@ -26,11 +32,9 @@ export class NativeCanvasBusyRetry {
         return this.#cancel !== null;
     }
     schedule(result, clock, resume) {
-        if (result.status !== 'unavailable' ||
-            result.message !== 'The native canvas is busy.' ||
-            this.#attempts >= 4)
+        if (result.status !== 'unavailable' || result.message !== 'The native canvas is busy.')
             return false;
-        this.#cancel = clock.later(25 * 2 ** this.#attempts++, () => {
+        this.#cancel = clock.later(Math.min(25 * 2 ** this.#attempts++, BUSY_WAIT_LIMIT_MS), () => {
             this.#cancel = null;
             resume();
         });
