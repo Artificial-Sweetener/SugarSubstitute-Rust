@@ -174,7 +174,7 @@ export class NativeRelationWorkflowPort {
             this.#pendingRefresh = null;
             if (this.getGraph() !== graph)
                 return;
-            const current = new Set([...this.inventorySource.owners.values()].flatMap((owner) => [owner.face, owner.node]));
+            const current = this.inventorySource.placedNodes(graph);
             const mounted = [...pending.nodes].filter((node) => current.has(node));
             if (!mounted.length)
                 return;

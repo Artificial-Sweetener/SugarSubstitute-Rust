@@ -55,6 +55,11 @@ export class NativeRelationInventory {
         this.getCardState = getCardState;
         this.#boundary = new NativeSubgraphBoundaryResolver(logger);
     }
+    /** The nodes behind the fields last read, without those whose own node has left the graph since. */
+    placedNodes(graph) {
+        const placed = new Set(nativeGraphNodes(graph));
+        return new Set([...this.owners.values()].flatMap((owner) => placed.has(owner.root) ? [owner.face, owner.node] : []));
+    }
     /** Read root fields and Cube-face capabilities regardless of renderer or viewport state. */
     read(graph, connections = [], cubeOrder = null) {
         this.owners.clear();
@@ -89,7 +94,7 @@ export class NativeRelationInventory {
                         if (widget)
                             owned.push({ node: source.node, widget, name: source.targetName });
                     }
-                    const candidates = owned.flatMap(({ node, widget, name }) => this.#field(nodeId, cubeId, label, face, node, widget, name, `${String(comfyNodeId(root))}:${String(comfyNodeId(face))}`));
+                    const candidates = owned.flatMap(({ node, widget, name }) => this.#field(nodeId, cubeId, label, face, node, widget, name, `${String(comfyNodeId(root))}:${String(comfyNodeId(face))}`, root));
                     fields.push(...candidates);
                     const cardState = surface.cards[String(comfyNodeId(face))];
                     const promptWidget = findCubeFacePromptWidget(face);
@@ -129,7 +134,7 @@ export class NativeRelationInventory {
             else {
                 const nodeId = rootRelationNode(String(comfyNodeId(root)));
                 for (const widget of cubeFaceRevealableWidgets(root))
-                    fields.push(...this.#field(nodeId, null, comfyNodeTitle(root) ?? comfyNodeType(root) ?? 'Node', root, root, widget, comfyWidgetName(widget), String(comfyNodeId(root))));
+                    fields.push(...this.#field(nodeId, null, comfyNodeTitle(root) ?? comfyNodeType(root) ?? 'Node', root, root, widget, comfyWidgetName(widget), String(comfyNodeId(root)), root));
             }
         }
         return { fields, nodes, editableNodes };
@@ -148,7 +153,7 @@ export class NativeRelationInventory {
         }
     }
     /** Deduplicate forwarded controls and infer meaning only through explicitly exposed boundaries. */
-    #field(nodeId, cubeId, label, face, node, widget, name, executionId) {
+    #field(nodeId, cubeId, label, face, node, widget, name, executionId, root) {
         const origins = this.#boundary.resolveWidgetOrigins(face, name);
         const meanings = new Set(origins.map((origin) => semanticFieldName(origin.inputName)));
         if (meanings.size !== 1)
@@ -181,7 +186,7 @@ export class NativeRelationInventory {
         if (this.owners.has(id))
             return [];
         const inputName = origins[0]?.inputName ?? name;
-        this.owners.set(id, { node, widget, face, cubeId, executionId, nodeId, inputName });
+        this.owners.set(id, { node, widget, face, root, cubeId, executionId, nodeId, inputName });
         const seedMode = semantic === 'seed'
             ? readNativeSeedControl(node, comfyWidgetName(widget))?.readMode()
             : undefined;

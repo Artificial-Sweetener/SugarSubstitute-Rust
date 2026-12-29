@@ -101,6 +101,32 @@ test('discards a queued native refresh when its workflow is replaced', async () 
   }
 });
 
+test('a Cube removed after its values changed is no longer refreshed', async () => {
+  const kept = nativeCube('kept', [prompt('positive', 'Positive', 'a')], 0);
+  const removed = nativeCube('removed', [prompt('positive', 'Positive', 'b')], 800);
+  const graph: ComfyGraph = { _nodes: [kept, removed], extra: {} };
+  const port = new NativeRelationWorkflowPort(
+    () => graph,
+    document,
+    console,
+    () => null,
+  );
+  const ids = port.inventory().nodes.map((node) => node.id);
+  const listener = jest.fn();
+  document.addEventListener('sugarcubes-native-node-card-change', listener);
+  try {
+    port.refresh(ids);
+    graph._nodes = [kept];
+    await Promise.resolve();
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalledWith(
+      expect.objectContaining({ detail: { kind: 'nodes', nodes: [kept.subgraph._nodes[0]] } }),
+    );
+  } finally {
+    document.removeEventListener('sugarcubes-native-node-card-change', listener);
+  }
+});
+
 /** Identify the same string node by prompt role instead of treating every multiline value as equivalent. */
 function prompt(id: string, role: 'Positive' | 'Negative', value: string): NativeGraphNode {
   return {

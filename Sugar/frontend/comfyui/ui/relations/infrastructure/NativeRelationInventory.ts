@@ -79,6 +79,8 @@ export class NativeRelationInventory {
       node: ComfyNode;
       widget: ComfyWidget;
       face: ComfyNode;
+      /** The workflow's own node that shows the field: the node itself or its Cube. */
+      root: ComfyNode;
       cubeId: string | null;
       executionId: string;
       nodeId: string;
@@ -93,6 +95,16 @@ export class NativeRelationInventory {
     private readonly getCardState: () => CubeFaceCardStateService | null = () => null,
   ) {
     this.#boundary = new NativeSubgraphBoundaryResolver(logger);
+  }
+
+  /** The nodes behind the fields last read, without those whose own node has left the graph since. */
+  placedNodes(graph: ComfyGraph): Set<ComfyNode> {
+    const placed = new Set(nativeGraphNodes(graph));
+    return new Set(
+      [...this.owners.values()].flatMap((owner) =>
+        placed.has(owner.root) ? [owner.face, owner.node] : [],
+      ),
+    );
   }
 
   /** Read root fields and Cube-face capabilities regardless of renderer or viewport state. */
@@ -151,6 +163,7 @@ export class NativeRelationInventory {
               widget,
               name,
               `${String(comfyNodeId(root))}:${String(comfyNodeId(face))}`,
+              root,
             ),
           );
           fields.push(...candidates);
@@ -205,6 +218,7 @@ export class NativeRelationInventory {
               widget,
               comfyWidgetName(widget),
               String(comfyNodeId(root)),
+              root,
             ),
           );
       }
@@ -238,6 +252,7 @@ export class NativeRelationInventory {
     widget: ComfyWidget,
     name: string,
     executionId: string,
+    root: ComfyNode,
   ): EditableRelationField[] {
     const origins = this.#boundary.resolveWidgetOrigins(face, name);
     const meanings = new Set(origins.map((origin) => semanticFieldName(origin.inputName)));
@@ -267,7 +282,7 @@ export class NativeRelationInventory {
     const id = relationField(nodeId, name);
     if (this.owners.has(id)) return [];
     const inputName = origins[0]?.inputName ?? name;
-    this.owners.set(id, { node, widget, face, cubeId, executionId, nodeId, inputName });
+    this.owners.set(id, { node, widget, face, root, cubeId, executionId, nodeId, inputName });
     const seedMode =
       semantic === 'seed'
         ? readNativeSeedControl(node, comfyWidgetName(widget))?.readMode()
