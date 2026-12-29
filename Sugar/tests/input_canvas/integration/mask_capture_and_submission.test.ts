@@ -163,17 +163,18 @@ test('preserves file order without native reads and refuses to overwrite graph-c
   });
   expect(f.execute).not.toHaveBeenCalled();
   expect(f.stage).not.toHaveBeenCalled();
-  await expect(
-    f.preparation.prepare({
-      workflow: authored,
-      output: {
-        '5': {
-          class_type: 'SimpleSyrup.LoadMaskBatch',
-          inputs: { image: ['other-node', 0], channel: 'red' },
-        },
+  // Once something is connected to the file field, the connection decides it.
+  const connected = {
+    workflow: authored,
+    output: {
+      '5': {
+        class_type: 'SimpleSyrup.LoadMaskBatch',
+        inputs: { image: ['other-node', 0], channel: 'red' },
       },
-    }),
-  ).rejects.toThrow('connected');
+    },
+  };
+  expect((await f.preparation.prepare(connected)).payload).toBe(connected);
+  expect(f.stage).not.toHaveBeenCalled();
 });
 
 test('honors explicit native file edits over an older persisted source choice', async () => {

@@ -60,7 +60,11 @@ class CubeInheritanceResolver:
     def resolve(
         self, lowered: LoweringResult, topology: CubeTopology
     ) -> InheritanceResult:
-        """Fill only unresolved inheritable inputs in a derived prompt copy."""
+        """Fill only unresolved inheritable inputs in a derived prompt copy.
+
+        An input that nothing supplies is left out, so ComfyUI applies the node's own default or
+        names the missing input instead of running the node on nothing.
+        """
 
         prompt = _copy_prompt(lowered.prompt)
         all_origins = _all_origin_providers(prompt, lowered)
@@ -112,6 +116,7 @@ class CubeInheritanceResolver:
                     distance=distance,
                 )
             )
+        _omit_unsupplied_inputs(prompt, lowered, unresolved)
         return InheritanceResult(
             prompt=prompt,
             node_owners=lowered.node_owners,
@@ -119,6 +124,27 @@ class CubeInheritanceResolver:
             node_definitions=lowered.node_definitions,
             inherited_bindings=tuple(sorted(inherited, key=_inherited_key)),
         )
+
+
+def _omit_unsupplied_inputs(
+    prompt: Mapping[str, dict[str, object]],
+    lowered: LoweringResult,
+    unresolved: list[tuple[str, str, str, InheritanceSlot]],
+) -> None:
+    """Remove the inputs of Cube nodes that hold no value after inheritance."""
+
+    for node_id, node in prompt.items():
+        if lowered.node_owners[node_id].instance_id is None:
+            continue
+        inputs = node.get("inputs")
+        if not isinstance(inputs, dict):
+            continue
+        for input_name in [name for name, value in inputs.items() if value is None]:
+            del inputs[input_name]
+    for _, node_id, input_name, _ in unresolved:
+        inputs = _mutable_inputs(prompt[node_id], node_id)
+        if input_name in inputs and inputs[input_name] in _EMPTY_VALUES:
+            del inputs[input_name]
 
 
 def _all_origin_providers(

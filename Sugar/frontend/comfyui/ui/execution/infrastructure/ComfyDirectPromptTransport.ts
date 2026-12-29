@@ -25,8 +25,14 @@ interface TransportApi {
   fetchApi: FetchApi;
 }
 
+/** What ComfyUI's prompt route answers: a queued run, or a refusal ComfyUI's page explains. */
+export interface ComfyPromptAnswer {
+  readonly status: number;
+  readonly body: unknown;
+}
+
 interface PendingSubmission {
-  readonly execute: () => Promise<unknown>;
+  readonly execute: () => Promise<ComfyPromptAnswer>;
   claimed: boolean;
 }
 
@@ -38,7 +44,7 @@ interface TransportInstallation {
 export interface ComfyDirectPromptTransportOptions {
   readonly api: unknown;
   readonly nextId?: () => string;
-  readonly response?: (value: unknown) => ApiResponse;
+  readonly response?: (answer: ComfyPromptAnswer) => ApiResponse;
 }
 
 const requestField = '__sugarcubesQueueRequest';
@@ -47,7 +53,7 @@ const requestField = '__sugarcubesQueueRequest';
 export class ComfyDirectPromptTransport {
   readonly #api: TransportApi;
   readonly #nextId: () => string;
-  readonly #response: (value: unknown) => ApiResponse;
+  readonly #response: (answer: ComfyPromptAnswer) => ApiResponse;
   readonly #pending = new Map<string, PendingSubmission>();
   #installation: TransportInstallation | null = null;
 
@@ -63,7 +69,7 @@ export class ComfyDirectPromptTransport {
   /** Traverse native queue observers and substitute exactly one correlated POST operation. */
   async queue(
     payload: unknown,
-    execute: () => Promise<unknown>,
+    execute: () => Promise<ComfyPromptAnswer>,
     submit: ComfyPromptSubmission,
   ): Promise<unknown> {
     if (!isRecord(payload) || !isRecord(payload.workflow))
@@ -142,9 +148,9 @@ function promptRequestId(path: string, options: RequestInit | undefined): string
 }
 
 /** Return the full browser response contract expected by native queue wrappers. */
-function promptResponse(value: unknown): Response {
-  return new Response(JSON.stringify(value), {
-    status: 200,
+function promptResponse({ status, body }: ComfyPromptAnswer): Response {
+  return new Response(JSON.stringify(body), {
+    status,
     headers: { 'Content-Type': 'application/json' },
   });
 }

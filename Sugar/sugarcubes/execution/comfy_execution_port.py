@@ -22,7 +22,7 @@ from __future__ import annotations
 import time
 import uuid
 import logging
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from copy import deepcopy
 from typing import Protocol
 
@@ -194,7 +194,7 @@ class DirectComfyExecutionPort:
                     accepted=False,
                     prompt_id=prompt_id,
                     number=None,
-                    error=valid[1],
+                    error=valid[1] or _outputs_refused(node_errors),
                     node_errors=node_errors,
                     execution_prompt=deepcopy(prompt),
                 )
@@ -258,6 +258,24 @@ class DirectComfyExecutionPort:
             number = -number
         self._prompt_server.number = float(self._prompt_server.number) + 1
         return number
+
+
+def _outputs_refused(node_errors: object) -> dict[str, object]:
+    """Summarize a run held back for some of its outputs as Comfy does for one with none left."""
+
+    details = [
+        f"{reason.get('message')}: {reason.get('details')}"
+        for node in (node_errors.values() if isinstance(node_errors, Mapping) else ())
+        if isinstance(node, Mapping)
+        for reason in node.get("errors") or ()
+        if isinstance(reason, Mapping)
+    ]
+    return {
+        "type": "prompt_outputs_failed_validation",
+        "message": "Prompt outputs failed validation",
+        "details": "\n".join(details),
+        "extra_info": {},
+    }
 
 
 def _has_node_errors(value: object) -> bool:

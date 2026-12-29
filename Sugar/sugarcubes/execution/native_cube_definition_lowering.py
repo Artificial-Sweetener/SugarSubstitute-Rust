@@ -25,7 +25,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..cube_model import CubeDocument
+from ..cube_model.widget_values import WORKFLOW_WIDGET_VALUES_KEY
 from .errors import CubeLoweringError
+from .host_prompt import HostPrompt
 from .lowering_values import connection
 from .models import BoundaryBinding
 from .native_subgraph_lowering import NativeSubgraphDocumentLowerer
@@ -61,13 +63,15 @@ class NativeCubeDefinitionLowerer:
         connected_input_bindings: frozenset[str],
         native_subgraphs: Sequence[Mapping[str, object]] = (),
         native_node_definitions: Mapping[str, object] | None = None,
+        host_prompt: HostPrompt | None = None,
     ) -> NativeCubeDefinitionLowering:
         """Lower current native state while retaining portable semantic aliases."""
 
-        instance_inputs = _entries(instance, "inputs")
-        external_inputs = {
+        own_values = instance.get(WORKFLOW_WIDGET_VALUES_KEY)
+        external_inputs = dict(own_values) if isinstance(own_values, Mapping) else {}
+        external_inputs |= {
             entry.name: [_MARKER_OWNER, entry.name]
-            for entry in instance_inputs
+            for entry in _entries(instance, "inputs")
             if entry.name in connected_input_bindings
         }
         (
@@ -81,6 +85,7 @@ class NativeCubeDefinitionLowerer:
             external_inputs,
             native_subgraphs,
             native_node_definitions,
+            host_prompt,
         )
         return NativeCubeDefinitionLowering(
             prompt=prompt,
@@ -156,11 +161,9 @@ def _bindings(
         resolved = (
             resolved_outputs[entry.slot] if entry.slot < len(resolved_outputs) else None
         )
-        endpoint = connection(resolved)
-        node_id, output_index = (
-            endpoint
-            if endpoint is not None
-            else (execution_node_id(instance_id, f"@output:{entry.slot}"), entry.slot)
+        node_id, output_index = connection(resolved) or (
+            execution_node_id(instance_id, f"@output:{entry.slot}"),
+            None,
         )
         for binding_name in _aliases(entry.name, document_outputs, entry.slot):
             result.append(

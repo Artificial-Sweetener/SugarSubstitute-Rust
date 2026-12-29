@@ -25,7 +25,7 @@ import type { ProximityMatch } from '../../../frontend/comfyui/ui/overlays/proxi
 import { cubeStackView } from '../../../frontend/comfyui/ui/cube/chain/CubeStackView.js';
 
 test('serializes embedded workflow state and sends the stack the page shows', async () => {
-  const queue = jest.fn(async () => ({ accepted: true }));
+  const queue = jest.fn(async () => ({ status: 200, body: { accepted: true } }));
   const acceptedMatches: ProximityMatch[] = [];
   const source = cube('cube-a', ['output.image'], []);
   const target = cube('cube-b', [], ['input.image']);
@@ -111,7 +111,7 @@ test('serializes embedded workflow state and sends the stack the page shows', as
 });
 
 test('the prompts of one submission run one reading of the page, whatever it shows by then', async () => {
-  const queue = jest.fn(async () => ({ accepted: true }));
+  const queue = jest.fn(async () => ({ status: 200, body: { accepted: true } }));
   let title = 'pressed';
   const serialize = jest.fn(() => ({ nodes: [], extra: { title } }));
   const graph = { _nodes: [], _subgraphs: new Map(), serialize } as unknown as ComfyGraph;
@@ -141,6 +141,36 @@ test('the prompts of one submission run one reading of the page, whatever it sho
   expect(serialize).toHaveBeenCalledTimes(2);
 });
 
+test("sends ComfyUI's prompt with the texts and input files the run was settled on", async () => {
+  const queue = jest.fn(async () => ({ status: 200, body: { accepted: true } }));
+  const graph = { _nodes: [], serialize: () => ({ nodes: [] }) } as unknown as ComfyGraph;
+  const service = new CubeDirectExecutionService({
+    client: { queue } as unknown as CubeExecutionApiClient,
+    getGraph: () => graph,
+    getStack: () => null,
+    settleTexts: async (payload, workflow) => ({
+      payload: { ...(payload as object), output: { '7': { inputs: { text: 'red' } } } },
+      workflow: { ...(workflow as object), extra: { text: 'red' } },
+    }),
+    prepareInputs: async (run) => {
+      const { output } = run as { output: Record<string, unknown> };
+      return { payload: { ...(run as object), output: { ...output, '8': { file: 'taken.png' } } } };
+    },
+  });
+  const run = await service.capture({ output: { '7': { inputs: { text: '{colors}' } } } });
+  await run.send(0);
+  expect(queue).toHaveBeenCalledWith(
+    expect.objectContaining({
+      prompt: { '7': { inputs: { text: 'red' } }, '8': { file: 'taken.png' } },
+      workflow: expect.objectContaining({ extra: { text: 'red' } }),
+    }),
+  );
+  // What the Cubes execute is named by the reply; ComfyUI's own prompt is not what runs.
+  expect(run.preparation.payload).toEqual({
+    workflow: expect.objectContaining({ extra: { text: 'red' } }),
+  });
+});
+
 test('claims only persisted Cube workflows and leaves Substitute requests untouched', () => {
   const service = new CubeDirectExecutionService({
     client: {} as CubeExecutionApiClient,
@@ -164,7 +194,7 @@ test('claims only persisted Cube workflows and leaves Substitute requests untouc
 });
 
 test('forwards frozen prepared mask assets through the normal direct execution request', async () => {
-  const queue = jest.fn(async () => ({ accepted: true }));
+  const queue = jest.fn(async () => ({ status: 200, body: { accepted: true } }));
   const asset = {
     nodePath: 'cube:mask',
     classType: 'LoadImageMask',
@@ -203,7 +233,7 @@ function cube(instanceId: string, outputs: string[], inputs: string[]): object {
 }
 
 test('direct queue falls back to payload identity and preserves caller metadata when host values are empty', async () => {
-  const queue = jest.fn(async () => ({ accepted: true }));
+  const queue = jest.fn(async () => ({ status: 200, body: { accepted: true } }));
   const graph = { _nodes: [], serialize: () => ({ nodes: [] }) } as unknown as ComfyGraph;
   const service = new CubeDirectExecutionService({
     client: { queue } as unknown as CubeExecutionApiClient,

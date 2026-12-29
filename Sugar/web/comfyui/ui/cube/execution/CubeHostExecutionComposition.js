@@ -7,6 +7,7 @@ import { createCubeDirectExecution } from './CubeDirectExecutionService.js';
 export function createCubeHostExecution(options) {
     const scenes = options.execution.scenes;
     const wildcards = options.execution.wildcards;
+    const canvasInputs = options.canvasInputs;
     const outputAdapter = new CubeOutputPromptAdapter({
         getCubes: options.getCubes,
         boundaryResolver: options.boundaryResolver,
@@ -20,8 +21,10 @@ export function createCubeHostExecution(options) {
         logger: options.logger,
         getGraph: options.getGraph,
         getStack: options.getStack,
-        ...(options.prepareCanvasInputs ? { prepareInputs: options.prepareCanvasInputs } : {}),
-        resolveWorkflow: (payload, workflow) => wildcards.workflow(payload, workflow),
+        ...(canvasInputs
+            ? { prepareInputs: (run, submission) => canvasInputs.prepare(run, submission) }
+            : {}),
+        settleTexts: (payload, workflow) => wildcards.cubeRun(payload, workflow),
     });
     const transport = new ComfyDirectPromptTransport({ api: options.api });
     const queue = new ComfyPromptQueueBridge({
@@ -34,8 +37,8 @@ export function createCubeHostExecution(options) {
         transform: async (payload, submission) => {
             // Scenes are already materialized, so each scene's own text is what gets resolved.
             const candidate = await wildcards.prompt(await pipeline.transform(payload));
-            return options.prepareCanvasInputs
-                ? await options.prepareCanvasInputs(candidate, submission)
+            return canvasInputs
+                ? await canvasInputs.preparePrompt(candidate, submission)
                 : { payload: candidate };
         },
         captureDirect: async (payload, queueOptions, submission) => {

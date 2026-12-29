@@ -103,6 +103,10 @@ export function createCanvasInputs(options) {
                 await surfaces.provisioning.assertGenerationReady();
                 return await preparation.prepare(payload, submission);
             },
+            preparePrompt: async (payload, submission) => {
+                await surfaces.provisioning.assertGenerationReady();
+                return await preparation.preparePrompt(payload, submission);
+            },
         },
         masonry,
         bindings,

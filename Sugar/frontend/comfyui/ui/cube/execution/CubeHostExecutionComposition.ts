@@ -24,7 +24,7 @@ import type { ComfyQueuePresses } from '../../execution/infrastructure/ComfyQueu
 import type { PromptQueueObserver } from '../../execution/infrastructure/ObservedPrompt.js';
 import { CubePromptPipeline } from './CubePromptPipeline.js';
 import { CubeOutputPromptAdapter } from './CubeOutputPromptAdapter.js';
-import { createCubeDirectExecution } from './CubeDirectExecutionService.js';
+import { createCubeDirectExecution, type SettledCubeRun } from './CubeDirectExecutionService.js';
 import type { CubeStackView } from '../chain/CubeStackView.js';
 import type { WorkflowPromptPreparation } from '../../execution/domain/WorkflowPreparation.js';
 
@@ -47,7 +47,13 @@ export interface CubeHostExecutionOptions {
   prepareRelations(payload: unknown, submission?: object): unknown;
   preflight(): void;
   /** Prepare input images; every prompt of one submission shares the pixels captured for it. */
-  prepareCanvasInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
+  readonly canvasInputs?: CubeHostCanvasInputs;
+}
+
+/** Prepare a prompt ComfyUI runs as it stands, or a Cube run whose replacements SugarCubes applies. */
+export interface CubeHostCanvasInputs {
+  preparePrompt(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
+  prepare(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
 }
 
 /** Expand prompt scenes. */
@@ -55,10 +61,10 @@ export interface CubeHostScenePrompts {
   expand(payload: unknown): readonly unknown[] | null;
 }
 
-/** Resolve a queued prompt's wildcards, and give a workflow sent to run directly its texts. */
+/** Resolve a queued prompt's wildcards, alone or together with the workflow of a Cube run. */
 export interface CubeHostWildcardPrompts {
   prompt(payload: unknown): Promise<unknown>;
-  workflow(payload: unknown, workflow: unknown): Promise<unknown>;
+  cubeRun(payload: unknown, workflow: unknown): Promise<SettledCubeRun>;
 }
 export interface CubeHostExecution {
   readonly queue: ComfyPromptQueueBridge;
@@ -69,6 +75,7 @@ export interface CubeHostExecution {
 export function createCubeHostExecution(options: CubeHostExecutionOptions): CubeHostExecution {
   const scenes = options.execution.scenes;
   const wildcards = options.execution.wildcards;
+  const canvasInputs = options.canvasInputs;
   const outputAdapter = new CubeOutputPromptAdapter({
     getCubes: options.getCubes,
     boundaryResolver: options.boundaryResolver,
@@ -82,8 +89,10 @@ export function createCubeHostExecution(options: CubeHostExecutionOptions): Cube
     logger: options.logger,
     getGraph: options.getGraph,
     getStack: options.getStack,
-    ...(options.prepareCanvasInputs ? { prepareInputs: options.prepareCanvasInputs } : {}),
-    resolveWorkflow: (payload, workflow) => wildcards.workflow(payload, workflow),
+    ...(canvasInputs
+      ? { prepareInputs: (run, submission) => canvasInputs.prepare(run, submission) }
+      : {}),
+    settleTexts: (payload, workflow) => wildcards.cubeRun(payload, workflow),
   });
   const transport = new ComfyDirectPromptTransport({ api: options.api });
   const queue = new ComfyPromptQueueBridge({
@@ -96,8 +105,8 @@ export function createCubeHostExecution(options: CubeHostExecutionOptions): Cube
     transform: async (payload, submission) => {
       // Scenes are already materialized, so each scene's own text is what gets resolved.
       const candidate = await wildcards.prompt(await pipeline.transform(payload));
-      return options.prepareCanvasInputs
-        ? await options.prepareCanvasInputs(candidate, submission)
+      return canvasInputs
+        ? await canvasInputs.preparePrompt(candidate, submission)
         : { payload: candidate };
     },
     captureDirect: async (payload, queueOptions, submission) => {

@@ -196,7 +196,9 @@ test('a queued prompt and a directly run workflow both carry the resolved texts'
       ],
     },
   };
-  expect(await wildcards.workflow(payload, serialized)).toEqual({
+  const run = await wildcards.cubeRun(payload, serialized);
+  expect(run.payload).toEqual(await wildcards.prompt(payload));
+  expect(run.workflow).toEqual({
     nodes: [{ id: 9, widgets_values: ['a blue sky'] }],
     definitions: {
       subgraphs: [
@@ -218,7 +220,7 @@ test('a queued prompt and a directly run workflow both carry the resolved texts'
   const before = api.fetchApi.mock.calls.length;
   const plain = { output: { '9': { inputs: { value: 'plain' } } } };
   expect(await wildcards.prompt(plain)).toBe(plain);
-  expect(await wildcards.workflow(plain, serialized)).toBe(serialized);
+  expect((await wildcards.cubeRun(plain, serialized)).workflow).toBe(serialized);
   expect(api.fetchApi).toHaveBeenCalledTimes(before);
 });
 
@@ -237,7 +239,7 @@ test('with resolution turned off a run is sent as written and reads no wildcard'
   const payload = { output: output(), workflow: { nodes: [] }, client_id: 'c' };
   const serialized = { nodes: [{ id: 9, widgets_values: ['a {colors} sky'] }] };
   expect(await wildcards.prompt(payload)).toBe(payload);
-  expect(await wildcards.workflow(payload, serialized)).toBe(serialized);
+  expect((await wildcards.cubeRun(payload, serialized)).workflow).toBe(serialized);
   expect(api.fetchApi).not.toHaveBeenCalled();
   // The switch is read for each run, so turning it back on resolves the next one.
   resolving = true;
@@ -283,7 +285,7 @@ test('locked scenes share tagged picks across field order, spelling and both sub
   expect([one, two]).toEqual(['black', 'red']);
   const workflow = { nodes: [{ id: 9, widgets_values: [authored] }] };
   const second = { ...expanded[1] };
-  const direct = () => wildcards.workflow(second, workflow);
+  const direct = async () => (await wildcards.cubeRun(second, workflow)).workflow;
   const expected = { nodes: [{ id: 9, widgets_values: [[animal, two, one].join(' ')] }] };
   expect(await direct()).toEqual(expected);
   api.files['haircolor.txt'] = 'teal';
@@ -424,7 +426,9 @@ function promptNode(text: string, linked = false) {
   /** The text each queued prompt runs: through ComfyUI's queue, and as a workflow run directly. */
   const runs = async (prompt: unknown) => {
     const queued = (await wildcards.prompt(prompt)) as typeof payload;
-    const direct = (await wildcards.workflow(prompt, workflow)) as typeof workflow;
+    const run = await wildcards.cubeRun(prompt, workflow);
+    expect(run.payload).toEqual(queued);
+    const direct = run.workflow as typeof workflow;
     return [queued.output['9'].inputs.text, direct.nodes[0]?.widgets_values[0]];
   };
   return { payload, scenes, runs, api };

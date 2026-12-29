@@ -5703,6 +5703,9 @@
     "photopro-native-long-select": [
       "compact-native-choice-viewport-in-photopro"
     ],
+    "plain-nodes-beside-cubes": [
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"
+    ],
     "plain-settings-accent": [
       "locate-comfy-s-ui-settings-registry",
       "read-register-and-persist-settings-in-comfy",
@@ -5835,6 +5838,9 @@
     "recorded-editor-presentation": [
       "bind-the-page-to-its-injected-native",
       "identify-the-current-photoshop-uxp-port-on"
+    ],
+    "refusal-explained-by-comfyui": [
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"
     ],
     "registered-native-title-icon": [
       "resolve-native-workflow-types-and-registered-node"
@@ -19505,7 +19511,9 @@
       "outcomes": {
         "required": [
           "browser-direct-service-metadata",
-          "browser-direct-lost-reply"
+          "browser-direct-lost-reply",
+          "plain-nodes-beside-cubes",
+          "refusal-explained-by-comfyui"
         ]
       },
       "safety": "persistent",
@@ -19520,7 +19528,9 @@
           "tests/execution/integration/direct_submission_confirmation.test.ts::a run that enters the queue after its reply is lost is still found",
           "tests/execution/integration/direct_submission_confirmation.test.ts::a lost reply for a run ComfyUI never queued ends unconfirmed after a bounded number of reads",
           "tests/execution/integration/direct_submission_confirmation.test.ts::a lost reply from a server that cannot be read ends unconfirmed at once",
-          "tests/execution/integration/direct_submission_confirmation.test.ts::a refusal keeps its diagnostics and reads nothing",
+          "tests/execution/integration/direct_submission_confirmation.test.ts::a run that is refused ($reply) reaches ComfyUI as a refusal of its own prompt route",
+          "tests/comfy_contract/integration/plain-nodes-beside-cube.live.ts::plain nodes in a workflow with Cubes run exactly as ComfyUI built them",
+          "tests/comfy_contract/integration/plain-nodes-beside-cube.live.ts::ComfyUI itself explains why a run with Cubes was refused",
           "tests/execution/integration/direct_submission_confirmation.test.ts::overlapping runs settle under their own ids",
           "tests/backend_api/integration/test_execution_routes.py::test_execution_route_queues_under_the_job_id_the_request_names",
           "tests/backend_api/integration/test_execution_routes.py::test_execution_route_refuses_a_job_id_that_is_not_a_uuid_before_queueing",
@@ -19529,7 +19539,9 @@
         ],
         "contracts": [
           "browser-direct-lost-reply",
-          "browser-direct-service-metadata"
+          "browser-direct-service-metadata",
+          "plain-nodes-beside-cubes",
+          "refusal-explained-by-comfyui"
         ]
       },
       "aliases": []

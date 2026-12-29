@@ -30,6 +30,7 @@ from .boundary_lowering import (
 )
 from .cube_document_lowering import CubeDocumentLowerer
 from .errors import CubeLoweringError
+from .host_prompt import HostPrompt
 from .loose_node_lowering import LooseWorkflowNodeLowerer
 from .mixed_workflow_edges import MixedWorkflowEdgeLowerer
 from .models import BoundaryBinding, CubeTopology, LoweringResult, NodeOwner
@@ -52,9 +53,16 @@ class NativeCubeWorkflowLowerer:
         self._mixed_edges = mixed_edges or MixedWorkflowEdgeLowerer()
 
     def lower(
-        self, workflow: CanonicalWorkflow, topology: CubeTopology
+        self,
+        workflow: CanonicalWorkflow,
+        topology: CubeTopology,
+        host_prompt: HostPrompt | None = None,
     ) -> LoweringResult:
-        """Create one derived prompt without mutating canonical workflow state."""
+        """Create one derived prompt without mutating canonical workflow state.
+
+        Loose nodes and what they feed into the Cubes come from ComfyUI's own prompt when the
+        run has one, and from the saved workflow otherwise.
+        """
 
         prompt: dict[str, dict[str, object]] = {}
         owners: dict[str, NodeOwner] = {}
@@ -82,9 +90,10 @@ class NativeCubeWorkflowLowerer:
                 document,
                 embedded.payload,
                 instance.payload,
-                _connected_input_bindings(workflow, topology, instance_id),
+                _connected_input_bindings(topology, instance_id),
                 embedded.native_subgraphs,
                 embedded.native_node_definitions,
+                host_prompt,
             )
             for node_id, node in lowered_cube.prompt.items():
                 if node_id in prompt:
@@ -96,9 +105,15 @@ class NativeCubeWorkflowLowerer:
                 owners[node_id] = NodeOwner(instance_id)
             definitions.update(lowered_cube.node_definitions)
             bindings.extend(lowered_cube.boundary_bindings)
-        self._loose_nodes.lower(workflow, prompt, owners, definitions)
+        if host_prompt is None:
+            self._loose_nodes.lower(workflow, prompt, owners, definitions)
+        else:
+            host_prompt.add_loose_nodes(prompt, owners, definitions)
         apply_topology_edges(prompt, tuple(bindings), topology)
-        self._mixed_edges.lower(workflow, prompt, owners, tuple(bindings), topology)
+        if host_prompt is None:
+            self._mixed_edges.lower(workflow, prompt, owners, tuple(bindings), topology)
+        else:
+            host_prompt.connect_cubes(prompt)
         omit_unconnected_boundary_markers(prompt)
         return LoweringResult(
             prompt=prompt,
@@ -141,22 +156,14 @@ def _binding_key(binding: BoundaryBinding) -> tuple[str, str, str, str, str, int
 
 
 def _connected_input_bindings(
-    workflow: CanonicalWorkflow, topology: CubeTopology, instance_id: str
+    topology: CubeTopology, instance_id: str
 ) -> frozenset[str]:
-    """Return host boundaries participating in ordinary or proximity links."""
+    """Return host boundaries linked from another Cube, a neighbour or a loose node."""
 
-    connected = {
+    return frozenset(
         edge.target_binding
         for edge in topology.edges
         if edge.target_instance_id == instance_id
-    }
-    instance = topology.instances[instance_id]
-    inputs = instance.payload.get("inputs")
-    if isinstance(inputs, list):
-        connected.update(
-            name
-            for entry in inputs
-            if isinstance(entry, Mapping) and entry.get("link") is not None
-            if isinstance((name := entry.get("name")), str) and name
-        )
-    return frozenset(connected)
+    ) | frozenset(
+        binding for target, binding in topology.loose_sources if target == instance_id
+    )

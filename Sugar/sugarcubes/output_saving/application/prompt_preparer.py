@@ -59,15 +59,21 @@ class OutputSavingPromptPreparer:
 
         Fresh tickets invalidate output sinks without invalidating generators.
         Source inventory must already be qualified by the host adapter; unknown
-        custom savers never enter this execution-rewrite boundary.
+        custom savers never enter this execution-rewrite boundary. A sink without
+        its picture is left as it is, so ComfyUI names the missing input.
         """
         selected = tuple(source for source in sources if self._managed(run, source))
-        if not selected:
-            return deepcopy(prompt)
         if len({source.node_id for source in selected}) != len(selected):
             raise ValueError(
                 "Saving source inventory contains duplicate execution identities."
             )
+        selected = tuple(
+            source
+            for source in selected
+            if self._has_image(prompt, source, contracts.get(source.node_id))
+        )
+        if not selected:
+            return deepcopy(prompt)
         muted = frozenset(
             source.cube_id
             for source in sources
@@ -78,8 +84,6 @@ class OutputSavingPromptPreparer:
             active_cube_ids=active_cube_ids,
             muted_cube_ids=muted,
         )
-        for source in selected:
-            self._validate_sink(prompt, source, contracts.get(source.node_id))
         result = deepcopy(prompt)
         passthrough: dict[str, object] = {}
         for source in selected:
@@ -129,10 +133,10 @@ class OutputSavingPromptPreparer:
         )
 
     @staticmethod
-    def _validate_sink(
+    def _has_image(
         prompt: ApiPrompt, source: SavingSource, contract: ImageSaverContract | None
-    ) -> None:
-        """Reject stale or unqualified source inventory before creating any tickets."""
+    ) -> bool:
+        """Return whether a sink has its picture, rejecting stale or unqualified inventory."""
         node = prompt.get(source.node_id)
         if node is None or not isinstance(node.get("inputs"), dict):
             raise ValueError("Saving source is missing from the execution prompt.")
@@ -152,6 +156,4 @@ class OutputSavingPromptPreparer:
         inputs = node.get("inputs")
         if not isinstance(inputs, dict):
             raise ValueError("Saving source inputs must be an object.")
-        key = contract.image_input
-        if key not in inputs:
-            raise ValueError("Saving source has no image input.")
+        return contract.image_input in inputs

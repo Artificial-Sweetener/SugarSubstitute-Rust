@@ -43,20 +43,26 @@ export class CubeDirectExecutionService {
      */
     async capture(comfyPayload, queueOptions = {}, submission = {}) {
         const { stack, workflow: serialized } = this.#page(submission);
-        const resolved = this.options.resolveWorkflow
-            ? await this.options.resolveWorkflow(comfyPayload, serialized)
-            : serialized;
+        const settled = this.options.settleTexts
+            ? await this.options.settleTexts(comfyPayload, serialized)
+            : { payload: comfyPayload, workflow: serialized };
+        const payload = isRecord(settled.payload) ? settled.payload : {};
+        const run = {
+            workflow: settled.workflow,
+            ...(isRecord(payload.output) ? { output: payload.output } : {}),
+        };
         const preparation = this.options.prepareInputs
-            ? await this.options.prepareInputs({ workflow: resolved }, submission)
-            : { payload: { workflow: resolved } };
+            ? await this.options.prepareInputs(run, submission)
+            : { payload: run };
         const prepared = preparation.payload;
         if (!isRecord(prepared) || !isRecord(prepared.workflow))
             throw new Error('Canvas input preparation returned an invalid workflow.');
         const workflow = prepared.workflow;
-        const payload = isRecord(comfyPayload) ? comfyPayload : {};
+        const prompt = isRecord(prepared.output) ? prepared.output : undefined;
         return {
-            preparation,
-            send: (position) => this.#send(position, workflow, stack, payload, queueOptions, preparation.preparedInputs),
+            // Observers follow what the Cubes execute, which the reply names, not ComfyUI's prompt.
+            preparation: { ...preparation, payload: { workflow } },
+            send: (position) => this.#send(position, workflow, prompt, stack, payload, queueOptions, preparation.preparedInputs),
         };
     }
     /** Read the live workflow and its stack once per submission. */
@@ -75,7 +81,7 @@ export class CubeDirectExecutionService {
         return page;
     }
     /** Hand one captured run to SugarCubes at its place in the queue. */
-    async #send(position, workflow, stack, payload, queueOptions, preparedInputs) {
+    async #send(position, workflow, prompt, stack, payload, queueOptions, preparedInputs) {
         const extraData = buildExtraData(workflow, payload, queueOptions, this.options.hostApi);
         // Output saving numbers images by the stack the page shows.
         extraData.sugarcubes_stack = stack;
@@ -89,6 +95,7 @@ export class CubeDirectExecutionService {
             ...(preparedInputs?.length ? { prepared_inputs: preparedInputs } : {}),
             schema_version: 1,
             workflow,
+            ...(prompt ? { prompt } : {}),
             proximity_connections: [...stack.proximity_connections],
             queue: {
                 client_id: clientId || null,
@@ -116,7 +123,7 @@ export function createCubeDirectExecution(options) {
         getGraph: options.getGraph,
         getStack: options.getStack,
         ...(options.prepareInputs ? { prepareInputs: options.prepareInputs } : {}),
-        ...(options.resolveWorkflow ? { resolveWorkflow: options.resolveWorkflow } : {}),
+        ...(options.settleTexts ? { settleTexts: options.settleTexts } : {}),
     });
 }
 /** Preserve native Comfy history and sensitive metadata for direct queueing. */

@@ -22,6 +22,7 @@ from __future__ import annotations
 from typing import Mapping, MutableMapping
 
 from ..comfy.node_execution_mode import BYPASS_MODE, INACTIVE_MODES, NEVER_MODE
+from ..cube_model.runtime_references import BINDING_SENTINEL
 from .errors import CubeLoweringError
 from .models import BoundaryBinding, CubeBoundaryConnection, CubeTopology
 
@@ -82,21 +83,25 @@ def omit_unconnected_boundary_markers(
     instead of interpreting ``@binding`` as an execution-node identifier.
     """
 
-    marker_owner = "@binding"
     for node in prompt.values():
         inputs = node.get("inputs")
         if not isinstance(inputs, MutableMapping):
             continue
-        unconnected = [
-            name
-            for name, value in inputs.items()
-            if isinstance(value, list)
-            and len(value) == 2
-            and value[0] == marker_owner
-            and isinstance(value[1], str)
-        ]
-        for name in unconnected:
+        for name in boundary_marker_names(inputs):
             del inputs[name]
+
+
+def boundary_marker_names(inputs: Mapping[str, object]) -> tuple[str, ...]:
+    """Name the inputs that still stand for a public input nothing was wired to."""
+
+    return tuple(
+        name
+        for name, value in inputs.items()
+        if isinstance(value, list)
+        and len(value) == 2
+        and value[0] == BINDING_SENTINEL
+        and isinstance(value[1], str)
+    )
 
 
 def _resolve_source(

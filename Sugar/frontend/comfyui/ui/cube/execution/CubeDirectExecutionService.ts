@@ -23,13 +23,20 @@ import { isRecord } from '../../types/common.js';
 import type { ComfyGraph, ComfyHostApi } from '../../types/graph.js';
 import type { CubeStackView } from '../chain/CubeStackView.js';
 import { CubeExecutionApiClient } from './CubeExecutionApiClient.js';
+import type { ComfyPromptAnswer } from '../../execution/infrastructure/ComfyDirectPromptTransport.js';
 import type { ComfyPromptQueueOptions } from '../../execution/infrastructure/ComfyPromptQueueBridge.js';
 import type { WorkflowPromptPreparation } from '../../execution/domain/WorkflowPreparation.js';
 
 /** One run of the workflow as it stood when captured, sent whenever its turn comes. */
 export interface CapturedCubeRun {
   readonly preparation: WorkflowPromptPreparation;
-  send(position: number): Promise<unknown>;
+  send(position: number): Promise<ComfyPromptAnswer>;
+}
+
+/** One queued prompt and the serialized workflow it was built from, saying the same texts. */
+export interface SettledCubeRun {
+  readonly payload: unknown;
+  readonly workflow: unknown;
 }
 
 /** The live workflow and the stack the page showed with it. */
@@ -40,8 +47,8 @@ interface CapturedPage {
 
 export interface CubeDirectExecutionServiceOptions {
   prepareInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
-  /** Give the serialized workflow the prompt texts its queued prompt runs with. */
-  resolveWorkflow?(payload: unknown, workflow: unknown): Promise<unknown>;
+  /** Settle the texts of one queued prompt, in the prompt and in its serialized workflow. */
+  settleTexts?(payload: unknown, workflow: unknown): Promise<SettledCubeRun>;
   client: CubeExecutionApiClient;
   hostApi?: ComfyHostApi;
   logger?: Pick<Console, 'debug'>;
@@ -52,8 +59,8 @@ export interface CubeDirectExecutionServiceOptions {
 
 export interface CreateCubeDirectExecutionOptions {
   prepareInputs?(payload: unknown, submission?: object): Promise<WorkflowPromptPreparation>;
-  /** Give the serialized workflow the prompt texts its queued prompt runs with. */
-  resolveWorkflow?(payload: unknown, workflow: unknown): Promise<unknown>;
+  /** Settle the texts of one queued prompt, in the prompt and in its serialized workflow. */
+  settleTexts?(payload: unknown, workflow: unknown): Promise<SettledCubeRun>;
   api: unknown;
   logger?: Pick<Console, 'debug'>;
   getGraph(): ComfyGraph | null | undefined;
@@ -86,21 +93,35 @@ export class CubeDirectExecutionService {
     submission: object = {},
   ): Promise<CapturedCubeRun> {
     const { stack, workflow: serialized } = this.#page(submission);
-    const resolved = this.options.resolveWorkflow
-      ? await this.options.resolveWorkflow(comfyPayload, serialized)
-      : serialized;
+    const settled = this.options.settleTexts
+      ? await this.options.settleTexts(comfyPayload, serialized)
+      : { payload: comfyPayload, workflow: serialized };
+    const payload = isRecord(settled.payload) ? settled.payload : {};
+    const run = {
+      workflow: settled.workflow,
+      ...(isRecord(payload.output) ? { output: payload.output } : {}),
+    };
     const preparation = this.options.prepareInputs
-      ? await this.options.prepareInputs({ workflow: resolved }, submission)
-      : { payload: { workflow: resolved } };
+      ? await this.options.prepareInputs(run, submission)
+      : { payload: run };
     const prepared = preparation.payload;
     if (!isRecord(prepared) || !isRecord(prepared.workflow))
       throw new Error('Canvas input preparation returned an invalid workflow.');
     const workflow = prepared.workflow;
-    const payload = isRecord(comfyPayload) ? comfyPayload : {};
+    const prompt = isRecord(prepared.output) ? prepared.output : undefined;
     return {
-      preparation,
+      // Observers follow what the Cubes execute, which the reply names, not ComfyUI's prompt.
+      preparation: { ...preparation, payload: { workflow } },
       send: (position) =>
-        this.#send(position, workflow, stack, payload, queueOptions, preparation.preparedInputs),
+        this.#send(
+          position,
+          workflow,
+          prompt,
+          stack,
+          payload,
+          queueOptions,
+          preparation.preparedInputs,
+        ),
     };
   }
 
@@ -122,11 +143,12 @@ export class CubeDirectExecutionService {
   async #send(
     position: number,
     workflow: Record<string, unknown>,
+    prompt: Record<string, unknown> | undefined,
     stack: CubeStackView,
     payload: Record<string, unknown>,
     queueOptions: ComfyPromptQueueOptions,
     preparedInputs: WorkflowPromptPreparation['preparedInputs'],
-  ): Promise<unknown> {
+  ): Promise<ComfyPromptAnswer> {
     const extraData = buildExtraData(workflow, payload, queueOptions, this.options.hostApi);
     // Output saving numbers images by the stack the page shows.
     extraData.sugarcubes_stack = stack;
@@ -140,6 +162,7 @@ export class CubeDirectExecutionService {
       ...(preparedInputs?.length ? { prepared_inputs: preparedInputs } : {}),
       schema_version: 1,
       workflow,
+      ...(prompt ? { prompt } : {}),
       proximity_connections: [...stack.proximity_connections],
       queue: {
         client_id: clientId || null,
@@ -172,7 +195,7 @@ export function createCubeDirectExecution(
     getGraph: options.getGraph,
     getStack: options.getStack,
     ...(options.prepareInputs ? { prepareInputs: options.prepareInputs } : {}),
-    ...(options.resolveWorkflow ? { resolveWorkflow: options.resolveWorkflow } : {}),
+    ...(options.settleTexts ? { settleTexts: options.settleTexts } : {}),
   });
 }
 

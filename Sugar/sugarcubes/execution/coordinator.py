@@ -22,6 +22,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Mapping
 from copy import deepcopy
+from dataclasses import replace
 from time import perf_counter_ns
 
 from ..workflow import (
@@ -34,6 +35,8 @@ from ..workflow import (
 from ..workflow.composed_values import restore_exact_prompt_integers
 from ..serialized_cube_proximity import SerializedCubeProximityMatcher
 from .errors import CubeQueueError, CubeWorkflowError
+from .host_node_errors import host_node_errors
+from .host_prompt import HostPrompt
 from .inheritance import CubeInheritanceResolver
 from .live_node_defaults import LiveNodeDefaultReconciler
 from .lowering import NativeCubeWorkflowLowerer
@@ -109,7 +112,13 @@ class CubeExecutionCoordinator:
             )
         prepared = self.prepare(request)
         receipt = await self._comfy.queue(prepared)
-        return CubeExecutionResult(receipt=receipt, report=prepared.report)
+        return CubeExecutionResult(
+            receipt=replace(
+                receipt,
+                node_errors=host_node_errors(receipt.node_errors, prepared),
+            ),
+            report=prepared.report,
+        )
 
     def prepare(self, request: CubeExecutionRequest) -> PreparedCubeExecution:
         """Derive an immutable queue candidate or raise one fail-closed diagnostic."""
@@ -145,11 +154,32 @@ class CubeExecutionCoordinator:
             workflow, proximity_connections, observed_workflow=observed_workflow
         )
         measurements.finish("topology")
-        lowered = self._lowerer.lower(workflow, topology)
+        host_prompt = (
+            HostPrompt(request.host_prompt, workflow)
+            if request.host_prompt is not None
+            else None
+        )
+        lowered = self._lowerer.lower(workflow, topology, host_prompt)
         restore_exact_prompt_integers(workflow.payload, lowered.prompt)
         if self._live_defaults is not None:
-            self._live_defaults.apply(lowered.prompt)
-        prepared_inputs = self._prepared_inputs.lower(lowered, request.prepared_inputs)
+            # ComfyUI's own prompt already says all its loose nodes run with.
+            self._live_defaults.apply(
+                lowered.prompt
+                if host_prompt is None
+                else {
+                    node_id: node
+                    for node_id, node in lowered.prompt.items()
+                    if not lowered.node_owners[node_id].is_loose
+                }
+            )
+        prepared_inputs = self._prepared_inputs.lower(
+            lowered,
+            (
+                request.prepared_inputs
+                if host_prompt is None
+                else host_prompt.name_loaders(request.prepared_inputs)
+            ),
+        )
         lowered = prepared_inputs.lowered
         measurements.finish("lowering")
         inherited = self._inheritance.resolve(lowered, topology)
@@ -242,6 +272,7 @@ class CubeExecutionCoordinator:
             queue=queue,
             extra_data=_with_prepared_stack(request.extra_data, topology),
             report=report,
+            host_node_paths=host_prompt.node_paths() if host_prompt is not None else {},
         )
 
 

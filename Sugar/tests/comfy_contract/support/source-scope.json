@@ -2556,6 +2556,8 @@
   "sugarcubes/execution/coordinator.py",
   "sugarcubes/execution/cube_document_lowering.py",
   "sugarcubes/execution/errors.py",
+  "sugarcubes/execution/host_node_errors.py",
+  "sugarcubes/execution/host_prompt.py",
   "sugarcubes/execution/inheritance.py",
   "sugarcubes/execution/inheritance_prompt.py",
   "sugarcubes/execution/limits.py",

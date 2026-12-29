@@ -23,12 +23,15 @@ import { comfyQueueHoldings } from '../../core/ComfyQueuedPrompts.js';
 import { randomUuid } from '../../core/RandomUuid.js';
 import { isRecord } from '../../types/common.js';
 import type { ApiResponse } from '../../types/graph.js';
+import type { ComfyPromptAnswer } from '../../execution/infrastructure/ComfyDirectPromptTransport.js';
 import type { WorkflowPreparedInput } from '../../execution/domain/WorkflowPreparation.js';
 
 export interface CubeExecutionRequestPayload {
   prepared_inputs?: readonly WorkflowPreparedInput[];
   schema_version: 1;
   workflow: unknown;
+  /** The prompt ComfyUI built for the same workflow; it alone knows the nodes outside the Cubes. */
+  prompt?: Readonly<Record<string, unknown>>;
   proximity_connections: unknown[];
   queue: {
     client_id: string | null;
@@ -57,7 +60,7 @@ const CONFIRMATION_WAITS_MS = [0, 250, 500, 1000, 2000, 4000] as const;
 /** Whether ComfyUI has a job, has none, or could not be asked. */
 type JobPresence = 'present' | 'absent' | 'unknown';
 
-/** Own transport and error normalization for direct Cube execution. */
+/** Hand Cube runs to SugarCubes and answer as ComfyUI's own prompt route does. */
 export class CubeExecutionApiClient {
   readonly #api: ComfyApiRequests;
   readonly #nextId: () => string;
@@ -68,12 +71,12 @@ export class CubeExecutionApiClient {
   }
 
   /**
-   * Send one run, once, under a job id named here, and return Comfy-compatible response JSON.
+   * Send one run, once, under a job id named here, and answer for ComfyUI's prompt route.
    *
    * ComfyUI can queue a run whose reply never arrives. The id finds that run in ComfyUI's queue or
    * history, so it is accepted as it stands and never sent a second time.
    */
-  async queue(request: CubeExecutionRequestPayload): Promise<unknown> {
+  async queue(request: CubeExecutionRequestPayload): Promise<ComfyPromptAnswer> {
     const id = this.#nextId();
     let response: ApiResponse;
     try {
@@ -90,23 +93,27 @@ export class CubeExecutionApiClient {
     try {
       payload = await response.json();
     } catch (cause: unknown) {
-      if (refuses(status)) throw new CubeExecutionApiError(null, status);
+      if (refuses(status)) return refusal(null, status);
       return await this.#confirm(id, cause);
     }
-    if (response.ok !== false && isRecord(payload) && payload.accepted === true) return payload;
-    const failure = new CubeExecutionApiError(payload, status);
+    if (response.ok !== false && isRecord(payload) && payload.accepted === true)
+      return { status: 200, body: payload };
+    const refused = refusal(payload, status);
     // Queueing is the backend's last step before it accepts, so a refusal queued nothing.
-    if ((isRecord(payload) && payload.accepted === false) || refuses(status)) throw failure;
-    return await this.#confirm(id, failure);
+    if ((isRecord(payload) && payload.accepted === false) || refuses(status)) return refused;
+    return await this.#confirm(id, new Error(refused.body.error.message));
   }
 
   /** Accept a run ComfyUI has; a run it does not have by the last look ends unconfirmed. */
-  async #confirm(id: string, cause: unknown): Promise<unknown> {
+  async #confirm(id: string, cause: unknown): Promise<ComfyPromptAnswer> {
     for (const wait of CONFIRMATION_WAITS_MS) {
       if (wait) await new Promise<void>((resolve) => setTimeout(resolve, wait));
       const presence = await this.#presence(id);
       if (presence === 'present')
-        return { accepted: true, prompt_id: id, number: null, error: null, node_errors: {} };
+        return {
+          status: 200,
+          body: { accepted: true, prompt_id: id, number: null, error: null, node_errors: {} },
+        };
       // A server that cannot be asked now will not say more on the next look.
       if (presence === 'unknown') break;
     }
@@ -146,21 +153,27 @@ export class CubeExecutionUnconfirmedError extends Error {
   }
 }
 
-/** Retain structured backend diagnostics for Comfy's queue caller. */
-export class CubeExecutionApiError extends Error {
-  constructor(
-    readonly payload: unknown,
-    readonly status: number,
-  ) {
-    super(readExecutionError(payload));
-    this.name = 'CubeExecutionApiError';
-  }
+/** ComfyUI's own description of a refused prompt: its page marks each named node. */
+interface ComfyPromptRefusal extends ComfyPromptAnswer {
+  readonly body: {
+    readonly error: { readonly type: string; readonly message: string; readonly details: string };
+    readonly node_errors: unknown;
+  };
 }
 
-/** Read one useful diagnostic from either execution or repository error shape. */
-function readExecutionError(payload: unknown): string {
-  const { text, fields } = backendFailure(payload);
-  return (
-    text || (typeof fields.type === 'string' ? fields.type : '') || 'SugarCubes execution failed.'
-  );
+/** Say why a run was turned away in the shape ComfyUI shows, from either backend error shape. */
+function refusal(payload: unknown, status: number): ComfyPromptRefusal {
+  const { message, detail, fields } = backendFailure(payload);
+  const kind = [fields.type, fields.code].find((value) => typeof value === 'string');
+  return {
+    status: refuses(status) ? status : 400,
+    body: {
+      error: {
+        type: typeof kind === 'string' ? kind : 'sugarcubes_execution_refused',
+        message: message || `ComfyUI refused this run (HTTP ${status}).`,
+        details: detail,
+      },
+      node_errors: isRecord(payload) && isRecord(payload.node_errors) ? payload.node_errors : {},
+    },
+  };
 }

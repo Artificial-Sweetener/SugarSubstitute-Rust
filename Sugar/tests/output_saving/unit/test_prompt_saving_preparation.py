@@ -108,6 +108,34 @@ def test_cube_policy_uses_authoritative_order_before_muting_final() -> None:
         assert "save_ticket" in inputs
 
 
+def test_a_sink_without_its_picture_is_left_for_comfyui_to_name() -> None:
+    """Prepare the sinks that have a picture and refuse nothing on ComfyUI's behalf."""
+    prompt: ApiPrompt = {
+        "sampler": {"class_type": "Sampler", "inputs": {}},
+        "fed": {
+            "class_type": "SugarCubes.CubeOutput",
+            "inputs": {"value": ["sampler", 0]},
+        },
+        "cut": {"class_type": "SugarCubes.CubeOutput", "inputs": {"cube_id": "b"}},
+        "save": {"class_type": "SaveImage", "inputs": {"filename_prefix": "Open"}},
+    }
+    store = TicketStore()
+    prepared = OutputSavingPromptPreparer(store).prepare(
+        prompt,
+        contracts=_contracts(prompt),
+        run=_run(replace(OutputSavingPreferences(), manage_workflow=True)),
+        sources=(
+            SavingSource("fed", "A", SourceKind.CUBE, cube_id="a", cube_number=1),
+            SavingSource("cut", "B", SourceKind.CUBE, cube_id="b", cube_number=2),
+            SavingSource("save", "Save", SourceKind.SAVE),
+        ),
+        active_cube_ids=("a", "b"),
+    )
+    assert [source.node_id for source in store.sources] == ["fed"]
+    assert prepared["cut"] == prompt["cut"]
+    assert prepared["save"] == prompt["save"]
+
+
 def test_management_off_preserves_ordinary_nodes_and_unknown_savers() -> None:
     """Keep the built-in cube scope independent of the optional ordinary workflow scope."""
     prompt: ApiPrompt = {

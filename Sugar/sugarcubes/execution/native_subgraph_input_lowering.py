@@ -30,7 +30,6 @@ from ..cube_model.native_subgraph_defaults import (
 from .errors import CubeLoweringError
 from .native_subgraph_values import class_type
 from .native_subgraph_values import definition
-from .native_subgraph_values import native_boundary_name
 from .native_subgraph_values import sequence
 
 
@@ -38,25 +37,20 @@ def lower_native_node_inputs(
     node: Mapping[str, object],
     *,
     scope_name: str,
-    scope_payload: Mapping[str, object],
     links: Mapping[object, Mapping[str, object]],
     definitions: Mapping[str, object],
-    external_inputs: Mapping[str, object],
     resolve_link: Callable[[Mapping[str, object]], object],
-    omit_unset_widgets: bool = False,
 ) -> dict[str, object]:
-    """Resolve native links and unlinked widget values in authored order.
+    """Resolve native links and saved widget values in authored order.
+
+    A field behind a boundary that supplies nothing keeps its own saved value, as in ComfyUI.
 
     Args:
         node: Serialized native node whose inputs are being lowered.
         scope_name: Stable diagnostic identity for the containing subgraph.
-        scope_payload: Serialized containing subgraph definition.
         links: Links indexed within the containing subgraph.
         definitions: Exact node definitions embedded with the Cube.
-        external_inputs: Values supplied through the containing boundary.
-        resolve_link: Resolves an ordinary internal native link.
-        omit_unset_widgets: Omit null wrapper widgets so a nested node can use
-            its own exact saved default.
+        resolve_link: Resolves one link of the scope, or None when it supplies nothing.
     """
 
     entries = sequence(node.get("inputs"), "subgraph node inputs")
@@ -81,20 +75,14 @@ def lower_native_node_inputs(
             continue
         link = links.get(value.get("link"))
         if link is not None:
-            boundary_name = native_boundary_name(scope_payload, link)
-            if (
-                boundary_name is not None
-                and boundary_name not in external_inputs
-                and name in defaults
-            ):
-                result[name] = deepcopy(defaults[name])
-            else:
-                result[name] = resolve_link(link)
+            supplied = resolve_link(link)
+            result[name] = (
+                deepcopy(defaults[name])
+                if supplied is None and name in defaults
+                else supplied
+            )
         elif isinstance(value.get("widget"), Mapping) and name in defaults:
-            persisted_default = defaults[name]
-            if omit_unset_widgets and persisted_default is None:
-                continue
-            result[name] = deepcopy(persisted_default)
+            result[name] = deepcopy(defaults[name])
         else:
             result[name] = None
     return result

@@ -1,5 +1,6 @@
 [
   "Comfy Web overrides receive input independently of the sampler card",
+  "ComfyUI itself explains why a run with Cubes was refused",
   "Cube activation retains its native switch geometry, focus and checked presentation",
   "Cube picker opens the real catalog and cancels without editing the graph",
   "Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded",
@@ -160,6 +161,7 @@
   "photoshop 0.15.3 recorded editor presentation survives Comfy startup",
   "pinned native queue selection follows sidebar switches and dismissal without reopening a stale tab",
   "plain Comfy settings persist the selected accent and restore its rendered swatch after reload",
+  "plain nodes in a workflow with Cubes run exactly as ComfyUI built them",
   "pointer proximity follows the socket on a replacement graph container and clears the separated pair",
   "projected dimension menu swaps both native field values as one user action",
   "projected native subgraph resize handles are suppressed while the ordinary card retains its controls",

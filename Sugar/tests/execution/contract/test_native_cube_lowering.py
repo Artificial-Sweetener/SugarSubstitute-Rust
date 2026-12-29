@@ -26,6 +26,9 @@ import pytest
 from sugarcubes.execution import CubeLoweringError
 from sugarcubes.execution import NativeCubeWorkflowLowerer, build_cube_topology
 from sugarcubes.execution.limits import MAX_NATIVE_SCOPE_NODES
+from sugarcubes.execution.native_cube_definition_lowering import (
+    NativeCubeDefinitionLowerer,
+)
 from sugarcubes.execution.native_subgraph_lowering import NativeSubgraphDocumentLowerer
 from sugarcubes.workflow import read_canonical_workflow
 from tests.execution.support.execution_fixtures import (
@@ -713,6 +716,7 @@ def test_native_boundary_widgets_supply_hidden_wrapper_defaults() -> None:
     }
 
 
+@pytest.mark.parametrize("shared", [False, True])
 @pytest.mark.parametrize(
     ("outer_value", "expected"),
     [
@@ -723,8 +727,13 @@ def test_native_boundary_widgets_supply_hidden_wrapper_defaults() -> None:
 def test_nested_wrapper_uses_local_default_only_when_outer_value_is_unset(
     outer_value: object,
     expected: str,
+    shared: bool,
 ) -> None:
-    """Apply Cube override > nested node default without propagating null."""
+    """Apply Cube override > nested node default without propagating null.
+
+    A field the Cube shares as an input of its own keeps the same values while nothing is linked
+    to that input, as it does in ComfyUI.
+    """
 
     nested = {
         "id": "upscale-picker",
@@ -766,7 +775,7 @@ def test_nested_wrapper_uses_local_default_only_when_outer_value_is_unset(
     }
     cube = {
         "id": "cube-definition",
-        "inputs": [],
+        "inputs": [{"name": "model", "type": "COMBO"}] if shared else [],
         "outputs": [{"name": "model", "type": "UPSCALE_MODEL"}],
         "nodes": [
             {
@@ -777,7 +786,7 @@ def test_nested_wrapper_uses_local_default_only_when_outer_value_is_unset(
                         "name": "model_name",
                         "type": "COMBO",
                         "widget": {"name": "model_name"},
-                        "link": None,
+                        "link": 4 if shared else None,
                     }
                 ],
                 "outputs": [{"name": "model", "links": [3]}],
@@ -792,7 +801,14 @@ def test_nested_wrapper_uses_local_default_only_when_outer_value_is_unset(
                 "origin_slot": 0,
                 "target_id": -20,
                 "target_slot": 0,
-            }
+            },
+            {
+                "id": 4,
+                "origin_id": -10,
+                "origin_slot": 0,
+                "target_id": 20,
+                "target_slot": 0,
+            },
         ],
     }
     definitions = {
@@ -818,6 +834,64 @@ def test_nested_wrapper_uses_local_default_only_when_outer_value_is_unset(
     )
 
     assert _inputs(prompt["cube-a:wrapper:loader"])["model_name"] == expected
+
+
+@pytest.mark.parametrize(
+    ("saved", "expected"),
+    [
+        ({"sugarcubes_widget_values": {"input.width": 48}}, 48),
+        ({"sugarcubes_widget_values": {"input.width": None}}, 32),
+        ({}, 32),
+    ],
+)
+def test_a_shared_field_runs_with_the_value_on_the_cube(
+    saved: Mapping[str, object], expected: int
+) -> None:
+    """Apply the Cube node's own field over the saved value of the node it stands for."""
+
+    width = {"name": "width", "type": "INT", "widget": {"name": "width"}, "link": 1}
+    definition = {
+        "id": "cube-definition",
+        "inputs": [{"name": "input.width", "type": "INT"}],
+        "outputs": [{"name": "output.image", "type": "IMAGE"}],
+        "nodes": [
+            {
+                "id": 10,
+                "type": "EmptyImage",
+                "inputs": [width],
+                "widgets_values": [32],
+                "properties": {"sugarcubes_symbol": "swatch"},
+            }
+        ],
+        "links": [
+            {
+                "id": 1,
+                "origin_id": -10,
+                "origin_slot": 0,
+                "target_id": 10,
+                "target_slot": 0,
+            },
+            {
+                "id": 2,
+                "origin_id": 10,
+                "origin_slot": 0,
+                "target_id": -20,
+                "target_slot": 0,
+            },
+        ],
+    }
+
+    lowered = NativeCubeDefinitionLowerer().lower(
+        "cube-a",
+        None,
+        definition,
+        {"inputs": [{"name": "input.width", "type": "INT"}], "outputs": [], **saved},
+        frozenset(),
+        (),
+        {"EmptyImage": {"input": {"required": {"width": ["INT"]}}}},
+    )
+
+    assert _inputs(lowered.prompt["cube-a:swatch"])["width"] == expected
 
 
 def test_embedded_native_definition_owns_current_execution_values() -> None:

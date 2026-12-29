@@ -22,7 +22,7 @@ import { randomUuid } from '../../core/RandomUuid.js';
 import { isRecord } from '../../types/common.js';
 /** Waits before each look for a run whose reply was lost; ComfyUI may still be validating it. */
 const CONFIRMATION_WAITS_MS = [0, 250, 500, 1000, 2000, 4000];
-/** Own transport and error normalization for direct Cube execution. */
+/** Hand Cube runs to SugarCubes and answer as ComfyUI's own prompt route does. */
 export class CubeExecutionApiClient {
     #api;
     #nextId;
@@ -31,7 +31,7 @@ export class CubeExecutionApiClient {
         this.#nextId = options.nextId ?? randomUuid;
     }
     /**
-     * Send one run, once, under a job id named here, and return Comfy-compatible response JSON.
+     * Send one run, once, under a job id named here, and answer for ComfyUI's prompt route.
      *
      * ComfyUI can queue a run whose reply never arrives. The id finds that run in ComfyUI's queue or
      * history, so it is accepted as it stands and never sent a second time.
@@ -56,16 +56,16 @@ export class CubeExecutionApiClient {
         }
         catch (cause) {
             if (refuses(status))
-                throw new CubeExecutionApiError(null, status);
+                return refusal(null, status);
             return await this.#confirm(id, cause);
         }
         if (response.ok !== false && isRecord(payload) && payload.accepted === true)
-            return payload;
-        const failure = new CubeExecutionApiError(payload, status);
+            return { status: 200, body: payload };
+        const refused = refusal(payload, status);
         // Queueing is the backend's last step before it accepts, so a refusal queued nothing.
         if ((isRecord(payload) && payload.accepted === false) || refuses(status))
-            throw failure;
-        return await this.#confirm(id, failure);
+            return refused;
+        return await this.#confirm(id, new Error(refused.body.error.message));
     }
     /** Accept a run ComfyUI has; a run it does not have by the last look ends unconfirmed. */
     async #confirm(id, cause) {
@@ -74,7 +74,10 @@ export class CubeExecutionApiClient {
                 await new Promise((resolve) => setTimeout(resolve, wait));
             const presence = await this.#presence(id);
             if (presence === 'present')
-                return { accepted: true, prompt_id: id, number: null, error: null, node_errors: {} };
+                return {
+                    status: 200,
+                    body: { accepted: true, prompt_id: id, number: null, error: null, node_errors: {} },
+                };
             // A server that cannot be asked now will not say more on the next look.
             if (presence === 'unknown')
                 break;
@@ -110,19 +113,19 @@ export class CubeExecutionUnconfirmedError extends Error {
         this.name = 'CubeExecutionUnconfirmedError';
     }
 }
-/** Retain structured backend diagnostics for Comfy's queue caller. */
-export class CubeExecutionApiError extends Error {
-    payload;
-    status;
-    constructor(payload, status) {
-        super(readExecutionError(payload));
-        this.payload = payload;
-        this.status = status;
-        this.name = 'CubeExecutionApiError';
-    }
-}
-/** Read one useful diagnostic from either execution or repository error shape. */
-function readExecutionError(payload) {
-    const { text, fields } = backendFailure(payload);
-    return (text || (typeof fields.type === 'string' ? fields.type : '') || 'SugarCubes execution failed.');
+/** Say why a run was turned away in the shape ComfyUI shows, from either backend error shape. */
+function refusal(payload, status) {
+    const { message, detail, fields } = backendFailure(payload);
+    const kind = [fields.type, fields.code].find((value) => typeof value === 'string');
+    return {
+        status: refuses(status) ? status : 400,
+        body: {
+            error: {
+                type: typeof kind === 'string' ? kind : 'sugarcubes_execution_refused',
+                message: message || `ComfyUI refused this run (HTTP ${status}).`,
+                details: detail,
+            },
+            node_errors: isRecord(payload) && isRecord(payload.node_errors) ? payload.node_errors : {},
+        },
+    };
 }

@@ -15,7 +15,11 @@
 #    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 #    SugarCubes - composable workflow units for ComfyUI
 #    Copyright (C) 2026  Artificial Sweetener and contributors
-"""Project ordinary root workflow nodes as explicit loose execution owners."""
+"""Project ordinary root workflow nodes as explicit loose execution owners.
+
+This reads the saved workflow for a client that has no ComfyUI page. A run from the page brings
+ComfyUI's own prompt, and its loose nodes come from there (see ``host_prompt``).
+"""
 
 from __future__ import annotations
 
@@ -104,7 +108,10 @@ def _loose_inputs(
     node: Mapping[str, object],
     links: Mapping[object, tuple[str, int]],
 ) -> dict[str, object]:
-    """Project named root inputs and stable widget values for a loose node."""
+    """Project linked root inputs and stable widget values for a loose node.
+
+    An input with neither is left out, as ComfyUI leaves it out of its own prompt.
+    """
 
     entries = node.get("inputs")
     result: dict[str, object] = {}
@@ -124,8 +131,6 @@ def _loose_inputs(
             source, slot = links[link]
             result[name] = [source, slot]
             linked_names.add(name)
-            continue
-        result[name] = None
     try:
         snapshot = decode_workflow_widget_snapshot(node, {})
     except WidgetSnapshotError as error:

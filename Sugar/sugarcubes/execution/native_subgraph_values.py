@@ -70,29 +70,6 @@ def native_links(payload: Mapping[str, object]) -> dict[object, Mapping[str, obj
     return result
 
 
-def native_boundary_name(
-    payload: Mapping[str, object], link: Mapping[str, object]
-) -> str | None:
-    """Return the public input name supplying one native boundary link."""
-
-    if identifier(link.get("origin_id")) != "-10":
-        return None
-    origin_slot = link.get("origin_slot")
-    inputs = sequence(payload.get("inputs"), "subgraph inputs")
-    if (
-        not isinstance(origin_slot, int)
-        or isinstance(origin_slot, bool)
-        or origin_slot < 0
-        or origin_slot >= len(inputs)
-    ):
-        return None
-    entry = inputs[origin_slot]
-    if not isinstance(entry, Mapping):
-        return None
-    name = entry.get("name")
-    return name if isinstance(name, str) and name else None
-
-
 def root_bypass_value(
     node: Mapping[str, object],
     output_index: int,

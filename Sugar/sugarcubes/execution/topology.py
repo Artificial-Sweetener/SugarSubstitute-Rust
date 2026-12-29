@@ -79,6 +79,7 @@ class CubeTopologyBuilder:
             else root_nodes
         )
         edges: dict[tuple[str, str, str, str], CubeBoundaryConnection] = {}
+        loose_sources: dict[tuple[str, str], tuple[str, int]] = {}
         for link_index, raw_link in enumerate(_workflow_links(workflow.payload)):
             parsed = _parse_link(raw_link)
             if parsed is None:
@@ -86,7 +87,17 @@ class CubeTopologyBuilder:
             origin_id, origin_slot, target_id, target_slot = parsed
             source_instance = by_node_id.get(origin_id)
             target_instance = by_node_id.get(target_id)
-            if source_instance is None or target_instance is None:
+            if target_instance is None:
+                continue
+            if source_instance is None:
+                name = _socket_name(
+                    root_nodes[target_instance.node_id], "inputs", target_slot
+                )
+                if name:
+                    loose_sources[(target_instance.instance_id, name)] = (
+                        origin_id,
+                        origin_slot,
+                    )
                 continue
             source_binding = _boundary_name(
                 root_nodes[source_instance.node_id],
@@ -130,6 +141,7 @@ class CubeTopologyBuilder:
             edges=ordered_edges,
             components=_components(instances, ordered_edges),
             topological_order=_topological_order(instances, ordered_edges),
+            loose_sources=loose_sources,
         )
 
 
@@ -219,6 +231,17 @@ def _link_parts(
     ):
         return None
     return str(origin_id), origin_slot, str(target_id), target_slot
+
+
+def _socket_name(node: Mapping[str, object], direction: str, slot: int) -> str:
+    """Return the name of one saved socket, or empty text for a slot the node lacks."""
+
+    values = node.get(direction)
+    if not isinstance(values, Sequence) or isinstance(values, (str, bytes, bytearray)):
+        return ""
+    entry = values[slot] if slot < len(values) else None
+    name = entry.get("name") if isinstance(entry, Mapping) else None
+    return name.strip() if isinstance(name, str) else ""
 
 
 def _boundary_name(

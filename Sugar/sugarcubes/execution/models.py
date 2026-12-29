@@ -113,6 +113,10 @@ class CubeTopology:
     edges: tuple[CubeBoundaryConnection, ...]
     components: tuple[tuple[str, ...], ...]
     topological_order: tuple[str, ...]
+    # The loose node output each public Cube input is linked to, by instance and binding.
+    loose_sources: Mapping[tuple[str, str], tuple[str, int]] = field(
+        default_factory=dict
+    )
 
     @property
     def instance_ids(self) -> tuple[str, ...]:
@@ -366,6 +370,8 @@ class PreparedCubeExecution:
     queue: CubeQueueOptions
     extra_data: Mapping[str, JsonValue]
     report: CubeExecutionReport
+    # ComfyUI's own path of each Cube node on the page that queued the run, by execution id.
+    host_node_paths: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -409,6 +415,9 @@ class CubeExecutionRequest:
     """Request preparation and queueing from canonical workflow input."""
 
     workflow: object
+    # The prompt ComfyUI built for this run; None: the client has no ComfyUI page, and the loose
+    # nodes are read from the workflow.
+    host_prompt: Mapping[str, Mapping[str, object]] | None = None
     # None: the client sent no proximity links and the backend matches them itself.
     proximity_connections: tuple[ProximityConnection, ...] | None = None
     queue: CubeQueueOptions = field(default_factory=CubeQueueOptions)

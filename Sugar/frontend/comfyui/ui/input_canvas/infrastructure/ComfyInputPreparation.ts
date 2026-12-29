@@ -66,7 +66,22 @@ export class ComfyInputPreparation {
     private readonly promptInputs: Pick<PreparedInputPromptClient, 'prepare'>,
   ) {}
 
-  /** Pin entry identity, order and channel before any asynchronous native capture or upload. */
+  /** Prepare a prompt ComfyUI runs as it stands: every replacement is applied to it. */
+  async preparePrompt(
+    payload: unknown,
+    submission: object = {},
+  ): Promise<WorkflowPromptPreparation> {
+    const { preparedInputs, ...run } = await this.prepare(payload, submission);
+    if (!preparedInputs || !isRecord(run.payload)) return run;
+    const output = await this.promptInputs.prepare(run.payload.output, preparedInputs);
+    return { ...run, payload: { ...run.payload, output } };
+  }
+
+  /**
+   * Write the captured files into a workflow and its prompt, and name the loader outputs to replace
+   * where the run's own prompt is built. Entry identity, order and channel are pinned before any
+   * asynchronous native capture or upload.
+   */
   async prepare(payload: unknown, submission: object = {}): Promise<WorkflowPromptPreparation> {
     const shared = this.#shared(submission);
     const projection = await inputWorkflowProjection(
@@ -88,15 +103,10 @@ export class ComfyInputPreparation {
           );
         }),
       );
-    const prepared = projection.payload;
-    if (masks.replacements.length && isRecord(prepared) && isRecord(prepared.output))
-      prepared.output = await this.promptInputs.prepare(prepared.output, masks.replacements);
     return {
-      payload: prepared,
+      payload: projection.payload,
       ...(canvas ? { canvas } : {}),
-      ...(masks.replacements.length && (!isRecord(prepared) || !isRecord(prepared.output))
-        ? { preparedInputs: masks.replacements }
-        : {}),
+      ...(masks.replacements.length ? { preparedInputs: masks.replacements } : {}),
     };
   }
 

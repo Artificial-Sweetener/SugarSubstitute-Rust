@@ -110,9 +110,9 @@ function promptRequestId(path, options) {
     return typeof id === 'string' ? id : null;
 }
 /** Return the full browser response contract expected by native queue wrappers. */
-function promptResponse(value) {
-    return new Response(JSON.stringify(value), {
-        status: 200,
+function promptResponse({ status, body }) {
+    return new Response(JSON.stringify(body), {
+        status,
         headers: { 'Content-Type': 'application/json' },
     });
 }

@@ -67,7 +67,7 @@ export interface CanvasInputHostOptions {
 /** Keep definition registration, execution preparation and view lifetime under explicit owners. */
 export function createCanvasInputs(options: CanvasInputHostOptions): {
   loaders: ComfyInputLoaders;
-  preparation: Pick<ComfyInputPreparation, 'prepare'>;
+  preparation: Pick<ComfyInputPreparation, 'prepare' | 'preparePrompt'>;
   masonry: MasonryInputHost;
   bindings: ComfyInputBindings;
   associations: ComfyInputAssociations;
@@ -197,6 +197,10 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
       prepare: async (payload, submission) => {
         await surfaces.provisioning.assertGenerationReady();
         return await preparation.prepare(payload, submission);
+      },
+      preparePrompt: async (payload, submission) => {
+        await surfaces.provisioning.assertGenerationReady();
+        return await preparation.preparePrompt(payload, submission);
       },
     },
     masonry,

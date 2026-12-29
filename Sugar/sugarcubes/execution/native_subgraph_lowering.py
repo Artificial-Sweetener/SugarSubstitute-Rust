@@ -30,6 +30,7 @@ from ..comfy.node_execution_mode import (
 )
 from ..cube_model import CubeDocument
 from .errors import CubeLoweringError
+from .host_prompt import HostPrompt
 from .lowering_values import connection
 from .native_subgraph_input_lowering import lower_native_node_inputs
 from .native_subgraph_scope_validation import (
@@ -77,6 +78,7 @@ class NativeSubgraphDocumentLowerer:
         external_inputs: Mapping[str, object],
         native_subgraphs: Sequence[Mapping[str, object]] = (),
         native_node_definitions: Mapping[str, object] | None = None,
+        host_prompt: HostPrompt | None = None,
     ) -> tuple[Prompt, DefinitionIndex, tuple[object, ...]]:
         """Flatten the authoritative saved native definition for one Cube."""
 
@@ -101,6 +103,7 @@ class NativeSubgraphDocumentLowerer:
             prompt=prompt,
             prompt_definitions=prompt_definitions,
             ancestry=(native_scope_identity(definition, instance_id),),
+            host_prompt=host_prompt,
         )
         return prompt, prompt_definitions, scope.outputs()
 
@@ -239,6 +242,8 @@ class _SubgraphScope:
         prompt: Prompt,
         prompt_definitions: DefinitionIndex,
         ancestry: tuple[str, ...],
+        host_prompt: HostPrompt | None = None,
+        root: _SubgraphScope | None = None,
     ) -> None:
         self.prefix = prefix
         self.payload = payload
@@ -248,6 +253,9 @@ class _SubgraphScope:
         self.prompt = prompt
         self.prompt_definitions = prompt_definitions
         self.ancestry = ancestry
+        self.host_prompt = host_prompt
+        self.root = root or self
+        self.children: dict[str, _SubgraphScope] = {}
         validate_native_scope(payload, ancestry)
         self.nodes = _native_nodes(payload)
         self.links = _native_links(payload)
@@ -261,7 +269,7 @@ class _SubgraphScope:
         return tuple(self._public_output(index) for index in range(len(entries)))
 
     def _public_output(self, index: int) -> object:
-        """Resolve one public output link or fail when it is disconnected."""
+        """Resolve one public output link, or None when nothing is linked to it."""
 
         link = next(
             (
@@ -272,9 +280,7 @@ class _SubgraphScope:
             ),
             None,
         )
-        if link is None:
-            raise _missing_output(self.prefix, index)
-        return self._resolve_link(link)
+        return self._resolve_link(link) if link is not None else None
 
     def _resolve_link(self, link: Mapping[str, object]) -> object:
         """Resolve a current native link, including its virtual input origin."""
@@ -335,26 +341,16 @@ class _SubgraphScope:
                 return self._resolve_entry(entry) if entry is not None else None
             class_type = _class_type(node, f"{self.prefix}:{raw_id}")
             if class_type in self.subgraphs:
-                if class_type in self.ancestry:
-                    raise CubeLoweringError(
-                        "execution.lowering.subgraph_definition_cycle",
-                        f"Native subgraph definition cycle reaches '{class_type}'.",
-                    )
-                child = _SubgraphScope(
-                    prefix=execution_node_id(self.prefix, saved_symbol(node, raw_id)),
-                    payload=self.subgraphs[class_type],
-                    external_inputs=self._input_values(
-                        node,
-                        omit_unset_widgets=True,
-                    ),
-                    subgraphs=self.subgraphs,
-                    definitions=self.definitions,
-                    prompt=self.prompt,
-                    prompt_definitions=self.prompt_definitions,
-                    ancestry=(*self.ancestry, class_type),
-                )
+                child = self._child(raw_id, node, class_type)
                 for index, value in enumerate(child.outputs()):
                     self.resolved_outputs[(raw_id, index)] = value
+            elif self._is_page_only(raw_id, node):
+                # ComfyUI passes the input of the same slot on, and nothing without one.
+                inputs = _sequence(node.get("inputs"), "subgraph node inputs")
+                passed = inputs[output_index] if output_index < len(inputs) else None
+                return (
+                    self._resolve_entry(passed) if isinstance(passed, Mapping) else None
+                )
             else:
                 self._ensure_node(raw_id, node, class_type)
                 self.resolved_outputs[key] = [
@@ -367,6 +363,31 @@ class _SubgraphScope:
         finally:
             self.resolving.discard(key)
 
+    def _child(
+        self, raw_id: str, node: Mapping[str, object], class_type: str
+    ) -> _SubgraphScope:
+        """Open the graph one inner wrapper stands for exactly once."""
+
+        if raw_id not in self.children:
+            if class_type in self.ancestry:
+                raise CubeLoweringError(
+                    "execution.lowering.subgraph_definition_cycle",
+                    f"Native subgraph definition cycle reaches '{class_type}'.",
+                )
+            self.children[raw_id] = _SubgraphScope(
+                prefix=self._prompt_id(node, raw_id),
+                payload=self.subgraphs[class_type],
+                external_inputs=self._input_values(node),
+                subgraphs=self.subgraphs,
+                definitions=self.definitions,
+                prompt=self.prompt,
+                prompt_definitions=self.prompt_definitions,
+                ancestry=(*self.ancestry, class_type),
+                host_prompt=self.host_prompt,
+                root=self.root,
+            )
+        return self.children[raw_id]
+
     def _ensure_node(
         self, raw_id: str, node: Mapping[str, object], class_type: str
     ) -> None:
@@ -375,29 +396,51 @@ class _SubgraphScope:
         node_id = self._prompt_id(node, raw_id)
         if node_id in self.prompt:
             return
-        self.prompt[node_id] = {
-            "class_type": class_type,
-            "inputs": self._input_values(node),
-        }
+        inputs = self._input_values(node)
+        self.prompt[node_id] = {"class_type": class_type, "inputs": inputs}
         self.prompt_definitions[node_id] = _definition(self.definitions, class_type)
+        if self.host_prompt is not None:
+            for name in [name for name, value in inputs.items() if value is None]:
+                inputs[name] = self._passed_by_page(self.host_prompt, node_id, name)
 
-    def _input_values(
-        self,
-        node: Mapping[str, object],
-        *,
-        omit_unset_widgets: bool = False,
-    ) -> dict[str, object]:
+    def _passed_by_page(
+        self, host_prompt: HostPrompt, node_id: str, name: str
+    ) -> object:
+        """Take what only the page can find for an input, such as a Get node's source."""
+
+        value = host_prompt.passed(node_id, name)
+        source = connection(value)
+        if source is not None:
+            self.root._ensure_source(source[0])
+        return value
+
+    def _ensure_source(self, node_id: str) -> None:
+        """Create the node ComfyUI names as a source, at whatever depth the Cube holds it."""
+
+        for raw_id, node in self.nodes.items():
+            own_id = self._prompt_id(node, raw_id)
+            if node_id == own_id:
+                self._ensure_node(raw_id, node, _class_type(node, own_id))
+            elif node_id.startswith(f"{own_id}:"):
+                child = self._child(raw_id, node, _class_type(node, own_id))
+                child._ensure_source(node_id)
+
+    def _is_page_only(self, raw_id: str, node: Mapping[str, object]) -> bool:
+        """Return whether ComfyUI keeps an active node out of the run it built."""
+
+        return self.host_prompt is not None and not self.host_prompt.runs(
+            self._prompt_id(node, raw_id)
+        )
+
+    def _input_values(self, node: Mapping[str, object]) -> dict[str, object]:
         """Resolve links and widgets, preserving nested local-default ownership."""
 
         return lower_native_node_inputs(
             node,
             scope_name=self.prefix,
-            scope_payload=self.payload,
             links=self.links,
             definitions=self.definitions,
-            external_inputs=self.external_inputs,
             resolve_link=self._resolve_link,
-            omit_unset_widgets=omit_unset_widgets,
         )
 
     def _resolve_entry(self, entry: Mapping[str, object]) -> object:

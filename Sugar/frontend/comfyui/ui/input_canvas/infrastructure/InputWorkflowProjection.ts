@@ -27,7 +27,7 @@ import type { ComfyInputLoaders } from './ComfyInputLoaders.js';
 import { MASK_BINDING_KEY, IMAGE_BINDING_KEY, type InputBinding } from '../domain/InputBinding.js';
 import type { InputLoader, InputPreviewSettings } from '../domain/InputLoader.js';
 import { inputLoaderSettings } from '../domain/InputLoaderSettings.js';
-import { readInputBinding, withInputBinding } from './InputBindingMetadata.js';
+import { withInputBinding } from './InputBindingMetadata.js';
 /** Identify a field independently from its node's compiled prompt path. */
 export interface InputWorkflowTarget {
   readonly key: string;
@@ -83,14 +83,8 @@ export async function inputWorkflowProjection(
         throw new Error('The compiled source loader identity changed.');
       const inputs = isRecord(compiled) && isRecord(compiled.inputs) ? compiled.inputs : null;
       const existing = inputs?.[loader.field];
-      if (isPromptLink(existing)) {
-        if (
-          readInputBinding(properties, loader.kind, loader.field) ||
-          (loader.kind === 'mask' && Object.hasOwn(properties, MASK_BINDING_KEY))
-        )
-          throw new Error('A connected source file field cannot be replaced by a canvas binding.');
-        continue;
-      }
+      // A connection decides the field, as it does for every other widget in Comfy.
+      if (isPromptLink(existing)) continue;
       // Comfy compiles a link from a primitive to its value, so the saved socket still tells
       // that the field is connected and its compiled value stands.
       if (

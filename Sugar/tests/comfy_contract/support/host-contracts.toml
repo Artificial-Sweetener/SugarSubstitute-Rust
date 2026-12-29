@@ -4231,6 +4231,22 @@ assumption = "Loading saved data replaces a node. A held movement callback can f
 repair = "Compare the active canvas, node identity and movement queue before and after native graph configuration."
 
 [[contract]]
+id = "plain-nodes-beside-cubes"
+evidence = { kind = "measured", states = [{ expected = "array", observed = "array" }], outcomes = [{ observed = "array" }] }
+test = "plain nodes in a workflow with Cubes run exactly as ComfyUI built them"
+owners = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "sugarcubes/backend/execution_routes.py", "sugarcubes/execution/host_prompt.py", "sugarcubes/execution/native_subgraph_lowering.py"]
+assumption = "ComfyUI's prompt leaves out notes, reroutes, primitives, muted and bypassed nodes and names every node inside a subgraph by the ids along its path. It gives a field the value shown on the Cube when nothing is linked to it. A run with Cubes takes all of that from the prompt the page sends."
+repair = "Compare expected with observed. A plain node that differs points to HostPrompt.add_loose_nodes, a value inside a Cube to the Cube node's own fields or HostPrompt.connect_cubes, and a node only the server runs to HostPrompt.runs. An unknown node path means ComfyUI changed how it names nodes inside a subgraph."
+
+[[contract]]
+id = "refusal-explained-by-comfyui"
+evidence = { kind = "measured", states = [{ plain = "string", withCube = "string" }], outcomes = [{ plain = "string", withCube = "string" }] }
+test = "ComfyUI itself explains why a run with Cubes was refused"
+owners = ["frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts", "sugarcubes/execution/host_node_errors.py"]
+assumption = "ComfyUI's queue code reads the error and node_errors of a prompt reply that is not a success and shows its own error overlay for them. The overlay says the same about an unconnected preview with and without a Cube in the workflow."
+repair = "Read both overlay texts. When only the one with a Cube changed, compare the body and status that ComfyDirectPromptTransport answers with a refusal of ComfyUI's own prompt route. When both changed, check the error-overlay test id."
+
+[[contract]]
 id = "browser-direct-lost-reply"
 evidence = { kind = "measured", states = [{ sent = "array", receipt = "string" }], outcomes = [{ posts = "number", serverStatus = "number", namedUuid = "boolean", receiptMatches = "boolean", accepted = "boolean", images = "number" }] }
 test = "a direct run whose reply is lost is accepted"

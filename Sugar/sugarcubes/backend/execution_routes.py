@@ -119,12 +119,31 @@ def _parse_request(body: Mapping[str, Any]) -> CubeExecutionRequest:
         raise BackendError("'workflow' field is required", status=400)
     return CubeExecutionRequest(
         workflow=body["workflow"],
+        host_prompt=_parse_host_prompt(body.get("prompt")),
         proximity_connections=_parse_proximity(body.get("proximity_connections")),
         queue=_parse_queue(body.get("queue")),
         optimization=_parse_optimization(body.get("optimization")),
         extra_data=_mapping(body.get("extra_data")),
         prepared_inputs=parse_prepared_input_assets(body.get("prepared_inputs")),
     )
+
+
+def _parse_host_prompt(value: object) -> dict[str, Mapping[str, object]] | None:
+    """Parse the prompt ComfyUI's page built for this run; None when the client has no page.
+
+    A node whose pack is missing carries no class there, which ComfyUI itself reports.
+    """
+
+    if value is None:
+        return None
+    if not isinstance(value, Mapping) or not all(
+        isinstance(node_id, str)
+        and isinstance(node, Mapping)
+        and isinstance(node.get("inputs"), Mapping)
+        for node_id, node in value.items()
+    ):
+        raise BackendError("Prompt must be a ComfyUI API prompt", status=400)
+    return dict(value)
 
 
 def _parse_proximity(value: object) -> tuple[ProximityConnection, ...] | None:

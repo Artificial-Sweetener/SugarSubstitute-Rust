@@ -139,6 +139,44 @@ def test_validation_failure_queues_nothing_atomically() -> None:
     assert server.prompt_queue.items == []
 
 
+def test_a_run_held_back_for_one_output_says_so_as_comfy_does() -> None:
+    """Give an all-or-nothing refusal the summary Comfy leaves out when other outputs are fine."""
+
+    server = _PromptServer()
+    missing = {
+        "errors": [
+            {"message": "Required input is missing", "details": "images"},
+        ],
+        "dependent_outputs": ["9"],
+        "class_type": "PreviewImage",
+    }
+    coordinator = CubeExecutionCoordinator(
+        comfy=DirectComfyExecutionPort(
+            prompt_server=server,
+            execution_module=_Execution(valid=(True, None, ("4",), {"9": missing})),
+        )
+    )
+
+    result = asyncio.run(
+        coordinator.queue(
+            CubeExecutionRequest(
+                workflow=cube_workflow({"cube-a": provider_document()}),
+                queue=QueueMetadata(atomic=True),
+            )
+        )
+    )
+
+    assert result.receipt.accepted is False
+    assert result.receipt.error == {
+        "type": "prompt_outputs_failed_validation",
+        "message": "Prompt outputs failed validation",
+        "details": "Required input is missing: images",
+        "extra_info": {},
+    }
+    assert result.receipt.node_errors == {"9": missing}
+    assert server.prompt_queue.items == []
+
+
 def test_queue_wraps_atomic_list_widget_values_before_comfy_validation() -> None:
     """Prevent multiselect widget values from being mistaken for prompt links."""
 

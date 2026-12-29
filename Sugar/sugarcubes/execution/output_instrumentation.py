@@ -103,13 +103,13 @@ class CubeOutputInstrumenter:
             ) or _native_output_names(instance.payload)
             for output_slot, binding_name in enumerate(output_names):
                 binding = output_bindings.get((instance_id, binding_name))
-                if binding is None or binding.output_index is None:
+                if binding is None:
                     raise CubeInstrumentationError(
                         "execution.instrumentation.missing_output_binding",
                         f"Cube '{instance_id}' output '{binding_name}' has no lowered source.",
                         instance_id=instance_id,
                     )
-                if binding.node_id not in result:
+                if binding.output_index is not None and binding.node_id not in result:
                     raise CubeInstrumentationError(
                         "execution.instrumentation.missing_output_node",
                         f"Cube '{instance_id}' output source '{binding.node_id}' is absent.",
@@ -125,7 +125,12 @@ class CubeOutputInstrumenter:
                 result[execution_id] = {
                     "class_type": "SugarCubes.CubeOutput",
                     "inputs": {
-                        "value": [binding.node_id, binding.output_index],
+                        # ComfyUI names a Cube whose output nothing inside it feeds.
+                        **(
+                            {"value": [binding.node_id, binding.output_index]}
+                            if binding.output_index is not None
+                            else {}
+                        ),
                         "cube_id": instance.cube_id,
                         "default_alias": embedded.default_alias,
                         "instance_alias": instance.instance_alias,

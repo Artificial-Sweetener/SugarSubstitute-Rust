@@ -23,7 +23,6 @@ from collections.abc import Mapping, MutableMapping, Sequence
 
 from ..workflow import CanonicalWorkflow, CubeInstance
 from .boundary_lowering import wire_boundary_target
-from .loose_node_lowering import root_link_sources
 from .lowering_values import connection
 from .models import BoundaryBinding, CubeTopology, ExecutionNodeOwner
 
@@ -54,13 +53,7 @@ class MixedWorkflowEdgeLowerer:
             output_bindings=output_bindings,
             topology=topology,
         )
-        self._wire_cube_targets(
-            workflow,
-            prompt,
-            instances_by_node=instances_by_node,
-            bindings=bindings,
-            topology=topology,
-        )
+        self._wire_cube_targets(prompt, bindings=bindings, topology=topology)
 
     def _wire_cube_sources(
         self,
@@ -96,42 +89,26 @@ class MixedWorkflowEdgeLowerer:
 
     def _wire_cube_targets(
         self,
-        workflow: CanonicalWorkflow,
         prompt: MutableMapping[str, dict[str, object]],
         *,
-        instances_by_node: Mapping[str, CubeInstance],
         bindings: tuple[BoundaryBinding, ...],
         topology: CubeTopology,
     ) -> None:
         """Wire Cube public inputs whose serialized source is a loose node."""
 
-        sources = root_link_sources(workflow.payload)
         input_bindings = _input_bindings(bindings)
-        for instance in workflow.instances:
-            if (
-                topology.instances[instance.instance_id].execution_mode
-                in _INACTIVE_MODES
-            ):
+        for (instance_id, name), source in topology.loose_sources.items():
+            if topology.instances[instance_id].execution_mode in _INACTIVE_MODES:
                 continue
-            for entry in _boundary_entries(instance.payload, "inputs"):
-                link_id = entry.get("link")
-                source = sources.get(link_id)
-                name = entry.get("name")
-                if (
-                    source is None
-                    or source[0] in instances_by_node
-                    or not isinstance(name, str)
-                ):
-                    continue
-                source_binding = BoundaryBinding(
-                    instance_id="",
-                    binding="",
-                    direction="output",
-                    node_id=source[0],
-                    output_index=source[1],
-                )
-                for target in input_bindings.get((instance.instance_id, name), ()):
-                    wire_boundary_target(prompt, source_binding, target)
+            source_binding = BoundaryBinding(
+                instance_id="",
+                binding="",
+                direction="output",
+                node_id=source[0],
+                output_index=source[1],
+            )
+            for target in input_bindings.get((instance_id, name), ()):
+                wire_boundary_target(prompt, source_binding, target)
 
 
 def _output_bindings(

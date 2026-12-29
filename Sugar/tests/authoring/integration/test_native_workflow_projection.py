@@ -53,10 +53,7 @@ def test_projected_plan_lowers_named_values_and_public_links() -> None:
         CubeExecutionRequest(workflow=project_native_workflow_plan(plan))
     )
 
-    assert prepared.prompt["source:image"]["inputs"] == {
-        "image": None,
-        "strength": 17,
-    }
+    assert prepared.prompt["source:image"]["inputs"] == {"strength": 17}
     assert prepared.prompt["target:image"]["inputs"] == {
         "image": ["source:image", 0],
         "strength": 23,

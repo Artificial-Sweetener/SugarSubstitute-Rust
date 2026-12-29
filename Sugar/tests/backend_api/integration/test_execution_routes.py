@@ -23,6 +23,8 @@ import asyncio
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from sugarcubes.backend.routes import build_route_handlers
 from sugarcubes.execution import (
     ComfyQueueReceipt,
@@ -184,6 +186,69 @@ def test_execution_route_rejects_invalid_schema_before_queueing(
 
     assert response.status == 400
     assert port.prepared == []
+
+
+@pytest.mark.parametrize(
+    "prompt", [[], "prompt", {"1": []}, {"1": {"class_type": "PreviewImage"}}]
+)
+def test_execution_route_refuses_what_is_no_comfyui_prompt(
+    prompt: object,
+    tmp_path: Path,
+    backend_services_factory: BackendServicesFactory,
+) -> None:
+    """Keep a malformed page prompt out of the execution domain."""
+
+    port = _AcceptingPort()
+    services = replace(
+        backend_services_factory(tmp_path),
+        execution=CubeExecutionCoordinator(comfy=port),
+    )
+    workflow = cube_workflow({"cube-a": provider_document()})
+    response = asyncio.run(
+        build_route_handlers(services).queue_execution(
+            FakeRequest(
+                body={"schema_version": 1, "workflow": workflow, "prompt": prompt}
+            )
+        )
+    )
+
+    assert response.status == 400
+    assert port.prepared == []
+
+
+def test_execution_route_runs_the_nodes_of_comfyuis_prompt(
+    tmp_path: Path,
+    backend_services_factory: BackendServicesFactory,
+) -> None:
+    """Carry the page's prompt into the run, a node of a missing pack included."""
+
+    port = _AcceptingPort()
+    services = replace(
+        backend_services_factory(tmp_path),
+        execution=CubeExecutionCoordinator(comfy=port),
+    )
+    prompt = {
+        "80": {"class_type": "PreviewAny", "inputs": {"source": 3}},
+        "81": {"inputs": {}, "_meta": {"title": "Missing"}},
+    }
+    response = asyncio.run(
+        build_route_handlers(services).queue_execution(
+            FakeRequest(
+                body={
+                    "schema_version": 1,
+                    "workflow": cube_workflow({"cube-a": provider_document()}),
+                    "prompt": prompt,
+                }
+            )
+        )
+    )
+
+    assert response.status == 200
+    assert {
+        node_id: node
+        for node_id, node in port.prepared[0].prompt.items()
+        if node_id in prompt
+    } == prompt
 
 
 def test_execution_route_reports_invalid_workflow_as_structured_domain_error(

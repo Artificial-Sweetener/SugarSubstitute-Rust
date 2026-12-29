@@ -8769,7 +8769,7 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply"]
+outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply", "plain-nodes-beside-cubes", "refusal-explained-by-comfyui"]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
 
 [[capability]]

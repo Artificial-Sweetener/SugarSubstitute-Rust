@@ -225,7 +225,7 @@ def test_explicit_nonresource_type_prevents_name_based_inheritance() -> None:
         (_edge("cube-a", "cube-b"),),
     )
 
-    assert _inputs(result.prompt["cube-b:load_upscale_model"])["model_name"] is None
+    assert "model_name" not in _inputs(result.prompt["cube-b:load_upscale_model"])
 
 
 def test_equally_near_origins_fail_closed_instead_of_guessing() -> None:
@@ -273,7 +273,7 @@ def test_disconnected_and_loose_bridged_cubes_do_not_inherit() -> None:
         (),
     )
 
-    assert _inputs(result.prompt["cube-b:model_use"])["model"] is None
+    assert "model" not in _inputs(result.prompt["cube-b:model_use"])
     assert result.inherited_bindings == ()
 
 
@@ -300,7 +300,7 @@ def test_outer_bypass_preserves_inheritance_but_disable_is_a_barrier() -> None:
         if item.target_instance_id == "cube-c" and item.slot == "model"
     )
     assert inherited.distance == 2
-    assert _inputs(disabled.prompt["cube-c:model_use"])["model"] is None
+    assert "model" not in _inputs(disabled.prompt["cube-c:model_use"])
 
 
 def _resolve(

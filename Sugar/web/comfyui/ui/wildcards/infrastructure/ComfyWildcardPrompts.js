@@ -77,15 +77,15 @@ export class ComfyWildcardPrompts {
         return { ...payload, output: nodes };
     }
     /**
-     * Give a workflow sent to run directly the texts its queued prompt runs with.
+     * Settle a Cube run: its queued prompt, and the workflow with the texts that prompt runs with.
      *
      * The queued prompt alone decides what a run says: ComfyUI's choices, its one scene and its
      * wildcards are settled there. The workflow still holds each text as it was typed.
      */
-    async workflow(payload, workflow) {
+    async cubeRun(payload, workflow) {
         const graph = this.app()?.graph;
         if (!graph || !hasOutput(payload))
-            return workflow;
+            return { payload, workflow };
         const fields = queuedPromptTexts(graph, payload);
         const run = await this.prompt(payload);
         const texts = new Map();
@@ -94,7 +94,10 @@ export class ComfyWildcardPrompts {
             if (text !== null && !texts.has(field.typed))
                 texts.set(field.typed, text);
         }
-        return workflowWithPromptTexts(workflow, new Map([...texts].filter(([typed, text]) => typed !== text)));
+        return {
+            payload: run,
+            workflow: workflowWithPromptTexts(workflow, new Map([...texts].filter(([typed, text]) => typed !== text))),
+        };
     }
     /** Have ComfyUI draw a whole text's choices, once per scene run, and cut it to the scene. */
     async #draw(text, scene) {

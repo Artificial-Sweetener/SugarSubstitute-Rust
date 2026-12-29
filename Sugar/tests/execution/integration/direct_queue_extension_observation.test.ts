@@ -18,6 +18,7 @@ import { expect, jest, test } from '@jest/globals';
 import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
 import { ComfyDirectPromptTransport } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.js';
 import type { ComfyPromptQueueApi } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
+import type { ComfyPromptAnswer } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.js';
 import type { ApiResponse } from '../../../frontend/comfyui/ui/types/graph.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
@@ -25,7 +26,7 @@ import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 function fixture() {
   const accepted: unknown[] = [];
   const nativeFetch = jest.fn(async (_path: string, _options?: RequestInit) =>
-    response({ native: true }),
+    response(queued({ native: true })),
   );
   const api: ComfyPromptQueueApi & {
     fetchApi(path: string, options?: RequestInit): Promise<ApiResponse>;
@@ -61,15 +62,20 @@ function fixture() {
 }
 
 /** Supply the response capabilities used by Comfy at the external boundary. */
-function response(value: unknown): ApiResponse {
-  return { ok: true, status: 200, json: async () => value };
+function response({ status, body }: ComfyPromptAnswer): ApiResponse {
+  return { ok: status === 200, status, json: async () => body };
+}
+
+/** Answer as Comfy's prompt route does for a queued run. */
+function queued(body: unknown): ComfyPromptAnswer {
+  return { status: 200, body };
 }
 
 test('direct Cube runs traverse earlier queue observers exactly once without sending a native prompt', async () => {
   const f = fixture(),
     input = { output: {}, workflow: { id: 'anima', nodes: [] } };
   const options = { previewMethod: 'latent2rgb', partialExecutionTargets: ['sink'] };
-  const execute = jest.fn(async () => ({ accepted: true, prompt_id: 'cube-run' }));
+  const execute = jest.fn(async () => queued({ accepted: true, prompt_id: 'cube-run' }));
   const bridge = new ComfyPromptQueueBridge({
     api: f.api,
     transform: async (payload) => ({ payload }),
@@ -102,15 +108,13 @@ test('overlapping direct requests and unrelated native requests retain their own
     { output: {}, workflow: { id: 'a' } },
     async () => {
       await held;
-      return { prompt_id: 'a' };
+      return queued({ prompt_id: 'a' });
     },
     f.submit,
   );
   const b = f.transport.queue(
     { output: {}, workflow: { id: 'b' } },
-    async () => ({
-      prompt_id: 'b',
-    }),
+    async () => queued({ prompt_id: 'b' }),
     f.submit,
   );
   expect(await b).toEqual({ prompt_id: 'b' });
@@ -146,14 +150,14 @@ test('an extension that bypasses the expected transport cannot silently submit a
   const api = { ...f.api, queuePrompt: async () => ({ prompt_id: 'unexpected' }) };
   const transport = new ComfyDirectPromptTransport({ api, response, nextId: () => 'bypassed' });
   await expect(
-    transport.queue({ output: {}, workflow: {} }, async () => ({}), api.queuePrompt),
+    transport.queue({ output: {}, workflow: {} }, async () => queued({}), api.queuePrompt),
   ).rejects.toThrow('did not reach');
   expect(api.fetchApi).toBe(f.nativeFetch);
 });
 
 test('duplicate transport calls fail closed and never enqueue the Cube twice', async () => {
   const f = fixture(),
-    execute = jest.fn(async () => ({ prompt_id: 'once' }));
+    execute = jest.fn(async () => queued({ prompt_id: 'once' }));
   const api = {
     ...f.api,
     async queuePrompt(_position: number, payload: unknown) {
@@ -185,7 +189,7 @@ test('later fetch wrappers remain installed and retained adapters pass ordinary 
     { workflow: {} },
     async () => {
       await held;
-      return { prompt_id: 'first' };
+      return queued({ prompt_id: 'first' });
     },
     f.submit,
   );
@@ -200,7 +204,7 @@ test('later fetch wrappers remain installed and retained adapters pass ordinary 
   await f.api.fetchApi('/queue');
   expect(f.nativeFetch).toHaveBeenCalledWith('/queue', undefined);
   expect(
-    await f.transport.queue({ workflow: {} }, async () => ({ prompt_id: 'next' }), f.submit),
+    await f.transport.queue({ workflow: {} }, async () => queued({ prompt_id: 'next' }), f.submit),
   ).toEqual({ prompt_id: 'next' });
   expect(f.api.fetchApi).toBe(later);
 });
@@ -221,7 +225,7 @@ test('queue wrappers installed after composition are captured at queue installat
     captureDirect: async (payload) => ({
       preparation: { payload },
       send: (_position, submit) =>
-        f.transport.queue(payload, async () => ({ prompt_id: 'late-wrapper' }), submit),
+        f.transport.queue(payload, async () => queued({ prompt_id: 'late-wrapper' }), submit),
     }),
   });
   bridge.install();

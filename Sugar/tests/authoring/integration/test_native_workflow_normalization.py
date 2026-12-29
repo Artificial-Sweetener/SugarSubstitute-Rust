@@ -22,6 +22,8 @@ from __future__ import annotations
 from copy import deepcopy
 from typing import Mapping, cast
 
+import pytest
+
 from sugarcubes.authoring import NativeWorkflowNormalizer
 from sugarcubes.cube_model import CubeDocument
 from tests.execution.support.execution_fixtures import (
@@ -394,6 +396,53 @@ def test_normalizer_restores_exact_cube_sockets_without_touching_ordinary_nodes(
     assert normalized_nodes[0]["inputs"] == [{"name": "input.image", "type": "IMAGE"}]
     assert normalized_nodes[0]["outputs"] == [{"name": "output.image", "type": "IMAGE"}]
     assert normalized_nodes[1] == ordinary
+
+
+@pytest.mark.parametrize(
+    ("saved", "expected"),
+    [
+        ({"sugarcubes_widget_values": {"input_width": 48}}, {"input.width": 48}),
+        ({"widgets_values": [48]}, {"input.width": 48}),
+        ({"widgets_values": []}, None),
+        ({}, None),
+    ],
+)
+def test_normalizer_names_a_cubes_own_fields_by_their_exact_sockets(
+    saved: Mapping[str, object], expected: object
+) -> None:
+    """Keep the value on a Cube's shared field when its exact socket takes over."""
+
+    document = cube_document(
+        "Swatch",
+        nodes={"swatch": {"class_type": "EmptyImage", "inputs": {"width": 32}}},
+        inputs={"input.width": {"kind": "input", "targets": [["swatch", "width"]]}},
+        definitions={
+            "EmptyImage": {
+                "input": {"required": {"width": ["INT"]}},
+                "output": ["IMAGE"],
+            }
+        },
+    )
+    workflow = cube_workflow({"instance": document})
+    cube = cast(list[dict[str, object]], workflow["nodes"])[0]
+    cube["inputs"] = [
+        {
+            "name": "input_width",
+            "type": "INT",
+            "widget": {"name": "input_width"},
+            "link": None,
+        }
+    ]
+    cube.update(saved)
+
+    normalized = NativeWorkflowNormalizer(_UnexpectedResolver()).normalize(workflow)
+
+    restored = cast(list[dict[str, object]], normalized["nodes"])[0]
+    names = [
+        entry["name"] for entry in cast(list[dict[str, object]], restored["inputs"])
+    ]
+    assert names == ["input.width"]
+    assert restored.get("sugarcubes_widget_values") == expected
 
 
 def test_normalizer_uses_stable_surface_fields_and_discards_host_only_widgets() -> None:

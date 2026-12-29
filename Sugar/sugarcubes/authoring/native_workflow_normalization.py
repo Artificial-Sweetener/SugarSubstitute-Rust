@@ -30,8 +30,15 @@ from typing import Protocol
 from ..serialized_workflow_definitions import workflow_subgraphs
 from ..cube_model import CubeDocument
 from ..cube_model.merge import materialize_nodes
+from ..cube_model.native_subgraph_defaults import (
+    NativeSubgraphDefaultError,
+    native_surface_widget_defaults,
+)
 from ..cube_model.picker_fields import widget_input_names
-from ..cube_model.widget_values import WORKFLOW_WIDGET_VALUES_KEY
+from ..cube_model.widget_values import (
+    WORKFLOW_WIDGET_VALUES_KEY,
+    serialized_widget_names,
+)
 from ..execution.portable_boundary_lowering import document_boundary_ports
 from ..workflow import (
     CanonicalWorkflow,
@@ -212,7 +219,7 @@ def _reconcile_instance_boundaries(
     workflow: dict[str, object],
     documents_by_definition: Mapping[str, CubeDocument],
 ) -> None:
-    """Restore exact public sockets only on recognized Cube instances."""
+    """Restore exact public sockets, and name the Cube nodes' own field values by them."""
 
     for node in _records(workflow.get("nodes")):
         if not isinstance(node, dict):
@@ -229,8 +236,42 @@ def _reconcile_instance_boundaries(
         if document is None:
             continue
         inputs, outputs = document_boundary_ports(document)
+        fields = _own_field_values(node)
+        if fields:
+            node[WORKFLOW_WIDGET_VALUES_KEY] = {
+                port["name"]: fields[slot]
+                for slot, port in enumerate(inputs)
+                if slot in fields
+            }
         node["inputs"] = deepcopy(list(inputs))
         node["outputs"] = deepcopy(list(outputs))
+
+
+def _own_field_values(node: Mapping[str, object]) -> dict[int, object]:
+    """Index the saved values of a Cube node's own fields by input slot."""
+
+    inputs = _records(node.get("inputs"))
+    try:
+        values = native_surface_widget_defaults(
+            node,
+            {
+                "input": {
+                    "required": {
+                        str(entry.get("name")): [entry.get("type")] for entry in inputs
+                    }
+                }
+            },
+            serialized_widget_names(node),
+        )
+    except NativeSubgraphDefaultError:
+        # An unnamed value list of another Cube version says nothing about these fields.
+        return {}
+    return {
+        slot: values[name]
+        for slot, entry in enumerate(inputs)
+        for name in serialized_widget_names({"inputs": [entry]})
+        if name in values
+    }
 
 
 def _record_index(value: object) -> dict[str, Mapping[str, object]]:

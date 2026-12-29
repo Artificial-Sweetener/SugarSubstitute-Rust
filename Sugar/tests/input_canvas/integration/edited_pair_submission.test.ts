@@ -111,9 +111,10 @@ test.each([false, true])(
   async (direct) => {
     const f = fixture(1),
       before = JSON.stringify(f.workflow);
-    const result = await f.preparation.prepare(
-      direct ? { workflow: f.workflow } : { workflow: f.workflow, output: f.output },
-    );
+    const payload = { workflow: f.workflow, output: f.output };
+    const result = await (direct
+      ? f.preparation.prepare(payload)
+      : f.preparation.preparePrompt(payload));
     expect(JSON.stringify(f.workflow)).toBe(before);
     const cropped = f.stage.mock.calls.map(([pixels]) => pixels).filter((p) => p.width === 1);
     expect(cropped.map((p) => [p.width, p.height, p.format])).toEqual([
@@ -136,13 +137,12 @@ test.each([false, true])(
     let canonical: unknown = result.payload.output;
     if (direct) {
       expect(result.preparedInputs).toHaveLength(1);
-      canonical = await f.projectInputs(
-        {
-          ...f.output,
-          '1': { class_type: 'LoadImage', inputs: { image: image.sugarcubes_widget_values.image } },
-        },
-        result.preparedInputs!,
-      );
+      // ComfyUI's prompt already names the captured files; the Cube run replaces the mask itself.
+      expect(result.payload.output).toMatchObject({
+        '1': { inputs: { image: image.sugarcubes_widget_values.image } },
+        '3': { inputs: { mask: ['2', 0] } },
+      });
+      canonical = await f.projectInputs(result.payload.output, result.preparedInputs!);
     } else expect(result.preparedInputs).toBeUndefined();
     f.execute.mockRejectedValue(new Error('Live canvas changed after submission.'));
     const returned = result.canvas!.resolve(canonical).find((plan) => plan.executionPath === '4');
@@ -164,7 +164,7 @@ test.each([false, true])(
 
 test('default factor preserves full inputs and uses the ordinary queue graph', async () => {
   const f = fixture(0);
-  const result = await f.preparation.prepare({ workflow: f.workflow, output: f.output });
+  const result = await f.preparation.preparePrompt({ workflow: f.workflow, output: f.output });
   expect(f.projectInputs).not.toHaveBeenCalled();
   expect(f.stage).toHaveBeenCalledTimes(2);
   if (!isRecord(result.payload)) throw new Error('Missing prompt.');

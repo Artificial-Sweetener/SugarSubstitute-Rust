@@ -148,7 +148,7 @@ const { queue: promptQueueBridge, prepareAnalysisPrompt } = createCubeHostExecut
     getCubes: () => cubeRuntimeLifecycle.current()?.nodes.list() ?? [],
     getStack: () => cubeRuntimeLifecycle.current()?.chain.view() ?? null,
     applyProximity: (payload) => overlayManager.proximity.applyProximityToPrompt(payload),
-    prepareCanvasInputs: (payload, submission) => canvasInputs.preparation.prepare(payload, submission),
+    canvasInputs: canvasInputs.preparation,
     prepareRelations: (payload, submission) => {
         try {
             workflowExecution.assertCurrentPrompt(payload);

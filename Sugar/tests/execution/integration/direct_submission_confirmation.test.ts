@@ -26,7 +26,7 @@ import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/i
 import type { ApiResponse, ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
-type Reply = 'answered' | 'lost' | 'unreadable' | 'gateway' | 'refused';
+type Reply = 'answered' | 'lost' | 'unreadable' | 'gateway' | 'refused' | 'invalid' | 'too large';
 
 /** A ComfyUI that queues what it accepts, whatever becomes of its reply. */
 class DirectQueueServer {
@@ -85,6 +85,11 @@ class DirectQueueServer {
         error: { type: 'prompt_outputs_failed_validation', message: 'Outputs failed validation' },
         node_errors: { '4': { errors: [] } },
       });
+    if (this.reply === 'invalid')
+      return answer(422, {
+        error: { message: 'A Cube is incomplete.', code: 'workflow.invalid', phase: 'workflow' },
+      });
+    if (this.reply === 'too large') return unreadable(413);
     if (this.entersAfterReads) this.#entering.push({ id, reads: this.entersAfterReads });
     else this.waiting.push(id);
     if (this.reply === 'lost') throw new TypeError('Failed to fetch');
@@ -130,9 +135,11 @@ function direct(server: DirectQueueServer) {
   };
 }
 
-/** Take one run from the page and send it, as the queue bridge does. */
+/** Take one run from the page and send it, as the queue bridge does; read a queued run's reply. */
 async function run(service: ReturnType<typeof direct>['service']): Promise<unknown> {
-  return await (await service.capture({})).send(0);
+  const { status, body } = await (await service.capture({})).send(0);
+  expect(status).toBe(200);
+  return body;
 }
 
 type Outcome = { readonly value: unknown } | { readonly error: unknown };
@@ -234,21 +241,70 @@ test('a lost reply from a server that cannot be read ends unconfirmed at once', 
   expect(outcome).toMatchObject({ error: { name: 'CubeExecutionUnconfirmedError' } });
 });
 
-test('a refusal keeps its diagnostics and reads nothing', async () => {
-  const server = new DirectQueueServer();
-  server.reply = 'refused';
-  const outcome = await settle(run(direct(server).service));
-  expect(server.posts).toHaveLength(1);
-  expect(server.reads).toEqual([]);
-  expect(server.waiting).toEqual([]);
-  expect(outcome).toMatchObject({
-    error: {
-      name: 'CubeExecutionApiError',
-      status: 400,
-      payload: { node_errors: { '4': { errors: [] } } },
+test.each<{ reply: Reply; status: number; body: unknown }>([
+  {
+    reply: 'refused',
+    status: 400,
+    body: {
+      error: {
+        type: 'prompt_outputs_failed_validation',
+        message: 'Outputs failed validation',
+        details: '',
+      },
+      node_errors: { '4': { errors: [] } },
     },
-  });
-});
+  },
+  {
+    reply: 'invalid',
+    status: 422,
+    body: {
+      error: { type: 'workflow.invalid', message: 'A Cube is incomplete.', details: '' },
+      node_errors: {},
+    },
+  },
+  {
+    reply: 'too large',
+    status: 413,
+    body: {
+      error: {
+        type: 'sugarcubes_execution_refused',
+        message: 'ComfyUI refused this run (HTTP 413).',
+        details: '',
+      },
+      node_errors: {},
+    },
+  },
+])(
+  'a run that is refused ($reply) reaches ComfyUI as a refusal of its own prompt route',
+  async ({ reply, status, body }) => {
+    const server = new DirectQueueServer();
+    server.reply = reply;
+    const { api, service } = direct(server);
+    const transport = new ComfyDirectPromptTransport({
+      api,
+      response: (refused) => answer(refused.status, refused.body),
+    });
+    const captured = await service.capture({});
+    // ComfyUI's page throws its own error from exactly this answer, and marks the named nodes.
+    const seen: unknown[] = [];
+    await transport.queue(
+      { workflow: {} },
+      () => captured.send(0),
+      async (payload) => {
+        if (!isRecord(payload)) throw new TypeError('Expected prompt payload');
+        const answered = await api.fetchApi('/prompt', {
+          method: 'POST',
+          body: JSON.stringify({ extra_data: { extra_pnginfo: { workflow: payload.workflow } } }),
+        });
+        seen.push(answered.status, await answered.json());
+      },
+    );
+    expect(seen).toEqual([status, body]);
+    expect(server.posts).toHaveLength(1);
+    expect(server.reads).toEqual([]);
+    expect(server.waiting).toEqual([]);
+  },
+);
 
 test('overlapping runs settle under their own ids', async () => {
   const server = new DirectQueueServer();
@@ -291,7 +347,7 @@ test('an earlier extension sees one accepted prompt for a run whose reply was lo
   const native = host.fetchApi;
   const transport = new ComfyDirectPromptTransport({
     api: host,
-    response: (value) => answer(200, value),
+    response: ({ status, body }) => answer(status, body),
   });
   const bridge = new ComfyPromptQueueBridge({
     api: host,

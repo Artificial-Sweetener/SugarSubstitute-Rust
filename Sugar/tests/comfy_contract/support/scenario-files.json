@@ -600,6 +600,10 @@
     "native-encoded-model-output",
     "pack-output-input-client-handlers"
   ],
+  "plain-nodes-beside-cube.live.ts": [
+    "plain-nodes-beside-cubes",
+    "refusal-explained-by-comfyui"
+  ],
   "pointer-placement.live.ts": [
     "native-pointer-cube-placement"
   ],

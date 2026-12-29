@@ -28,6 +28,7 @@ from typing import Mapping
 from ..comfy.node_execution_mode import BYPASS_MODE, INACTIVE_MODES, node_mode
 from ..cube_model import CubeDocument
 from .errors import CubeLoweringError
+from .host_prompt import HostPrompt
 from .lowering_values import (
     connection,
     definition_input_types,
@@ -63,6 +64,7 @@ class CubeDocumentLowerer:
         connected_input_bindings: frozenset[str] = frozenset(),
         native_subgraphs: tuple[Mapping[str, object], ...] = (),
         native_node_definitions: Mapping[str, object] | None = None,
+        host_prompt: HostPrompt | None = None,
     ) -> CubeDocumentLowering:
         """Expand one Cube implementation into stable execution node identities."""
 
@@ -80,6 +82,7 @@ class CubeDocumentLowerer:
                 connected_input_bindings,
                 native_subgraphs,
                 native_node_definitions,
+                host_prompt,
             )
             return CubeDocumentLowering(
                 prompt=lowered.prompt,
