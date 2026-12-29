@@ -7,6 +7,7 @@ impl RuntimeCache {
     /// Journal intent before deleting only the exact inventoried native objects.
     pub(super) fn remove(
         &self,
+        turn: &WriterTurn,
         candidate: &Candidate,
         expiry_now: Option<u64>,
         context: &JobContext,
@@ -37,7 +38,8 @@ impl RuntimeCache {
                 if candidate.retiring {
                     journal(&parent, candidate.namespace, &candidate.key, protection, context)
                 } else {
-                    self.scope.load_record(
+                    record::load(
+                        turn.reading(),
                         &directory,
                         candidate.namespace,
                         &candidate.key,
@@ -67,7 +69,7 @@ impl RuntimeCache {
             record.deleting = true;
             let inventory = tree::inspect(&directory, &record, context)?;
             if !candidate.retiring {
-                record::start_retirement(&parent, &record, context)?;
+                record::start_retirement(turn, &parent, &record, context)?;
             }
             consumers::remove(&directory, &record, context)?;
             for file in inventory.files {
@@ -118,6 +120,17 @@ mod tests {
     use super::*;
     use crate::setup_storage::test_worker::{self as worker, TestResult};
 
+    /// Remove one candidate in a turn of its own, as maintenance does.
+    fn remove(
+        cache: &RuntimeCache,
+        candidate: &Candidate,
+        expiry_now: Option<u64>,
+        context: &JobContext,
+    ) -> io::Result<Removal> {
+        let turn = cache.writer(context)?;
+        cache.remove(&turn, candidate, expiry_now, context)
+    }
+
     #[test]
     fn expiry_rechecks_access_under_exclusion_after_a_reader_releases_its_pin() -> TestResult {
         worker::run_reserved(32 * 1024 * 1024, |context, _| {
@@ -144,7 +157,10 @@ mod tests {
                 .find(Namespace::UpdateOffers, &key, now, context)?
                 .ok_or("Missing late reader")?;
             drop(reader);
-            assert!(matches!(cache()?.remove(&candidate, Some(now), context)?, Removal::Refreshed));
+            assert!(matches!(
+                remove(&cache()?, &candidate, Some(now), context)?,
+                Removal::Refreshed
+            ));
             assert_eq!(std::fs::read(path.join("payload"))?, b"bytes");
             Ok(())
         })
@@ -170,7 +186,7 @@ mod tests {
             let path = lease.path();
             lease.begin_generated("feature-native-v1", context)?;
             drop(lease);
-            assert!(matches!(cache()?.remove(&candidate, None, context)?, Removal::Busy));
+            assert!(matches!(remove(&cache()?, &candidate, None, context)?, Removal::Busy));
             assert_eq!(std::fs::read(path.join("payload"))?, b"bytes");
             Ok(())
         })

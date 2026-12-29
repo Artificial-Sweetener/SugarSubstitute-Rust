@@ -167,8 +167,7 @@ fn corrupt_foreign_or_unsigned_bytes_are_preserved_and_never_become_authority() 
             context,
         )?;
         foreign.write(RECORD, &original, context)?;
-        foreign.publish(context)?;
-        drop(foreign);
+        drop(foreign.publish(context)?);
         assert!(other.cached_offer(signed.request, NOW, context).is_err());
         let lease = cached(&trust, &signed.request, context)?;
         let current = lease.path().join(RECORD);

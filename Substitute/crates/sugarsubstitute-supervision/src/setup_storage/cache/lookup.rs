@@ -8,6 +8,7 @@ impl RuntimeCache {
     /// Return the newest structurally valid generation; damaged records are observable misses.
     pub(super) fn latest(
         &self,
+        turn: &Turn,
         namespace: Namespace,
         semantic: &str,
         writable: bool,
@@ -32,8 +33,7 @@ impl RuntimeCache {
                 let directory = Directory::open(&parent.path().join(&key), false)?;
                 // Unpublished replacements must not hide the last complete generation, including
                 // while their producer retains its exclusive native lease. Recheck after pinning.
-                if self.scope.load_record(&directory, namespace, &key, protection, context)?.staged
-                {
+                if record::load(turn, &directory, namespace, &key, protection, context)?.staged {
                     return Ok(None);
                 }
                 let pin = if writable {
@@ -41,8 +41,7 @@ impl RuntimeCache {
                 } else {
                     record::reader(&directory, protection, context)?
                 };
-                let record =
-                    self.scope.load_record(&directory, namespace, &key, protection, context)?;
+                let record = record::load(turn, &directory, namespace, &key, protection, context)?;
                 if record.staged
                     || record.deleting
                     || (!writable && record.producer.is_some())
@@ -73,7 +72,12 @@ impl RuntimeCache {
     }
     /// Allocate after the highest extant ordinal under the scope writer, including cleanup journals.
     /// Deriving disposable ordering from bounded names avoids a separate authoritative counter.
-    pub(super) fn next_key(&self, semantic: &str, context: &JobContext) -> io::Result<String> {
+    pub(super) fn next_key(
+        &self,
+        _turn: &WriterTurn,
+        semantic: &str,
+        context: &JobContext,
+    ) -> io::Result<String> {
         let mut highest = 0u64;
         let mut keys = BTreeSet::new();
         for namespace in Namespace::ALL {

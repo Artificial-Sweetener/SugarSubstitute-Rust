@@ -9,7 +9,7 @@
 //! deadline or cancellation cancels it and observes its completion before returning.
 
 use std::{error::Error, fmt, io, os::windows::io::BorrowedHandle};
-use sugarsubstitute_contracts::execution::{JobClass, JobContext, Moment};
+use sugarsubstitute_contracts::execution::{JobContext, Moment};
 
 /// Whole-file byte-range lock mode.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -27,7 +27,7 @@ pub enum FileLockError {
     Timeout,
     /// The job's cancellation was requested before the lock was granted.
     Cancelled,
-    /// The calling job is not a blocking infrastructure job, so it may not block its worker.
+    /// The calling job's class may not block its worker.
     Unavailable,
     /// The native lock request or its completion failed; the original cause is preserved.
     Io(io::Error),
@@ -37,7 +37,7 @@ impl fmt::Display for FileLockError {
         formatter.write_str(match self {
             Self::Timeout => "File lock stayed held by another owner until the wait deadline",
             Self::Cancelled => "File lock wait was cancelled",
-            Self::Unavailable => "File lock waits require a blocking infrastructure job",
+            Self::Unavailable => "File lock waits require a blocking job",
             Self::Io(_) => "File lock request failed",
         })
     }
@@ -54,13 +54,13 @@ impl Error for FileLockError {
 /// Acquire a whole-range lock of `kind` on `file`, waiting no later than `until`.
 ///
 /// The effective bound is the earlier of `until` and the job deadline, both on the job's
-/// injected clock. Call only from a blocking infrastructure job (`submit_blocking`); the call
+/// injected clock. Call only from a blocking job (`submit_blocking`); the call
 /// blocks that worker and must never run on a UI thread or inside an async task. `file` must be
 /// a handle opened for overlapped I/O; the granted lock belongs to it until it unlocks or
 /// closes. The handle stays borrowed for the whole call, including cancellation completion.
 /// # Errors
 /// `Timeout` at the bound, `Cancelled` on a cancellation request, `Unavailable` outside a
-/// blocking infrastructure job, or `Io` with the native cause (a synchronous handle is rejected
+/// blocking job, or `Io` with the native cause (a synchronous handle is rejected
 /// as `InvalidInput` before any request). No lock is held after an error.
 pub fn lock(
     context: &JobContext,
@@ -96,10 +96,7 @@ pub fn lock_range(
     range: Range,
     until: Moment,
 ) -> Result<(), FileLockError> {
-    if !matches!(
-        context.spec().class,
-        JobClass::InfrastructureOrdinary | JobClass::InfrastructureLifecycle
-    ) {
+    if !context.spec().class.blocks_its_worker() {
         return Err(FileLockError::Unavailable);
     }
     if range.length == 0 {

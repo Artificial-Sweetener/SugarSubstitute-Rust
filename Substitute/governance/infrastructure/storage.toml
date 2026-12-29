@@ -283,7 +283,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: fro
 [[records]]
 path = "crates/sugarsubstitute-execution/src/admission_submit.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:36e0867a61a5cee9bb61b0fbf84a0b251456685908de7947ae7a990fa6a50c63"
+source_sha256 = "sha256:91e6832d5ccf0951a0a7cab2cafc810953048a912d1b9b01f51cba66d7ae0b1e"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Admit factories and native permits atomically before ownership or external effects transfer. This receiver does not inspect filesystem state."
@@ -528,7 +528,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/file_lock.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:c8977e418748998d1b0dbdbeaf8446d678d8953fb9751e4a9dd51de3d15f59e8"
+source_sha256 = "sha256:50ded1923d4841d3bdc366337714cf3654a53731c28f4a422f1fd797a0abd920"
 capabilities = ["export public restricted capability std::os::windows::io::BorrowedHandle"]
 disposition = "boundary"
 rationale = "Execution-owned native file lock wait: Wait for whole-file byte-range locks on a blocking job, bounded and cancellable. Native request custody and the job's clock, cancellation and deadline remain with the execution owner."
@@ -546,7 +546,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/file_lock_tests.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:62e60d1f655c75f089f0fdb2abacfd24313294f4912bebf8e7cd6be6e6d4f0e7"
+source_sha256 = "sha256:14f933105c2907d58b50284b61534b3b1d6d25f9fa9c0c75ca3f6c4a718f171c"
 capabilities = ["std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::remove_dir_all"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Prove real kernel lock waits wake on release, time out and cancel on the job's own clock. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1766,7 +1766,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Aut
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:09acefdd7aa354ba974e456d91fcbdba18285af36d5794608a10a038554c4273"
+source_sha256 = "sha256:989a093e71e80e730112e4c31f845b3f639d1a811c9b407fbfa5a40d929f44c7"
 capabilities = ["std::fs::File"]
 disposition = "boundary"
 rationale = "Retain or lend storage-owner-acquired verified file custody for: Own disposable runtime storage, disk admission, retained pins and restart-safe reclamation. Private file values do not grant constructors or detach native ancestry; public handle loans preserve explicit inherited-object lifetime."
@@ -1775,7 +1775,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/consumers.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:97b197f1ca0bd7da2fd2ded2e546e0126ebf6ee96985ba1dfd02a8bca73d31c3"
+source_sha256 = "sha256:9898e3de9c7892d7c905f9be73590a46b745d7331202554fc26850e195255ebe"
 capabilities = ["method sync_all", "std::fs::read", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Retain immutable generations through actual native-family use, including host loss. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1783,7 +1783,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Ret
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/maintenance/retirement.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4452f49e59812222053d77ce24ffae6ed538f95eb31c6162b87fc5854ecd7349"
+source_sha256 = "sha256:81bbf1e0de5cbc198052ec9308c097d4da0ce15a67831e75d3ae1ca1ea0ca36f"
 capabilities = ["std::fs::read", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Recheck live access and journal exact native deletion custody before reclaiming an entry. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1791,7 +1791,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Rec
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/payload/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:4efec5afb20db56986d20f118ca64eb8b2f8fe502dee4945b5bf5eebd188e0c1"
+source_sha256 = "sha256:1a706a28bc9c331152e62728fd1f75f973b774ceab22cc608ba1dea1778c4b13"
 capabilities = ["assert! restricted capability fragments", "std::fs::read", "std::fs::read_dir", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Qualify actual cross-job cache funding and declared resumable-file access. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1807,7 +1807,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Val
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:a7181b5ed6cfa16fcfe5e38a7baf8cf09e178a335df57a1b456d02214aeecb7c"
+source_sha256 = "sha256:118e39340afdf90f854e8313231fde54e3ef67765e2e51f950f6f4bbdc7cb205"
 capabilities = ["assert_eq! restricted capability fragments", "std::fs::read", "std::fs::read_dir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Real native exclusions, bounded disk admission and restart recovery use execution-owned jobs. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1815,7 +1815,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Rea
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/generations.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:a5d75ad73ce9f7479adbf30f6b441aaa51454a871ec5ce017191c2bf7150ba25"
+source_sha256 = "sha256:a08f27e5a0ee5c0fa2660be47f898eaba5068382b983fe61df89323ba0583d34"
 capabilities = ["std::fs::read", "std::fs::rename", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Independent replacements and damaged ownership never discard retained compatible bytes. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -1839,10 +1839,18 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Saf
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/retirement.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:fc4bc6ed870ddff6ba1467dbc946b922af798b20657e4931067ba9d121da470a"
+source_sha256 = "sha256:cd7eccceb0f7d507be833200cd10a8f360507431713c696919a4b0383cb30838"
 capabilities = ["std::fs::read", "std::fs::remove_dir", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Feature retirement journals intent while native pins and exact inventories control deletion. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
+
+[[records]]
+path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/turns.rs"
+owner = "sugarsubstitute-supervision"
+source_sha256 = "sha256:b406b99d6ea764ce0889fe4c7c39588e6b7d23df8ecade53a19646fb4b6818f2"
+capabilities = ["std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::read_dir", "tempfile::tempdir"]
+disposition = "fixture"
+rationale = "Native fixture setup, deliberate corruption or observation for: Prove that cache work takes turns with another opened scope instead of failing beside it. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/tree.rs"
@@ -2744,7 +2752,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Hea
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/trust/offer_cache/tests.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:69105d3c181bb87c42b017661915e940cea4d84907933d9c0574e6a57d1bae52"
+source_sha256 = "sha256:f1d473016d354194d232cc5cf7a4527a1dd14b62549b0fd03d160fdcd6e98e98"
 capabilities = ["method metadata", "std::fs::read", "std::fs::write"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Native cache publication, hostile inputs and current-authority verification after reopen. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -4259,7 +4267,7 @@ rationale = "Durable filesystem owner: isolated selected-stream and transferred 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/readers.rs"
 owner = "sugarsubstitute-supervision"
-source_sha256 = "sha256:d68e8430c2fcc7e98dc0b317208166b20adf05b5c1fa34280b13bb5d3460d51a"
+source_sha256 = "sha256:b4b8aceddd93175e5b18c7198f19fbc3c17266aa4769e745383c8042ae72424b"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Durable filesystem owner: isolated selected-stream and transferred cache-pin qualification uses real execution admission and owned temporary fixtures."
@@ -4275,7 +4283,7 @@ rationale = "Owned temporary source/cache fixtures; production streams and publi
 [[records]]
 path = "crates/sugarsubstitute-image-io/src/tests/cached.rs"
 owner = "sugarsubstitute-image-io"
-source_sha256 = "sha256:5534d6a57aafe593d8dc455b5464d8fa5194b529063a517a6b086ddbbf1ba30b"
+source_sha256 = "sha256:35ea3c330c6cb2d7babdf780b6530a4ecfa471f3157d5dc71d1eb27c7b150251"
 capabilities = ["std::fs::read", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary PNG/cache fixtures verify exact source identity, lazy integrity rejection, independent rebuilding and retained cleanup exclusion through the real execution/storage owners."
@@ -4283,7 +4291,7 @@ rationale = "Owned temporary PNG/cache fixtures verify exact source identity, la
 [[records]]
 path = "crates/sugarsubstitute-image-io/src/tests/cached/encoded.rs"
 owner = "sugarsubstitute-image-io"
-source_sha256 = "sha256:e3a43011a842c75fe413df9c4d0cd7c68285173fcd584b276a85f52ac8e1f884"
+source_sha256 = "sha256:6a9a34f315438728a13d03078b213281b9bbec9fd65164bfabf6dd891890c225"
 capabilities = ["std::fs::read", "std::fs::write", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary PNG and cache fixtures verify retained encoded input, source bounds, cancellation and failure before publication through the real execution and storage owners."
@@ -4323,7 +4331,7 @@ rationale = "The cursor packaging tool reads the registered Qt source PNGs and w
 [[records]]
 path = "crates/sugarsubstitute-image-io/src/tests/cached/source.rs"
 owner = "sugarsubstitute-image-io"
-source_sha256 = "sha256:32376d16eec80739880bca5aa5a81d89745bc2b12ad2b95aec135624e790fbef"
+source_sha256 = "sha256:2652fc83dde45000c96ed2c9874c19edf495c4cf7d62c8b9289ac1b1f2fb28b3"
 capabilities = ["std::fs::OpenOptions::new", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary cache fixtures verify retained encoded originals, admission rejection and reconstruction through the real storage worker."
@@ -4331,7 +4339,7 @@ rationale = "Owned temporary cache fixtures verify retained encoded originals, a
 [[records]]
 path = "crates/sugarsubstitute/src/native_canvas/session/tests/source_io/retained.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:179c51f0558673ef9c82742e6b2ec54f5ce414b45d3b341a6869c3606e29997b"
+source_sha256 = "sha256:26399474916b984a2f00a0b7badcfc748b8e083483c0fc79d806eeb344f64f05"
 capabilities = ["tempfile::TempDir"]
 disposition = "fixture"
 rationale = "Owned temporary cache fixtures exercise canvas source replacement, worker disposal and scoped shutdown without using user data."
@@ -4419,7 +4427,7 @@ rationale = "Owned temporary PNG and JPEG fixtures exercise shared viewport comm
 [[records]]
 path = "crates/sugarsubstitute/src/startup/canvas/tests/surface/reattached_overview/acquisition.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:a2737d52ce881687de7781ac2c131207ce9fe5fb18a490539df2ed06b83cdbec"
+source_sha256 = "sha256:61ca599a2c9186dffa4f942f6193074fca63d629857f3d3b4b954c9f56287a01"
 capabilities = ["std::fs::read"]
 disposition = "fixture"
 rationale = "Owned temporary PNG outputs are read into the fixture cache as encoded originals, exercising host acquisition without accessing user storage."
@@ -4443,7 +4451,7 @@ rationale = "Owned temporary directories verify the update report export writes,
 [[records]]
 path = "crates/sugarsubstitute-image-io/src/source/tests.rs"
 owner = "sugarsubstitute-image-io"
-source_sha256 = "sha256:c1a3f37c6c9b2da922c4092996ad97d6f2d474d702bface71483607b6f7129b1"
+source_sha256 = "sha256:3de13393875170c43df262f790b9fd5198f21a37c4c34f6d8195b508036dfe92"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "An owned temporary cache fixture verifies nonblocking contention, subsequent use and exact bounded copying of a retained encoded original on the real storage worker."
@@ -4499,7 +4507,7 @@ rationale = "Owned temporary cache roots verify immutable admitted byte original
 [[records]]
 path = "crates/sugarsubstitute-image-io/src/tests/cached/jpeg.rs"
 owner = "sugarsubstitute-image-io"
-source_sha256 = "sha256:aa79323cb5c97dbf40196e50323dd780aa2909e0394ff32b5c95b66f88ebc46f"
+source_sha256 = "sha256:7e09a93adb210330a8047c4160053650ad42b7af70d24c15c762c0f99079539e"
 capabilities = ["tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary cache roots verify supported JPEG import, original retention, independent rebuild and malformed-input publication rejection through the real cache owner."

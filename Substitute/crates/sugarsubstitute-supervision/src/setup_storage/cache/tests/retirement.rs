@@ -100,8 +100,7 @@ fn drag_out_staging_keeps_only_pinned_copies_and_never_touches_other_content() -
                 context,
             )?;
             lease.write("ComfyUI_00001_.png", name, context)?;
-            lease.publish(context)?;
-            Ok(lease)
+            lease.publish(context)
         };
         let mut other = cache.clone().acquire(
             Namespace::ImageSources,

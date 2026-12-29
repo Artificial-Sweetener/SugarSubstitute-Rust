@@ -255,8 +255,7 @@ fn unpack(
             &archive.manifest,
         )?;
         lease.verify_storage(context)?;
-        lease.publish(context)?;
-        lease.into_reader(context)?
+        lease.publish(context)?
     };
     let path = lease.path();
     Payload::open_pinned(&path, digest, component, Some(std::sync::Arc::new(lease)), context)

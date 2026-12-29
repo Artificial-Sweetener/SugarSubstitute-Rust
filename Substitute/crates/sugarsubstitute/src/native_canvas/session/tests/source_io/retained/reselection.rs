@@ -270,7 +270,7 @@ impl Fixture {
                 &context,
             )?;
             entry.write("output.png", &bytes, &context)?;
-            entry.publish(&context)?;
+            let entry = entry.publish(&context)?;
             let mut input = Some(entry.into_file_reader("output.png", &context)?);
             Ok::<_, WorkError>(ImageSource::encoded(&mut input, &memory)?)
         })?;

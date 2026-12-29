@@ -124,9 +124,9 @@ impl PreparedRaster {
     ) -> Result<CachedRaster, ImportError> {
         match self {
             Self::Existing(source) => Ok(source),
-            Self::New { mut entry, descriptor } => {
+            Self::New { entry, descriptor } => {
                 crate::check(context)?;
-                entry.publish(context)?;
+                let entry = entry.publish(context)?;
                 let reader = entry.into_file_reader(SOURCE_FILE, context)?;
                 RasterArchive::open(reader, descriptor, resident, context)
             }

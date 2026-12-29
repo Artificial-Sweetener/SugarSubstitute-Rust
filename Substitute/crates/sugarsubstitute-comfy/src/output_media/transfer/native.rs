@@ -106,8 +106,9 @@ pub(super) fn fetch(
         return Err(OutputTransferError::invalid("output_connection_changed"));
     }
     qualify(state, after, transfer.peer, context)?;
-    entry.publish(context).map_err(|cause| OutputTransferError::new("output_publish", cause))?;
     let reader = entry
+        .publish(context)
+        .map_err(|cause| OutputTransferError::new("output_publish", cause))?
         .into_file_reader(format.entry_name(), context)
         .map_err(|cause| OutputTransferError::new("output_pin", cause))?;
     if let (Some(live), Some(observed), Some(resident)) = (&transfer.live, observed, resident) {

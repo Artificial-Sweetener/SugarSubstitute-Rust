@@ -100,14 +100,9 @@ impl Core {
             let valid_method = matches!(
                 (&kind, spec.class),
                 (RequestKind::Async, JobClass::IoOrdinary | JobClass::IoLifecycle)
-                    | (
-                        RequestKind::Blocking,
-                        JobClass::InfrastructureOrdinary
-                            | JobClass::InfrastructureLifecycle
-                            | JobClass::ImageAcquisition
-                    )
                     | (RequestKind::Cpu, JobClass::CpuInteractive | JobClass::CpuDecode)
-            );
+            ) || (matches!(kind, RequestKind::Blocking)
+                && spec.class.blocks_its_worker());
             #[cfg(any(windows, test))]
             let valid_method = valid_method
                 || matches!(

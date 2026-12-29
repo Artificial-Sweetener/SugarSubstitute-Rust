@@ -65,8 +65,7 @@ pub(super) fn qualify(
     let mut corrupt = original.to_vec();
     corrupt[20] ^= 1;
     damaged.write(ComfyOutputFormat::Png.entry_name(), &corrupt, context)?;
-    damaged.publish(context)?;
-    drop(damaged);
+    drop(damaged.publish(context)?);
     let mut authoritative = Cursor::new(original);
     let mut recovered = retain_original(
         &mut authoritative,

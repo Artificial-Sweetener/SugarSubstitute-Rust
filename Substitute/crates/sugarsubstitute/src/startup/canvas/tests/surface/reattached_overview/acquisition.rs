@@ -57,7 +57,7 @@ impl HeldAcquisition {
         let mut entry =
             cache.clone().fresh(Namespace::ComfyOutputs, &key, length, utc_seconds()?, context)?;
         entry.write_with(ENTRY, length, context, |output| output.write_all(&bytes))?;
-        entry.publish(context)?;
+        let entry = entry.publish(context)?;
         let mut reader = Some(entry.into_file_reader(ENTRY, context)?);
         ImageSource::encoded(&mut reader, resident).map_err(io::Error::other)
     }

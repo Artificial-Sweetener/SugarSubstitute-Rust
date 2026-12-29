@@ -76,18 +76,16 @@ impl RuntimeCache {
     /// Apply idle retention and aggregate/namespace disk budgets on an admitted storage worker.
     /// Cross-process pins always win over cleanup. No background work is created.
     /// # Errors
-    /// Preserves writer contention, cancellation and unexpected native I/O causes.
+    /// Preserves cancellation and unexpected native I/O causes.
     pub fn maintain(&self, now: u64, context: &JobContext) -> io::Result<Maintenance> {
         let _workspace = context.memory().claim(RESERVATION_BYTES).map_err(io::Error::other)?;
-        protection::with(context, |protection| {
-            let _writer = self.writer(protection, context)?;
-            self.reclaim(None, now, context)
-        })
-        .map_err(record::public_error)
+        let turn = self.writer(context)?;
+        self.reclaim(&turn, None, now, context).map_err(record::public_error)
     }
-    /// Enforce admission and retention under the already held cache-scope writer.
+    /// Enforce admission and retention during the caller's turn.
     pub(super) fn reclaim(
         &self,
+        turn: &WriterTurn,
         requested: Option<(Namespace, u64)>,
         now: u64,
         context: &JobContext,
@@ -152,7 +150,8 @@ impl RuntimeCache {
                     let mut record = if retiring {
                         journal(&parent, namespace, &key, protection, context)?
                     } else {
-                        self.scope.load_record(
+                        record::load(
+                            turn.reading(),
                             &Directory::open(&parent.path().join(&key), false)?,
                             namespace,
                             &key,
@@ -323,7 +322,7 @@ impl RuntimeCache {
             let expiry_only = !entry_slot_needed
                 && outcome.charged_bytes.saturating_add(needed) <= self.scope.policy.total_bytes
                 && budgets[index(ns)?].saturating_add(namespace_needed) <= ns.budget();
-            match self.remove(&candidate, expiry_only.then_some(now), context) {
+            match self.remove(turn, &candidate, expiry_only.then_some(now), context) {
                 Ok(Removal::Removed) => {
                     outcome.removed_entries += 1;
                     occupied -= 1;

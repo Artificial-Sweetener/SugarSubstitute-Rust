@@ -7,6 +7,7 @@ mod ownership;
 mod readers;
 mod recovery;
 mod retirement;
+mod turns;
 use crate::setup_storage::test_worker::{self as worker, TestResult};
 use std::io::{Read, Write};
 

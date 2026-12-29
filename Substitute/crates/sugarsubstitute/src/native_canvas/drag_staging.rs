@@ -78,7 +78,7 @@ pub(crate) fn stage(
     let mut lease =
         cache.fresh(Namespace::DragOutStaging, &key, bytes.len() as u64, now, context)?;
     lease.write(&name, bytes, context)?;
-    lease.publish(context)?;
+    let lease = lease.publish(context)?;
     let path = lease.path().join(&name);
     Ok(StagedDrag { _lease: lease, path })
 }

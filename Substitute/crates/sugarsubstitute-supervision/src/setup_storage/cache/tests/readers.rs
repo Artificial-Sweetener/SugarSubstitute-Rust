@@ -12,7 +12,7 @@ fn transferred_reader_keeps_entry_pinned_and_seekable_until_the_file_is_dropped(
         let cache = open(root.path(), 32, context)?;
         let mut entry = cache.clone().fresh(Namespace::UpdateDownloads, &key, 16, 10, context)?;
         entry.write("tiles", b"0123456789abcdef", context)?;
-        entry.publish(context)?;
+        let entry = entry.publish(context)?;
         let mut reader = entry.into_file_reader("tiles", context)?;
         let now = 10 + Namespace::UpdateDownloads.retention();
         let report = cache.clone().maintain(now, context)?;
@@ -36,8 +36,7 @@ fn failed_transferred_reader_releases_its_pin_without_granting_an_undeclared_fil
         let cache = open(root.path(), 32, context)?;
         let mut entry = cache.clone().fresh(Namespace::UpdateDownloads, &key, 16, 10, context)?;
         entry.write("tiles", b"verified source", context)?;
-        entry.publish(context)?;
-        drop(entry);
+        drop(entry.publish(context)?);
         let entry = cache
             .clone()
             .find(Namespace::UpdateDownloads, &key, 10, context)?

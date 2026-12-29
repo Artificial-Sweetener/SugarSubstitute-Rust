@@ -55,7 +55,16 @@ impl CacheLease {
         }
         next.files = declared.into_iter().collect();
         next.validate(next.namespace, &next.key)?;
-        self._cache.scope.save_record(&self.directory, &next, context)?;
+        self.replace_record(next, context)
+    }
+    /// Replace this producer's record in a turn of its own.
+    pub(super) fn replace_record(
+        &mut self,
+        next: record::Record,
+        context: &JobContext,
+    ) -> io::Result<()> {
+        let turn = self._cache.writer(context)?;
+        record::save(&turn, &self.directory, &next, context)?;
         self.record = next;
         Ok(())
     }
@@ -81,11 +90,12 @@ impl CacheLease {
     ) -> io::Result<()> {
         super::stream::write(self, name, length, context, write).map_err(record::public_error)
     }
-    /// Publish a completed replacement for subsequent lookup after feature-owned verification.
-    /// The caller retains its exclusive lease until return and must then release it for readers.
+    /// Make a completed replacement available to lookups after feature-owned verification and
+    /// keep it pinned for reading. Both happen in one turn: no lookup ever finds an entry that
+    /// its producer still holds exclusively.
     /// # Errors
     /// Preserves incomplete storage, unsettled native producers, cancellation and metadata failures.
-    pub fn publish(&mut self, context: &JobContext) -> io::Result<()> {
+    pub fn publish(self, context: &JobContext) -> io::Result<Self> {
         let _workspace = context.memory().claim(RESERVATION_BYTES).map_err(io::Error::other)?;
         self.require_declared_writer()?;
         let inventory = self.inspect(context)?;
@@ -96,9 +106,24 @@ impl CacheLease {
         }
         let mut next = self.record.clone();
         next.staged = false;
-        self._cache.scope.save_record(&self.directory, &next, context)?;
-        self.record = next;
-        Ok(())
+        let turn = self._cache.writer(context)?;
+        record::save(&turn, &self.directory, &next, context).map_err(record::public_error)?;
+        protection::with(context, |protection| {
+            let Self { directory, _data, record: _, writable: _, _exclusion, _cache, _memory } =
+                self;
+            drop(_exclusion);
+            let exclusion = record::reader(&directory, protection, context)?;
+            Ok(Self {
+                directory,
+                _data,
+                record: next,
+                writable: false,
+                _exclusion: exclusion,
+                _cache,
+                _memory,
+            })
+        })
+        .map_err(record::public_error)
     }
     /// Record actual feature use with an injected Unix UTC timestamp. Clock regression is clamped.
     /// # Errors
@@ -115,7 +140,7 @@ impl CacheLease {
     pub fn read(&self, name: &str, context: &JobContext) -> io::Result<CacheReader<'_>> {
         self.open_reader(name, context).map(|file| CacheReader::new(file, self))
     }
-    /// Transfer this exact entry pin into one regular read-only stream.
+    /// Transfer this published entry's pin into one regular read-only stream.
     /// The file is closed before its entry pin is released. Move the stream between admitted
     /// jobs instead of reopening/protecting the same tile archive for every region request.
     /// Buffer allocation and cancellation checks remain with the consuming feature worker.
@@ -126,9 +151,11 @@ impl CacheLease {
         name: &str,
         context: &JobContext,
     ) -> io::Result<CacheReader<'static>> {
-        let lease = self.into_reader(context)?;
-        let file = lease.open_reader(name, context)?;
-        Ok(CacheReader::owned(file, lease))
+        if self.writable {
+            return Err(invalid("Cache generation is not published for readers"));
+        }
+        let file = self.open_reader(name, context)?;
+        Ok(CacheReader::owned(file, self))
     }
     /// Keep borrowed and transferred read custody subject to identical native validation.
     fn open_reader(&self, name: &str, context: &JobContext) -> io::Result<File> {
@@ -182,8 +209,7 @@ impl CacheLease {
         next.directories = inventory.directories.clone();
         next.files.sort();
         next.touched = next.touched.max(now);
-        self._cache.scope.save_record(&self.directory, &next, context)?;
-        self.record = next;
+        self.replace_record(next, context)?;
         if inventory.bytes > self.record.reserved {
             return Err(super::maintenance::CacheBudgetExhausted::io(
                 "Native cache producer exceeded its admitted disk capacity",

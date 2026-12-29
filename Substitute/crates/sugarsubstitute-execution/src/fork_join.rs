@@ -20,6 +20,8 @@ const MAXIMUM_WIDTH: usize = 8;
 ///
 /// Helpers are scoped to one call, so each joins before `join` returns and none outlives
 /// the job step. Calls that find the budget spent run their remaining items on the caller.
+/// A helper works in the runtime of the job it helps, so an item may wait for whatever its
+/// job may wait for, whichever thread takes it.
 pub(crate) struct Helpers {
     width: usize,
     available: AtomicUsize,
@@ -66,6 +68,8 @@ impl ForkJoin for Helpers {
         let slots: Vec<Mutex<Option<ForkJoinItem<'a>>>> =
             items.into_iter().map(|item| Mutex::new(Some(item))).collect();
         let mut panic = None;
+        let runtime = tokio::runtime::Handle::try_current().ok();
+        let runtime = runtime.as_ref();
         thread::scope(|scope| {
             for slot in slots.iter().skip(1) {
                 let Some(permit) = self.acquire() else { break };
@@ -73,6 +77,7 @@ impl ForkJoin for Helpers {
                     .name("sugarsubstitute-cpu-helper".to_owned())
                     .spawn_scoped(scope, move || {
                         let _permit = permit;
+                        let _entered = runtime.map(tokio::runtime::Handle::enter);
                         run(slot);
                     });
                 // A thread that could not start leaves its item for the caller.

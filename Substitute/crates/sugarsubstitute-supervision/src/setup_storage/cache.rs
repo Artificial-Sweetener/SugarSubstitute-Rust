@@ -28,6 +28,7 @@ mod retire;
 mod root;
 mod stream;
 mod tree;
+mod turn;
 use super::check;
 use super::invalid;
 use crate::durable_storage::{
@@ -45,6 +46,7 @@ use std::{
     path::{Path, PathBuf},
 };
 use sugarsubstitute_contracts::execution::JobContext;
+use turn::{Turn, WriterTurn};
 
 /// Schema-qualified directory below an explicit application-owned installation or setup scope.
 pub const DIRECTORY: &str = "runtime-cache-v1";
@@ -66,8 +68,6 @@ pub struct RuntimeCache {
 }
 /// Share native scope custody and its original retained allocation admission across feature jobs.
 struct Scope {
-    admission: std::sync::Mutex<()>,
-    records: std::sync::RwLock<()>,
     anchor: Directory,
     root: Directory,
     _owner: File,

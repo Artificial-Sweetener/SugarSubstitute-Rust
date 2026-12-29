@@ -15,8 +15,7 @@ impl CacheLease {
             return Ok(());
         }
         let _workspace = context.memory().claim(RESERVATION_BYTES).map_err(io::Error::other)?;
-        let _writer =
-            protection::with(context, |protection| self._cache.writer(protection, context))?;
+        let turn = self._cache.writer(context)?;
         if consumers::live(&self.directory, &self.record, context)? {
             return Err(io::Error::new(
                 io::ErrorKind::WouldBlock,
@@ -27,7 +26,7 @@ impl CacheLease {
         record.deleting = true;
         tree::inspect(&self.directory, &record, context)?;
         let parent = self._cache.namespace(record.namespace)?;
-        record::start_retirement(&parent, &record, context).map_err(record::public_error)?;
+        record::start_retirement(&turn, &parent, &record, context).map_err(record::public_error)?;
         self.record = record;
         Ok(())
     }

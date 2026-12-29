@@ -60,8 +60,7 @@ fn undeclared_or_overgrant_payloads_and_immutable_readers_reject_before_file_cre
         assert!(lease.payload("../escape", 7, &context).is_err());
         assert!(std::fs::read_dir(lease.path())?.next().transpose()?.is_none());
         lease.write("payload", b"initial", &context)?;
-        lease.publish(&context)?;
-        let reader = lease.into_reader(&context)?;
+        let reader = lease.publish(&context)?;
         assert!(reader.payload("payload", 7, &context).is_err());
         assert_eq!(std::fs::read(reader.path().join("payload"))?, b"initial");
         Ok(())

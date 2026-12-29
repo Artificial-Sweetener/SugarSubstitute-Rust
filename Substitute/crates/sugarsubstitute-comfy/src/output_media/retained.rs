@@ -56,8 +56,7 @@ pub fn retain_original(
     check(context).map_err(|cause| OutputTransferError::new("retained_original_context", cause))?;
     entry
         .publish(context)
-        .map_err(|cause| OutputTransferError::new("retained_original_publish", cause))?;
-    entry
+        .map_err(|cause| OutputTransferError::new("retained_original_publish", cause))?
         .into_file_reader(format.entry_name(), context)
         .map_err(|cause| OutputTransferError::new("retained_original_pin", cause))
 }

@@ -23,7 +23,7 @@ fn retained_encoded_original_rebuilds_the_same_image_and_survives_each_clone() -
             context,
         )?;
         entry.write("output.png", &bytes, context)?;
-        entry.publish(context)?;
+        let entry = entry.publish(context)?;
         let original_path = entry.path().join("output.png");
         let mut input = Some(entry.into_file_reader("output.png", context)?);
 

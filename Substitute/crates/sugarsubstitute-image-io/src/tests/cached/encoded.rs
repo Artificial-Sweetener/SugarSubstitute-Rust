@@ -32,7 +32,7 @@ fn retained_encoded_cache_input_uses_the_same_raster_identity_without_a_source_p
             context,
         )?;
         entry.write("output.png", &bytes, context)?;
-        entry.publish(context)?;
+        let entry = entry.publish(context)?;
         let mut encoded = entry.into_file_reader("output.png", context)?;
         let mut output = import_cached_image(
             &mut encoded,
@@ -159,7 +159,7 @@ fn malformed_retained_png_keeps_its_original_and_publishes_no_raster() -> harnes
             context,
         )?;
         entry.write("output.png", &bytes, context)?;
-        entry.publish(context)?;
+        let entry = entry.publish(context)?;
         let mut original = entry.into_file_reader("output.png", context)?;
         assert!(
             import_cached_image(

@@ -35,7 +35,7 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/files/ordinary/tests.rs",
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
 ]
-source_sha256 = "sha256:4b718a3d4b20f7b31fb6e69043f3c9653525519782902a6feedc37d8f2cbd6ec"
+source_sha256 = "sha256:40190417b50b164ed769459a2c3ad347c8b970975ec13cc9fabc52ef1b07c87b"
 namespace = "update-downloads-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -48,7 +48,7 @@ recovery = "Resume the actual length under shared entry custody; restart ignored
 id = "setup-browser-profile"
 owner = "sugarsubstitute-supervision"
 sources = ["crates/sugarsubstitute-supervision/src/setup_storage/cache/policy.rs", "crates/sugarsubstitute-supervision/src/setup_storage/cache.rs"]
-source_sha256 = "sha256:a0895b109261f2d52420633074e29b882274c18e04022d584f9faf24a51b71fe"
+source_sha256 = "sha256:72b2bfb0fd4d737da0a68772601d6ea0b1a391ee52307066b3c77e8115a7d4ef"
 namespace = "setup-webview-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -74,7 +74,7 @@ recovery = "Durable native family bindings preserve live and unknown output acro
 id = "setup-packed-payloads"
 owner = "sugarsubstitute-supervision"
 sources = ["crates/sugarsubstitute-supervision/src/setup_storage/bundle.rs", "crates/sugarsubstitute-supervision/src/setup_storage/bundle/payload.rs", "crates/sugarsubstitute-supervision/src/setup_storage/updater_package.rs", "crates/sugarsubstitute-supervision/src/setup_storage/inventory.rs", "crates/sugarsubstitute-supervision/src/setup_storage/packed.rs", "crates/sugarsubstitute-supervision/src/setup_storage/packed/footer.rs", "crates/sugarsubstitute-supervision/src/durable_storage/staging.rs", "crates/sugarsubstitute-supervision/src/setup_storage/packed/extract.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/identity.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/canonical.rs", "crates/sugarsubstitute-supervision/src/durable_storage/record_read.rs", "crates/sugarsubstitute-supervision/src/durable_storage/record_read/tests.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/entries.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/entries/tests.rs", "crates/sugarsubstitute-supervision/src/durable_storage/control.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/ordinary.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/ordinary/tests.rs", "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs", "crates/sugarsubstitute-supervision/src/setup_storage/bundle/source.rs", "crates/sugarsubstitute-supervision/src/setup_storage/bundle/manifest.rs"]
-source_sha256 = "sha256:a96b567b8ab5138098e88f5c790ce59df78c67f380b96d04284da52c78dc51ce"
+source_sha256 = "sha256:7b0babb6df67b0e2dee22d2e8c2c6f262cdfd898999ebcb890de8d696b202323"
 namespace = "payloads-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -173,13 +173,15 @@ sources = [
     "crates/sugarsubstitute-supervision/src/durable_storage/protection/retirement.rs",
     "crates/sugarsubstitute-supervision/src/durable_storage/files/observations.rs",
     "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/readers.rs",
+    "crates/sugarsubstitute-supervision/src/setup_storage/cache/tests/turns.rs",
+    "crates/sugarsubstitute-supervision/src/setup_storage/cache/turn.rs",
 ]
-source_sha256 = "sha256:470341ecc43827b352f6e86350eed49d671b4c7c84e9c4a083a475444f640199"
+source_sha256 = "sha256:6af9cacb14f1122329d6a4b09396b39645059673f7d0eea65079839f03c121c7"
 namespace = "runtime-cache-v1"
 storage_schema = 1
 compatibility_epoch = 1
 compatibility_inputs = ["cache_scope_owner_marker", "entry_record_schema", "feature_namespace_epoch", "feature_semantic_key", "native_generation_identity", "feature_owned_native_recovery_descriptor"]
-freshness = "Feature owners authenticate cache content. Shared storage tracks UTC last use and independent replacement generations; native read pins exclude mutation and cleanup."
+freshness = "Feature owners authenticate cache content. Shared storage tracks UTC last use and independent replacement generations; native read pins exclude mutation and cleanup. Every job waits for a kernel-ordered turn on its scope before it reads or changes records or pins, across opened scopes and processes."
 retention = "Each scope admits at most 64 GiB of payload ceilings. Namespace limits are 64 MiB offers, 24 GiB each download namespace, 32 GiB each for extracted packages, reconstructed raster sources and Comfy output copies, 1 GiB installer browser data and 256 MiB each upstream metadata and private provisioning session data. Idle retention is seven days for offers, packages, raster sources, Comfy output copies and metadata, thirty days for downloads and one day for private browser/runtime data. Native pins and unfinished producers prevent reclamation. Control metadata is bounded separately."
 recovery = "Damaged entry records are observable misses. New independent generations preserve their bytes. Feature owners recover unfinished native producers before finalizing their inventories. Cleanup validates exact inventories, journals intent, compares native identities and resumes after interruption; unknown files and authoritative siblings remain intact. Admission conservatively accounts for preserved content."
 
@@ -200,7 +202,7 @@ recovery = "Native containment object absence proves stopped writers after host 
 id = "image-sources"
 owner = "sugarsubstitute-image-io"
 sources = ["crates/sugarsubstitute-image-io/src/archive.rs", "crates/sugarsubstitute-image-io/src/archive/batch.rs", "crates/sugarsubstitute-image-io/src/archive/samples.rs", "crates/sugarsubstitute-image-io/src/cached.rs", "crates/sugarsubstitute-image-io/src/cached_input.rs", "crates/sugarsubstitute-image-io/src/descriptor.rs", "crates/sugarsubstitute-image-io/src/image_input.rs", "crates/sugarsubstitute-image-io/src/jpeg_input.rs", "crates/sugarsubstitute-image-io/src/jpeg_input/control.rs", "crates/sugarsubstitute-image-io/src/jpeg_input/header.rs", "crates/sugarsubstitute-image-io/src/jpeg_input/header/tables.rs", "crates/sugarsubstitute-image-io/src/layout.rs", "crates/sugarsubstitute-image-io/src/lib.rs", "crates/sugarsubstitute-image-io/src/png_input.rs", "crates/sugarsubstitute-image-io/src/shared.rs", "crates/sugarsubstitute-image-io/src/source.rs", "crates/sugarsubstitute-image-io/src/source/memory.rs", "crates/sugarsubstitute-image-io/src/write.rs"]
-source_sha256 = "sha256:504cb9531bfcc510b608d3ed22e41f782677e303f0a4eb1b59003ad72a4bcbac"
+source_sha256 = "sha256:249f0b1b9936a4057b9cce0ac85507b1c101d02bdbbe37e8972c17c2bc1393f0"
 namespace = "image-sources-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -213,7 +215,7 @@ recovery = "Corrupt metadata is an observable miss and a fresh independent gener
 id = "comfy-output-originals"
 owner = "sugarsubstitute-comfy"
 sources = ["crates/sugarsubstitute-comfy/src/output_media.rs", "crates/sugarsubstitute-comfy/src/output_media/format.rs", "crates/sugarsubstitute-comfy/src/output_media/identity.rs", "crates/sugarsubstitute-comfy/src/output_media/encoded_copy.rs", "crates/sugarsubstitute-comfy/src/output_media/retained.rs", "crates/sugarsubstitute-comfy/src/output_media/transfer.rs", "crates/sugarsubstitute-comfy/src/output_media/transfer/native.rs", "crates/sugarsubstitute-comfy/src/output_media/transfer/live.rs", "crates/sugarsubstitute-comfy/src/readiness_transport/headers.rs"]
-source_sha256 = "sha256:14b4afd2128396682dd6f3472909f6416708810ee584e1cc2a5e63db7565b343"
+source_sha256 = "sha256:28bb14bc8cf31ee06e51c8e0a2a803c3a767e3e8f393a91968a43fd10a989485"
 namespace = "comfy-outputs-v1"
 storage_schema = 1
 compatibility_epoch = 1
@@ -226,7 +228,7 @@ recovery = "Interrupted or rejected downloads remain unpublished. A fresh genera
 id = "drag-out-staging"
 owner = "sugarsubstitute"
 sources = ["crates/sugarsubstitute/src/native_canvas/drag_staging.rs", "crates/sugarsubstitute/src/native_canvas/session/drag_out.rs"]
-source_sha256 = "sha256:a026e71dae5c40002aab4824dd6befafd9e5a5614a6c67c1368e6cb494cada5c"
+source_sha256 = "sha256:2da0e3a0b8bd975c9479ed52c81ff76fa0b96d04a0e7aaf06a59c56fa18cfca2"
 namespace = "drag-out-staging-v1"
 storage_schema = 1
 compatibility_epoch = 1

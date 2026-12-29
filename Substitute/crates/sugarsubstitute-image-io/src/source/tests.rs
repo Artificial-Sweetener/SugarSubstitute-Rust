@@ -29,7 +29,7 @@ fn concurrent_import_is_a_typed_busy_result_and_the_original_remains_usable() ->
             context,
         )?;
         entry.write("output.png", &bytes, context)?;
-        entry.publish(context)?;
+        let entry = entry.publish(context)?;
         let mut input = Some(entry.into_file_reader("output.png", context)?);
         let source = ImageSource::encoded(&mut input, context.memory())?;
         let Original::Encoded(encoded) = &source.inner else {
@@ -69,7 +69,7 @@ fn encoded_bytes_copy_the_exact_retained_original_within_its_limit() -> harness:
             context,
         )?;
         entry.write("output.png", &bytes, context)?;
-        entry.publish(context)?;
+        let entry = entry.publish(context)?;
         let mut input = Some(entry.into_file_reader("output.png", context)?);
         let source = ImageSource::encoded(&mut input, context.memory())?;
         let (copied, claim) =

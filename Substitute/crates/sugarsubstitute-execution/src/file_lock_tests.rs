@@ -5,6 +5,7 @@ use super::*;
 use crate::{
     ExecutionClient, ExecutionOwner,
     clock_fixture::ManualClock,
+    fork_join::Helpers,
     runtime_test_support::{TestResult, Wake, spec},
 };
 use std::{fs::File, sync::Arc};
@@ -16,8 +17,8 @@ use std::{
     sync::Mutex,
 };
 use sugarsubstitute_contracts::execution::{
-    Clock, ExecutionPort, JobClass, JobCompletion, OwnedJob, Scope, ScopeId, ScopeSpec,
-    TerminalKind,
+    Clock, ExecutionPort, ForkJoin, ForkJoinItem, JobClass, JobCompletion, OwnedJob, Scope,
+    ScopeId, ScopeSpec, TerminalKind,
 };
 
 /// One owned temporary directory per test, removed with its rendezvous file.
@@ -348,5 +349,73 @@ fn byte_ranges_past_the_end_lock_independently_and_wait_only_on_overlap() -> Tes
     let (mut job, result, _) = harness.range_waiter(Range { offset: 0, length: 0 }, until)?;
     assert_eq!(harness.settle(&mut job)?, TerminalKind::Success);
     assert_eq!(observed(&result), Some(Observed::InvalidInput));
+    Ok(())
+}
+
+/// Image acquisition blocks its worker like other storage work, so it may take a turn too.
+#[test]
+fn every_blocking_job_class_may_wait_for_a_lock() -> TestResult {
+    for class in [
+        JobClass::InfrastructureOrdinary,
+        JobClass::InfrastructureLifecycle,
+        JobClass::ImageAcquisition,
+    ] {
+        let harness = Harness::new()?;
+        let path = harness.path();
+        let observed = Arc::new(Mutex::new(None));
+        let output = observed.clone();
+        let mut job =
+            harness.client.submit_blocking(&harness.scope, spec(1, class, 0)?, move |context| {
+                let result = open(&path, true)
+                    .map_err(FileLockError::Io)
+                    .and_then(|file| lock(&context, file.as_handle(), LockKind::Shared, moment(1)));
+                *output.lock().unwrap_or_else(std::sync::PoisonError::into_inner) =
+                    Some(Observed::from(result));
+                Ok::<_, ()>(())
+            })?;
+        assert_eq!(harness.settle(&mut job)?, TerminalKind::Success);
+        let observed = *observed.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+        assert_eq!(observed, Some(Observed::Granted), "{class:?}");
+    }
+    Ok(())
+}
+
+/// A job may spread its work over helper threads; a helper waits for a lock as its job would.
+#[test]
+fn a_helper_thread_of_a_blocking_job_may_wait_for_a_lock() -> TestResult {
+    let harness = Harness::new()?;
+    let path = harness.path();
+    let clock = harness.clock.clone();
+    let holder = hold(&path, LockKind::Exclusive)?;
+    let observed = Arc::new(Mutex::new(None));
+    let output = observed.clone();
+    let mut job = harness.client.submit_blocking(
+        &harness.scope,
+        spec(1, JobClass::InfrastructureOrdinary, 0)?,
+        move |context| {
+            // The job's own thread takes the first item and keeps the lock until the second,
+            // which only a helper can then take, waits for it or has given up.
+            let started = std::sync::Barrier::new(2);
+            let release: ForkJoinItem<'_> = Box::new(|| {
+                started.wait();
+                while clock.sleepers() == 0 && self::observed(&output).is_none() {
+                    std::thread::yield_now();
+                }
+                drop(holder);
+            });
+            let wait: ForkJoinItem<'_> = Box::new(|| {
+                started.wait();
+                let result = open(&path, true).map_err(FileLockError::Io).and_then(|file| {
+                    lock(&context, file.as_handle(), LockKind::Shared, moment(5_000))
+                });
+                *output.lock().unwrap_or_else(std::sync::PoisonError::into_inner) =
+                    Some(result.into());
+            });
+            Helpers::new(4).join(vec![release, wait]);
+            Ok::<_, ()>(())
+        },
+    )?;
+    assert_eq!(harness.settle(&mut job)?, TerminalKind::Success);
+    assert_eq!(self::observed(&observed), Some(Observed::Granted));
     Ok(())
 }

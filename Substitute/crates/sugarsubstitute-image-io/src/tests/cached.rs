@@ -134,7 +134,7 @@ fn corrupt_header_is_an_observable_miss_and_replacement_preserves_the_old_genera
             context,
         )?;
         bad.write("source.raster", b"corrupt", context)?;
-        bad.publish(context)?;
+        let bad = bad.publish(context)?;
         let mut preserved = bad.into_file_reader("source.raster", context)?;
         let mut recovered = import_image(
             &path,
@@ -193,8 +193,7 @@ fn lazy_chunk_corruption_requests_explicit_rebuild_from_the_unchanged_original()
             context,
         )?;
         bad.write("source.raster", &bytes, context)?;
-        bad.publish(context)?;
-        drop(bad);
+        drop(bad.publish(context)?);
         let mut source = import_image(
             &path,
             cache.clone(),

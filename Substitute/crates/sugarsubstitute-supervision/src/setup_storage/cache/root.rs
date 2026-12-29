@@ -27,7 +27,7 @@ pub(super) fn open(
                 let mut owner = protection.file(&staged.join("owner"), context)?;
                 owner.write_all(expected.as_bytes())?;
                 files::sync(&owner, context)?;
-                files::sync(&protection.file(&staged.join("writer"), context)?, context)?;
+                turn::initialize(&staged, protection, context)?;
                 for namespace in Namespace::ALL {
                     protection.directory(
                         &staged.join(namespace.directory()),
@@ -62,7 +62,7 @@ pub(super) fn open(
         if files::read_bounded(&mut owner, 256)? != expected.as_bytes() {
             return Err(invalid("Cache scope ownership marker is invalid"));
         }
-        let writer = protection.exclusive_rendezvous(&root.path().join("writer"), context)?;
+        let turn = turn::writer(&root, protection, context)?;
         for namespace in Namespace::ALL {
             let directory = root.path().join(namespace.directory());
             match Directory::open(&directory, false) {
@@ -75,11 +75,9 @@ pub(super) fn open(
                 Err(cause) => return Err(cause),
             }
         }
-        drop(writer);
+        drop(turn);
         Ok(RuntimeCache {
             scope: std::sync::Arc::new(Scope {
-                admission: std::sync::Mutex::new(()),
-                records: std::sync::RwLock::new(()),
                 anchor: parent,
                 root,
                 _owner: owner,
@@ -92,13 +90,6 @@ pub(super) fn open(
 }
 
 impl RuntimeCache {
-    /// Serialize admission and cleanup across processes without blocking a storage worker.
-    pub(super) fn writer(&self, protection: &Protection, context: &JobContext) -> io::Result<File> {
-        check(context)?;
-        protection
-            .exclusive_rendezvous(&self.scope.root.path().join("writer"), context)
-            .map_err(record::public_error)
-    }
     /// Open one registered namespace while retaining its canonical ancestor chain.
     pub(super) fn namespace(&self, namespace: Namespace) -> io::Result<Directory> {
         Directory::open(&self.scope.root.path().join(namespace.directory()), false)

@@ -16,8 +16,7 @@ fn fresh_generation_replaces_lookup_without_mutating_or_unpinning_older_readers(
             context,
         )?;
         first.write("offer", b"old bytes", context)?;
-        first.publish(context)?;
-        drop(first);
+        drop(first.publish(context)?);
         let previous = open(root.path(), 4096, context)?
             .find(Namespace::UpdateOffers, &key, 100, context)?
             .ok_or("Previous absent")?;
@@ -30,8 +29,7 @@ fn fresh_generation_replaces_lookup_without_mutating_or_unpinning_older_readers(
         )?;
         replacement.write("offer", b"new bytes", context)?;
         assert_eq!(previous.read("offer", context)?.read_bounded(16)?, b"old bytes");
-        replacement.publish(context)?;
-        drop(replacement);
+        drop(replacement.publish(context)?);
         let current = open(root.path(), 4096, context)?
             .find(Namespace::UpdateOffers, &key, 100, context)?
             .ok_or("Current absent")?;
@@ -198,14 +196,12 @@ fn sibling_admission_can_inspect_an_active_producer_during_payload_streaming() -
         let namespace = Namespace::UpdateOffers;
         let mut first = cache.clone().fresh(namespace, &first_key, 16, 100, context)?;
         first.write_with("payload", 3, context, |output| {
-            assert!(cache.scope.records.try_write().is_ok());
             let mut second = cache.clone().fresh(namespace, &second_key, 16, 101, context)?;
             second.write("payload", b"two", context)?;
-            second.publish(context)?;
+            drop(second.publish(context)?);
             output.write_all(b"one")
         })?;
-        first.publish(context)?;
-        drop(first);
+        drop(first.publish(context)?);
         for (key, expected) in [(first_key, b"one"), (second_key, b"two")] {
             let lease =
                 cache.clone().find(namespace, &key, 102, context)?.ok_or("Missing entry")?;

@@ -11,7 +11,7 @@ pub fn storage_key(identity: &[u8]) -> String {
 }
 
 impl RuntimeCache {
-    /// Find an existing compatible storage entry, retaining exclusion before reading its record.
+    /// Find an existing compatible storage entry and pin it for reading.
     /// Feature owners must revalidate bytes before reuse; absence returns `None`.
     /// # Errors
     /// Reports busy consumers, cancellation and native I/O; damaged or unfinished entries are misses.
@@ -28,9 +28,10 @@ impl RuntimeCache {
         if !record::valid_key(key) {
             return Err(invalid("Cache key is invalid"));
         }
-        let Some((directory, exclusion, mut record)) =
-            self.latest(namespace, key, false, context)?
-        else {
+        let turn = self.reader(context)?;
+        let found = self.latest(&turn, namespace, key, false, context)?;
+        drop(turn);
+        let Some((directory, exclusion, mut record)) = found else {
             return Ok(None);
         };
         record::touch(&exclusion, now, context)?;
@@ -98,45 +99,56 @@ impl RuntimeCache {
         {
             return Err(invalid("Cache key or byte reservation is invalid"));
         }
-        // Parallel cells share this scope. Serialize quota and writer-lock admission only.
-        let admission =
-            self.scope.admission.lock().map_err(|_| io::Error::other("Cache admission failed"))?;
-        let result = protection::with(context, |protection| {
-            let _writer = self.writer(protection, context)?;
-            let existing = if fresh { None } else { self.latest(namespace, key, true, context)? };
+        let turn = self.writer(context)?;
+        let (directory, data, exclusion, record) = protection::with(context, |protection| {
+            let existing = if fresh {
+                None
+            } else {
+                self.latest(turn.reading(), namespace, key, true, context)?
+            };
             let (directory, exclusion, mut record) = match existing {
-                Some(existing) => existing,
+                Some((directory, exclusion, record)) => {
+                    if record.producer.is_some()
+                        || super::consumers::live(&directory, &record, context)?
+                    {
+                        return Err(io::Error::new(
+                            io::ErrorKind::WouldBlock,
+                            "Cache producer requires observed native retirement recovery",
+                        ));
+                    }
+                    if maximum != record.reserved {
+                        return Err(invalid(
+                            "Cache reservation differs from its semantic identity",
+                        ));
+                    }
+                    self.reclaim(&turn, Some((namespace, 0)), now, context)?;
+                    (directory, exclusion, record)
+                }
                 None => {
-                    let physical = self.next_key(key, context)?;
-                    self.reclaim(Some((namespace, maximum)), now, context)?;
+                    let physical = self.next_key(&turn, key, context)?;
+                    self.reclaim(&turn, Some((namespace, maximum)), now, context)?;
                     let parent = self.namespace(namespace)?;
                     let directory =
                         create(&parent, namespace, &physical, maximum, now, fresh, context)?;
                     let exclusion = record::exclusion(&directory, protection, context)?;
-                    let record = self
-                        .scope
-                        .load_record(&directory, namespace, &physical, protection, context)?;
+                    let record = record::load(
+                        turn.reading(),
+                        &directory,
+                        namespace,
+                        &physical,
+                        protection,
+                        context,
+                    )?;
                     (directory, exclusion, record)
                 }
             };
-            if record.producer.is_some() || super::consumers::live(&directory, &record, context)? {
-                return Err(io::Error::new(
-                    io::ErrorKind::WouldBlock,
-                    "Cache producer requires observed native retirement recovery",
-                ));
-            }
-            if maximum != record.reserved {
-                return Err(invalid("Cache reservation differs from its semantic identity"));
-            }
-            self.reclaim(Some((namespace, 0)), now, context)?;
             record::touch(&exclusion, now, context)?;
             record.touched = record.touched.max(record::last_use(&exclusion, context)?);
             let data = Directory::open(&directory.path().join("data"), false)?;
             Ok((directory, data, exclusion, record))
         })
         .map_err(record::public_error)?;
-        drop(admission);
-        let (directory, data, exclusion, record) = result;
+        drop(turn);
         Ok(CacheLease {
             directory,
             record,

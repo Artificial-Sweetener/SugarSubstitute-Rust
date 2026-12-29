@@ -47,6 +47,17 @@ pub enum JobClass {
     NativeObservation,
 }
 
+impl JobClass {
+    /// Whether this class runs finite work that may block its own worker, such as waiting for a
+    /// file lock. No other class may block.
+    pub const fn blocks_its_worker(self) -> bool {
+        matches!(
+            self,
+            Self::InfrastructureOrdinary | Self::InfrastructureLifecycle | Self::ImageAcquisition
+        )
+    }
+}
+
 /// Select the latest application-owned revision of one presentation surface.
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
 pub struct ReplacementKey {

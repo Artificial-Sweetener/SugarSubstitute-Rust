@@ -21,39 +21,6 @@ pub(crate) struct NativeCachePin {
     _memory: sugarsubstitute_contracts::execution::MemoryClaim,
 }
 impl CacheLease {
-    /// Change to a shared immutable pin while holding scope admission against writers and cleanup.
-    /// # Errors
-    /// Rejects unpublished/native-produced storage, cancellation and native share-mode failures.
-    pub fn into_reader(self, context: &JobContext) -> io::Result<Self> {
-        check(context)?;
-        if self.record.staged || self.record.producer.is_some() {
-            return Err(invalid("Cache generation is not published for readers"));
-        }
-        if !self.writable {
-            return Ok(self);
-        }
-        let cache = self._cache.clone();
-        // Downgrading a published generation shares the same writer rendezvous as admission.
-        let _admission =
-            cache.scope.admission.lock().map_err(|_| io::Error::other("Cache admission failed"))?;
-        protection::with(context, |protection| {
-            let _writer = cache.writer(protection, context)?;
-            let CacheLease { directory, _data, record, writable: _, _exclusion, _cache, _memory } =
-                self;
-            drop(_exclusion);
-            let exclusion = record::reader(&directory, protection, context)?;
-            Ok(Self {
-                directory,
-                _data,
-                record,
-                writable: false,
-                _exclusion: exclusion,
-                _cache,
-                _memory,
-            })
-        })
-        .map_err(record::public_error)
-    }
     /// Bind this immutable source to a unique native family before any process creation effect.
     pub(crate) fn bind_native(
         self: &Arc<Self>,
@@ -67,8 +34,8 @@ impl CacheLease {
         let memory = self._cache.scope.memory.claim(MEMORY_BYTES).map_err(io::Error::other)?;
         let bytes = control::reference(self.record.identity, family);
         let name = format!("{}.pin", family.encoded());
+        let turn = self._cache.writer(context)?;
         let (slot, file) = protection::with(context, |protection| {
-            let _writer = self._cache.writer(protection, context)?;
             let control =
                 control::inspect(&self.directory, &self.record, protection, context, false)?
                     .ok_or_else(|| invalid("Cache generation has no native consumer controls"))?;
@@ -106,6 +73,7 @@ impl CacheLease {
             Ok((slot, file))
         })
         .map_err(record::public_error)?;
+        drop(turn);
         let identity = files::file_identity(&file)?;
         Ok(NativeCachePin {
             family,
@@ -128,18 +96,15 @@ impl NativeCachePin {
             return Ok(());
         }
         let name = format!("{}.pin", self.family.encoded());
-        protection::with(context, |protection| {
-            let _writer = self.lease._cache.writer(protection, context)?;
-            self.file = None;
-            match retirement::file(&self.slot, &name, self.identity) {
-                Ok(()) => {}
-                Err(cause) if record::kind(&cause) == io::ErrorKind::NotFound => {}
-                Err(cause) => return Err(cause),
-            }
-            self.retired = true;
-            Ok(())
-        })
-        .map_err(record::public_error)
+        let _turn = self.lease._cache.writer(context)?;
+        self.file = None;
+        match retirement::file(&self.slot, &name, self.identity) {
+            Ok(()) => {}
+            Err(cause) if record::kind(&cause) == io::ErrorKind::NotFound => {}
+            Err(cause) => return Err(record::public_error(cause)),
+        }
+        self.retired = true;
+        Ok(())
     }
 }
 /// Validate reader controls before returning cached content. Native lifetime queries are
@@ -211,9 +176,9 @@ mod tests {
         key: &str,
         context: &JobContext,
     ) -> io::Result<Arc<CacheLease>> {
-        let mut lease = cache.clone().acquire(Namespace::PackedPayloads, key, 8, 100, context)?;
+        let mut lease = cache.clone().fresh(Namespace::PackedPayloads, key, 8, 100, context)?;
         lease.write("payload", b"bytes", context)?;
-        Ok(Arc::new(lease.into_reader(context)?))
+        Ok(Arc::new(lease.publish(context)?))
     }
     #[test]
     fn native_family_keeps_source_pinned_after_host_file_pins_are_lost() -> TestResult {

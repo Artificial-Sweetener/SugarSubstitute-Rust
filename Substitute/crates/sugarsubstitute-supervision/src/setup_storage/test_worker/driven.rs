@@ -58,7 +58,7 @@ impl Driver<'_> {
 }
 
 /// A job deadline far beyond any lock wait; manual time reaches it only if a driver goes there.
-const JOB_DEADLINE: Moment = Moment::from_nanos(1_000_000_000_000);
+pub(crate) const JOB_DEADLINE: Moment = Moment::from_nanos(1_000_000_000_000);
 
 /// Run `body` as one blocking storage job on a fresh manual clock while `driver` runs here.
 /// The job deadline lies far beyond the lock wait bound, so only that bound expires first.
