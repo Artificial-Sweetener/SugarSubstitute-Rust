@@ -187,6 +187,10 @@ impl ReportLayout {
                 b.elements.push(Element::Decoration { bounds: panel, appearance: field });
                 let viewport =
                     rect(panel.x + 1.0, panel.y + 1.0, panel.width - 2.0, panel.height - 2.0);
+                // A panel that has only begun to open shows its frame; there is no room for text.
+                if viewport.height < 1.0 {
+                    return None;
+                }
                 let measured = details.map_or(0.0, DetailsText::height);
                 let content_height = (measured + 2.0 * DETAILS_PADDING).max(viewport.height);
                 let scroll = scroll.clamp(0.0, content_height - viewport.height);

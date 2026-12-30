@@ -249,6 +249,41 @@ fn footer_shows_each_kinds_commands() -> Result {
     Ok(())
 }
 
+/// The details open with a short motion, and a frame may be drawn at any moment of it. The window
+/// draws the scrolled text on whole pixels of its own, so there must be some at every moment.
+#[test]
+fn every_moment_of_the_opening_motion_leaves_a_text_area_that_can_be_drawn() -> Result {
+    let mut resources = SceneResources::new("en")?;
+    for kind in [ReportKind::StartupFailure, ReportKind::Crash] {
+        let mut state = ReportState::new(kind);
+        let measured = layout(kind, &state, &mut resources)?;
+        let details = DetailsText::new(&report_text(40))?;
+        for scale in [1.0, 1.25, 1.5, 1.75, 2.0] {
+            for step in 0..=2000 {
+                state.expansion = step as f32 / 2000.0;
+                let height = (measured.height(state.expansion) * scale).ceil() as u32;
+                let spec = PaintSpec {
+                    theme: Theme::Dark,
+                    scale,
+                    width: (WIDTH * scale).round() as u32,
+                    height,
+                };
+                let frame =
+                    measured.compose(&content(kind), &LABELS, &state, spec, Some(&details))?;
+                let area = frame.viewport;
+                let top = (area.y * scale).round();
+                let bottom = ((area.y + area.height) * scale).round();
+                assert!(
+                    bottom > top && bottom <= height as f32,
+                    "{kind:?} at {} and {scale}: {top}..{bottom} of {height}",
+                    state.expansion
+                );
+            }
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn collapsed_and_expanded_layouts_differ_by_the_details_panel_and_paint_it() -> Result {
     let mut resources = SceneResources::new("en")?;
