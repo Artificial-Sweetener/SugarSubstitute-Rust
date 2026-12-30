@@ -88,7 +88,7 @@ export class CubeStackHost {
             hide: () => void this.#preferences.setVisible(false).catch(options.reportError),
             remove: options.remove,
             contextMenu: options.contextMenu,
-            reportError: options.reportError,
+            reportActionError: options.reportActionError,
         };
     }
     /** Restore persisted preferences and subscribe only to the authoritative presentation owners. */

@@ -371,6 +371,24 @@ test('routes navigation through search and waits for accepted masonry state afte
   expect(fixture.surface.previewCubeOrder).toHaveBeenLastCalledWith(null);
 });
 
+test('a refused move is told as a stack action, not as a failure of masonry', async () => {
+  const fixture = setup();
+  const refusal = new Error('second is wired to the Cube before it, so it cannot be first.');
+  fixture.move.mockImplementation(() => {
+    throw refusal;
+  });
+  fixture.host.setup();
+  fixture.host.ready(fixture.surface);
+  await nextTick();
+  document
+    .querySelector<HTMLElement>('.sc-cube-stack-row__activate')!
+    .dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }));
+  await nextTick();
+  await nextTick();
+  expect(fixture.reportActionError).toHaveBeenCalledWith(refusal);
+  expect(fixture.reportError).not.toHaveBeenCalled();
+});
+
 test('retains the same Vue controls until drawer exit finishes and survives a quick reopen', async () => {
   const completions: (() => void)[] = [];
   Object.defineProperty(HTMLElement.prototype, 'animate', {
@@ -510,6 +528,8 @@ function setup(available = true, frame?: SubstituteFrameMode) {
   const revealSearchResults = jest.fn();
   const refreshSurface = jest.fn(async () => undefined);
   const openCart = jest.fn();
+  const reportActionError = jest.fn();
+  const reportError = jest.fn();
   const host = new CubeStackHost({
     document,
     app: {
@@ -546,7 +566,8 @@ function setup(available = true, frame?: SubstituteFrameMode) {
     remove: jest.fn(),
     contextMenu: jest.fn(),
     closeTransient: jest.fn(),
-    reportError: jest.fn(),
+    reportActionError,
+    reportError,
   });
   owned.push(host);
   return {
@@ -559,6 +580,8 @@ function setup(available = true, frame?: SubstituteFrameMode) {
     revealSearchResults,
     refreshSurface,
     openCart,
+    reportActionError,
+    reportError,
   };
 }
 

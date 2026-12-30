@@ -501,6 +501,7 @@ function fixture(rootCount = 1, cubes: readonly CubeNode[] = []) {
       remove() {},
       contextMenu() {},
       closeTransient() {},
+      reportActionError() {},
     },
     app: {
       extensionManager: { workflow, setting },

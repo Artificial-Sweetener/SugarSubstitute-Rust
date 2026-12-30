@@ -136,7 +136,7 @@ var CubeStackRail = defineComponent({
         await work();
         announcement.value = label;
       } catch (error) {
-        props.actions.reportError(error);
+        props.actions.reportActionError(error);
       } finally {
         awaiting.value = false;
         clearPreview();

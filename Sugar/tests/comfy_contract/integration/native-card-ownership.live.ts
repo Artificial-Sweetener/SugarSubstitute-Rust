@@ -16,7 +16,12 @@
 
 import type { Page } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
-import { setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+import {
+  command,
+  importIntoBlank,
+  setting,
+  waitForWorkflowRestore,
+} from '../support/NativeWorkflow.js';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
@@ -323,3 +328,45 @@ test(
     });
   },
 );
+
+test('removing a Cube from the masonry wall builds none of its cards again', async ({
+  loaded: page,
+}, info) => {
+  await waitForWorkflowRestore(page);
+  await setting(page, 'Comfy.VueNodes.Enabled', true);
+  const cube = 'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as ';
+  await importIntoBlank(page, `${cube}Kept\n${cube}Removed`);
+  await command(page, 'SugarCubes.ToggleMasonry');
+  const cards = page.locator('.sugarcubes-workflow-masonry .sugarcubes-workflow-masonry__card');
+  await expect(cards, 'S202: the wall shows the card of both Cubes').toHaveCount(2);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const removed = cards.last();
+  await expect(removed.locator('input').first(), 'S202: the card is built').toBeVisible();
+  const card = await removed.evaluateHandle((card) => {
+    let added = 0;
+    const watch = new MutationObserver((records) => {
+      for (const record of records)
+        for (const node of record.addedNodes)
+          if (node instanceof Element && node.querySelector('input')) added += 1;
+    });
+    watch.observe(card, { childList: true, subtree: true });
+    return {
+      mounted: () => {
+        watch.disconnect();
+        return added;
+      },
+    };
+  });
+  await page.locator('.sc-cube-stack-row').last().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Remove', exact: true }).click();
+  await expect(cards, 'S202: the wall keeps the card of the other Cube').toHaveCount(1);
+  const mounted = await card.evaluate((c) => c.mounted());
+  await card.dispose();
+  await info.attach('measured-host-state', {
+    contentType: 'application/json',
+    body: JSON.stringify({ mounted, errors }),
+  });
+  expect(errors, 'S202: nothing asks ComfyUI about a node it no longer has').toEqual([]);
+  expect(mounted, 'S202: no control is built for the removed Cube').toBe(0);
+});

@@ -246,7 +246,7 @@ function fixture() {
       }),
     },
     resolveSource: () => null,
-    reportError: error,
+    reportActionError: error,
   });
   close.push(commands.closeTransient);
   return {

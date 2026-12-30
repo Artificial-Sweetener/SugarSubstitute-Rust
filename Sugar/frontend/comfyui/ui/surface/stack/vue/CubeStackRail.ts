@@ -142,7 +142,7 @@ export const CubeStackRail = defineComponent({
         await work();
         announcement.value = label;
       } catch (error: unknown) {
-        props.actions.reportError(error);
+        props.actions.reportActionError(error);
       } finally {
         awaiting.value = false;
         clearPreview();

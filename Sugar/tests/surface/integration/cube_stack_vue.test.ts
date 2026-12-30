@@ -259,7 +259,7 @@ test('reverts temporary preview and reports an application rejection through Sug
   fixture.rail.dispatchEvent(pointer('pointerup', 130));
   await nextTick();
   await nextTick();
-  expect(fixture.actions.reportError).toHaveBeenCalledWith(
+  expect(fixture.actions.reportActionError).toHaveBeenCalledWith(
     expect.objectContaining({ message: 'Workflow changed' }),
   );
   expect(fixture.actions.previewOrder).toHaveBeenLastCalledWith(null);
@@ -368,7 +368,7 @@ test('permutes three cubes repeatedly with a displaced shadow and stable retaine
       expect(f.activate(index)).toBe(controls.get(row.id));
   }
   expect(f.actions.reorder).toHaveBeenCalledTimes(4);
-  expect(f.actions.reportError).not.toHaveBeenCalled();
+  expect(f.actions.reportActionError).not.toHaveBeenCalled();
 });
 
 test('resumes a held regrab at the drop point after the previous graph commit settles', async () => {
@@ -516,7 +516,7 @@ test('reverts a rejected submitted order after a quick regrab release and permit
   expect(f.row(1).dataset.rowId).toBe('first');
   reject!();
   for (let tick = 0; tick < 6; tick += 1) await nextTick();
-  expect(f.actions.reportError).toHaveBeenCalledWith(
+  expect(f.actions.reportActionError).toHaveBeenCalledWith(
     expect.objectContaining({ message: 'Workflow changed' }),
   );
   expect(f.actions.previewOrder).toHaveBeenLastCalledWith(null);
@@ -584,7 +584,7 @@ function setup(ids: readonly string[] = ['first', 'second']) {
     hide: jest.fn(),
     remove: jest.fn(),
     contextMenu: jest.fn(),
-    reportError: jest.fn(),
+    reportActionError: jest.fn(),
   };
   const element = document.createElement('div');
   document.body.append(element);

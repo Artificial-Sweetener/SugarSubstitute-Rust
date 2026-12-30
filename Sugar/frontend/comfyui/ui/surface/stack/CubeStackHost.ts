@@ -75,6 +75,9 @@ export interface CubeStackHostOptions {
   remove(instanceId: string): void;
   contextMenu(instanceId: string, event: MouseEvent): void;
   closeTransient(): void;
+  /** Tell why a stack action the person asked for did not happen. */
+  reportActionError(error: unknown): void;
+  /** Report a failure of the rail's own presentation. */
   reportError(error: unknown): void;
 }
 
@@ -139,7 +142,7 @@ export class CubeStackHost {
       hide: () => void this.#preferences.setVisible(false).catch(options.reportError),
       remove: options.remove,
       contextMenu: options.contextMenu,
-      reportError: options.reportError,
+      reportActionError: options.reportActionError,
     };
   }
 

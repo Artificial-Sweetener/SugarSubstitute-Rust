@@ -289,7 +289,7 @@ const workflowWorkspace = createWorkflowWorkspace({
         dialogs: ui.dialogs,
         getRuntime: () => cubeRuntimeLifecycle.current(),
         resolveSource: (metadata) => ui.workflowLibraryPresentation.resolveSource(metadata),
-        reportError: hostFeedback.failure('SugarCubes stack action failed.', 'Cube stack unavailable'),
+        reportActionError: hostFeedback.failure('SugarCubes stack action failed.', 'Cube stack not changed'),
     }),
     getCubes: () => cubeRuntimeLifecycle.current()?.nodes.list() ?? [],
     getCardState: () => cubeRuntimeLifecycle.current()?.cardState ?? null,

@@ -38,11 +38,13 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-test('rebinds a replaced Cube face as one source lookup and one presenter refresh', async () => {
+/** Open the wall over three cards whose native controls are lent by one Cube's face. */
+async function lentCubeFace() {
   const ready = jest.fn();
   const setup = fixture(undefined, { onSurfaceReady: ready });
   const cube: CubeNode = {
     id: 99,
+    graph: { _nodes: [] },
     pos: [0, 0],
     size: [400, 300],
     inputs: [],
@@ -95,6 +97,11 @@ test('rebinds a replaced Cube face as one source lookup and one presenter refres
   expect(ready).toHaveBeenCalledTimes(1);
   ready.mockClear();
   setup.getSections.mockClear();
+  return { setup, ready, cube, root, cells, owner };
+}
+
+test('rebinds a replaced Cube face as one source lookup and one presenter refresh', async () => {
+  const { setup, ready, root, cells, owner } = await lentCubeFace();
   owner.reset(cells);
   await Promise.resolve();
   await Promise.resolve();
@@ -106,6 +113,23 @@ test('rebinds a replaced Cube face as one source lookup and one presenter refres
   setup.controller.leaveImmediately();
   expect(root.querySelectorAll('input')).toHaveLength(3);
   owner.dispose();
+});
+
+test('builds nothing for a Cube that left the workflow with its face', async () => {
+  const { setup, ready, cube, root, owner } = await lentCubeFace();
+  // ComfyUI detaches a removed node; its face then takes its controls back and is torn down.
+  cube.graph = null;
+  owner.dispose();
+  root.remove();
+  await Promise.resolve();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(setup.mount).not.toHaveBeenCalled();
+  expect(ready).not.toHaveBeenCalled();
+  setup.sections.length = 0;
+  await setup.controller.graphChanged();
+  expect(document.querySelectorAll('[data-masonry-card]')).toHaveLength(0);
+  setup.controller.leaveImmediately();
 });
 
 test('restores a workflow view without animation and ignores identical restoration requests', async () => {

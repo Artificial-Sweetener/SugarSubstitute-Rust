@@ -57,7 +57,7 @@ export interface CubeStackViewActions {
   hide(): void;
   remove(instanceId: string): void;
   contextMenu(instanceId: string, event: MouseEvent): void;
-  reportError(error: unknown): void;
+  reportActionError(error: unknown): void;
 }
 
 /** Retain a single Vue application while refreshing its typed state. */

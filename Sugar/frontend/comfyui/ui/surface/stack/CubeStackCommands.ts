@@ -58,7 +58,7 @@ export function createCubeStackCommands(options: {
   dialogs: Pick<ModalService, 'promptText'>;
   getRuntime(): CubeStackCommandRuntime | null;
   resolveSource(metadata: UnknownRecord): CubeIdentitySource | null;
-  reportError(error: unknown): void;
+  reportActionError(error: unknown): void;
 }): Omit<
   CubeStackHostOptions,
   'document' | 'app' | 'refreshSurface' | 'revealSearchResults' | 'reportError'
@@ -74,7 +74,7 @@ export function createCubeStackCommands(options: {
     };
   /** Report rejected instance operations through the established SugarCubes feedback path. */
   const run = (work: () => unknown | Promise<unknown>): void => {
-    void Promise.resolve().then(work).catch(options.reportError);
+    void Promise.resolve().then(work).catch(options.reportActionError);
   };
   /** Resolve the current graph-bound owner at invocation instead of retaining retired menus. */
   const actions = () => {
@@ -88,6 +88,7 @@ export function createCubeStackCommands(options: {
     closeTransient: () => menu.close(),
     getChain: () => options.getRuntime()?.chain ?? null,
     resolveSource: options.resolveSource,
+    reportActionError: options.reportActionError,
     openCart: () => options.picker.openCart(),
     remove: (id) => {
       const runtime = options.getRuntime();
