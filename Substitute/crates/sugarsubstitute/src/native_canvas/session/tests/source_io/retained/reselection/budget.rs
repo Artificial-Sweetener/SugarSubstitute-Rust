@@ -78,6 +78,29 @@ fn the_memory_budget_limit_demotes_then_evicts_and_can_widen_again() -> Result<(
     Ok(())
 }
 
+/// Going back to a kept picture waits for the picture on screen to finish its work. A PC that ran
+/// low on memory in that moment threw the kept picture away, and the canvas said that it was
+/// unavailable instead of showing it.
+#[test]
+fn memory_pressure_never_takes_the_picture_that_is_about_to_be_shown() -> Result<(), Box<dyn Error>>
+{
+    let mut fixture = Fixture::retaining()?;
+    fixture.show([0, 255, 0], "a")?;
+    fixture.show([255, 0, 0], "b")?;
+    fixture.show([0, 0, 255], "c")?;
+    assert!(fixture.session.reselect_retained(&key("a"))?);
+    fixture.session.set_retained_limit(0);
+    assert!(!fixture.session.retained.contains(&key("b")), "everything else gives way");
+    let shown = fixture.next_shown(|session| {
+        session.loading.is_none().then_some(()).ok_or("The kept output was acquired again")
+    })?;
+    assert!(green(shown.pixel), "{:x}", shown.pixel);
+    fixture.settle()?;
+    assert_eq!(fixture.session.retained.count(), 0, "the picture that left the screen gives way");
+    let _directory = fixture.finish()?;
+    Ok(())
+}
+
 #[test]
 fn reselecting_a_demoted_document_renders_its_detail_without_acquiring_it()
 -> Result<(), Box<dyn Error>> {

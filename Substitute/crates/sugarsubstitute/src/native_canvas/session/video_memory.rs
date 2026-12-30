@@ -72,7 +72,7 @@ mod tests {
     #[test]
     fn documents_without_gpu_backings_are_untouched_by_a_video_memory_limit() {
         let mut retained = retention::RetainedDocuments::default();
-        retained.shed_gpu(0);
+        retained.shed_gpu(0, None);
         assert_eq!(retained.gpu_bytes(), 0);
         assert_eq!(retained.count(), 0);
     }

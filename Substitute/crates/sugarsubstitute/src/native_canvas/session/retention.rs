@@ -116,8 +116,15 @@ impl RetainedDocuments {
         self.limit.map_or(funded, |limit| limit.min(funded))
     }
 
-    /// Park `document` as the most recently shown, then shed to the `funded` allowance.
-    fn park(&mut self, key: RetentionKey, document: Box<document::DocumentState>, funded: u64) {
+    /// Park `document` as the most recently shown, then shed to the `funded` allowance without
+    /// the `awaited` document.
+    fn park(
+        &mut self,
+        key: RetentionKey,
+        document: Box<document::DocumentState>,
+        funded: u64,
+        awaited: Option<&RetentionKey>,
+    ) {
         if let Some(previous) = self.take(&key) {
             self.retiring.documents.push(previous);
         }
@@ -125,12 +132,13 @@ impl RetainedDocuments {
         self.bytes = self.bytes.saturating_add(bytes);
         self.gpu_bytes = self.gpu_bytes.saturating_add(gpu_bytes);
         self.entries.push_back(Entry { key, document, bytes, gpu_bytes });
-        self.shed(self.allowance(funded));
+        self.shed(self.allowance(funded), awaited);
     }
 
     /// Give memory back until the parked backings fit `allowance`: demote the least recently
     /// shown documents to their fallback first, then evict the least recently shown documents.
-    fn shed(&mut self, allowance: u64) {
+    /// The `awaited` document is about to be shown and stays, as the one on screen does.
+    fn shed(&mut self, allowance: u64, awaited: Option<&RetentionKey>) {
         for entry in &mut self.entries {
             if self.bytes <= allowance {
                 return;
@@ -152,7 +160,8 @@ impl RetainedDocuments {
             }
         }
         while self.bytes > allowance {
-            let Some(evicted) = self.entries.pop_front() else {
+            let index = self.entries.iter().position(|entry| Some(&entry.key) != awaited);
+            let Some(evicted) = index.and_then(|index| self.entries.remove(index)) else {
                 break;
             };
             self.bytes = self.bytes.saturating_sub(evicted.bytes);
@@ -177,8 +186,8 @@ impl RetainedDocuments {
 
     /// Give video memory back until parked GPU backings fit `limit`: demote the least recently
     /// shown GPU documents to their fallback first, then evict them least recently shown first.
-    /// Documents holding only system memory are untouched.
-    pub(super) fn shed_gpu(&mut self, limit: u64) {
+    /// Documents holding only system memory and the `awaited` document are untouched.
+    pub(super) fn shed_gpu(&mut self, limit: u64, awaited: Option<&RetentionKey>) {
         for entry in &mut self.entries {
             if self.gpu_bytes <= limit {
                 return;
@@ -192,10 +201,11 @@ impl RetainedDocuments {
             }
         }
         while self.gpu_bytes > limit {
-            let Some(index) = self.entries.iter().position(|entry| entry.gpu_bytes > 0) else {
-                break;
-            };
-            let Some(evicted) = self.entries.remove(index) else {
+            let index = self
+                .entries
+                .iter()
+                .position(|entry| entry.gpu_bytes > 0 && Some(&entry.key) != awaited);
+            let Some(evicted) = index.and_then(|index| self.entries.remove(index)) else {
                 break;
             };
             self.bytes = self.bytes.saturating_sub(evicted.bytes);
@@ -362,7 +372,8 @@ impl Session {
     /// outputs leave of `limit`.
     pub(crate) fn set_retained_limit(&mut self, limit: u64) {
         self.retained.limit = Some(limit);
-        self.retained.shed(self.retained.allowance(self.config.retained_document_bytes));
+        let allowance = self.retained.allowance(self.config.retained_document_bytes);
+        self.retained.shed(allowance, self.pending_restore.as_ref().map(|(key, _)| key));
         self.shed_parked(limit, false);
     }
 
@@ -494,7 +505,8 @@ impl Session {
         match document.retention.clone() {
             Some(key) if !self.closing && self.retains(&document) => {
                 document.trim(&mut self.retained.retiring);
-                self.retained.park(key, document, self.config.retained_document_bytes);
+                let awaited = self.pending_restore.as_ref().map(|(key, _)| key);
+                self.retained.park(key, document, self.config.retained_document_bytes, awaited);
             }
             _ => self.retained.retiring.documents.push(document),
         }

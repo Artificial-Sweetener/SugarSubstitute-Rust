@@ -108,10 +108,11 @@ impl Session {
         }
         let before = if video { self.retained.gpu_bytes() } else { self.retained.bytes() };
         let target = before.saturating_sub(excess);
+        let awaited = self.pending_restore.as_ref().map(|(key, _)| key);
         if video {
-            self.retained.shed_gpu(target);
+            self.retained.shed_gpu(target, awaited);
         } else {
-            self.retained.shed(target);
+            self.retained.shed(target, awaited);
         }
         for detail in [true, false] {
             let used = if video { self.parked_video_bytes() } else { self.retained_bytes() };
