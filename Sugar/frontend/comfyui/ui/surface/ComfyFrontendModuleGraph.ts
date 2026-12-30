@@ -57,6 +57,8 @@ export interface ComfyFrontendModule {
 export interface ComfyFrontendModuleRequirement {
   key: string;
   required?: boolean;
+  /** Name a module that decides this capability: once a chunk refers to it, it is read next. */
+  decidedBy?(url: string): boolean;
   matches(module: ComfyFrontendModule): boolean;
 }
 
@@ -120,7 +122,9 @@ export async function discoverComfyFrontendModules(
       queued.add(url);
       pending.push({
         depth: candidate.depth + 1,
-        priority: modulePriority(url),
+        priority: requirements.some((requirement) => requirement.decidedBy?.(url))
+          ? Number.MAX_SAFE_INTEGER
+          : modulePriority(url),
         url,
       });
     }
@@ -244,7 +248,6 @@ function modulePriority(url: string): number {
   const filename = new URL(url).pathname.split('/').pop() ?? '';
   if (/GraphView-/i.test(filename)) return 500;
   if (/settingStore-|dialogService-/i.test(filename)) return 400;
-  // Comfy's own select and tag input replace PrimeVue's; where both ship, Comfy renders its own.
   if (/SingleSelect-|TagsInput|TagEditor-/.test(filename)) return 350;
   const lowerName = filename.toLowerCase();
   if (lowerName.includes(vendorPrefixes.vue)) return 301;

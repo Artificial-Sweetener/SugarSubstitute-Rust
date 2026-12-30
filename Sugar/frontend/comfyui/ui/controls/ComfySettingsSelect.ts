@@ -22,6 +22,10 @@ import type {
   ComfySettingsSelectComponent,
   ComfySettingsTagEntryComponents,
 } from '../surface/ComfySettingsComponents.js';
+import {
+  ensureComfySettingsControlStyles,
+  framedSettingsControl,
+} from './ComfySettingsControlStyles.js';
 import { mountInstalledSettings, type ComfySettingsSelectMount } from './ComfySettingsSession.js';
 export interface ComfySettingsSelectOption {
   label: string;
@@ -97,6 +101,7 @@ export function createComfySettingsTagEntryVNode(
   };
   const model = {
     alwaysEditing: true,
+    class: framedSettingsControl.tags,
     disabled,
     modelValue: props.values,
     'onUpdate:modelValue': (values: unknown) => {
@@ -180,6 +185,7 @@ export function createComfySettingsSelectProps(
     };
   return {
     ...shared,
+    class: `${shared.class} ${framedSettingsControl.choice}`,
     // Comfy 1.59 names the trigger through a prop; earlier selects take the attribute alone.
     ...(select.form === 'translatedSingleSelect' ? { accessibleLabel: props.ariaLabel } : {}),
     contentStyle: { zIndex: COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX },
@@ -210,7 +216,9 @@ let tagEntryLists = 0;
 /** Own native Settings component discovery and every resulting Vue mount. */
 export class InstalledComfySettingsSelectRenderer implements ComfySettingsSelectRenderer {
   /** Bind installed component discovery to the active Comfy document. */
-  constructor(private readonly documentRef: Document) {}
+  constructor(private readonly documentRef: Document) {
+    ensureComfySettingsControlStyles(documentRef);
+  }
   /** Mount Comfy's Settings SingleSelect with its body-level popover. */
   mountSingle(
     target: HTMLElement,

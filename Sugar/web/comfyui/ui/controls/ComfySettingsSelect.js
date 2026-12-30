@@ -16,6 +16,7 @@
 /** Mount Comfy's Settings selects in SugarCubes-owned metadata surfaces. */
 import { isRecord } from '../types/common.js';
 import { COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX } from '../core/OverlayStacking.js';
+import { ensureComfySettingsControlStyles, framedSettingsControl, } from './ComfySettingsControlStyles.js';
 import { mountInstalledSettings } from './ComfySettingsSession.js';
 /**
  * Build one editable multi-value control from whichever family the installed Comfy ships.
@@ -52,6 +53,7 @@ export function createComfySettingsTagEntryVNode(vue, tagEntry, props, listId) {
     };
     const model = {
         alwaysEditing: true,
+        class: framedSettingsControl.tags,
         disabled,
         modelValue: props.values,
         'onUpdate:modelValue': (values) => {
@@ -116,6 +118,7 @@ export function createComfySettingsSelectProps(select, props) {
         };
     return {
         ...shared,
+        class: `${shared.class} ${framedSettingsControl.choice}`,
         // Comfy 1.59 names the trigger through a prop; earlier selects take the attribute alone.
         ...(select.form === 'translatedSingleSelect' ? { accessibleLabel: props.ariaLabel } : {}),
         contentStyle: { zIndex: COMFY_SETTINGS_OVERLAY_BASE_Z_INDEX },
@@ -142,6 +145,7 @@ export class InstalledComfySettingsSelectRenderer {
     /** Bind installed component discovery to the active Comfy document. */
     constructor(documentRef) {
         this.documentRef = documentRef;
+        ensureComfySettingsControlStyles(documentRef);
     }
     /** Mount Comfy's Settings SingleSelect with its body-level popover. */
     mountSingle(target, props) {

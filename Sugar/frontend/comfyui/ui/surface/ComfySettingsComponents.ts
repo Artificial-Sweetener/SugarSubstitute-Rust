@@ -131,17 +131,31 @@ function installedComponent(
 }
 
 /** Keep only one declaration match alive while walking a large chunk. */
-function declaresRole(module: ComfyFrontendModule, name: string): boolean {
-  for (const match of module.source.matchAll(DEFINITIONS)) if (match[3] === name) return true;
+function declaresRole(module: ComfyFrontendModule, name: string, prime: boolean): boolean {
+  for (const match of module.source.matchAll(prime ? PRIME_DEFINITIONS : DEFINITIONS))
+    if (match[prime ? 2 : 3] === name) return true;
   return false;
 }
 
-async function settingsOwner(document: Document, fetchText: RuntimeTextFetcher, roleName: string) {
+/**
+ * Find the chunk with the control Comfy's Settings draw. A Comfy that ships PrimeVue's draws that
+ * one, though its own may sit in a chunk nearer to the entry; a later Comfy keeps a PrimeVue
+ * bundle without it.
+ */
+async function settingsOwner(
+  document: Document,
+  fetchText: RuntimeTextFetcher,
+  roleName: string,
+  primeName: string,
+) {
   const { modules } = await discoverModules(document, fetchText, [
     {
       key: 'control',
+      decidedBy: (url) => isComfyVendorModule(url, 'primeVue'),
       matches: (module) =>
-        isComfyVendorModule(module.url, 'primeVue') || declaresRole(module, roleName),
+        isComfyVendorModule(module.url, 'primeVue')
+          ? declaresRole(module, primeName, true)
+          : declaresRole(module, roleName, false),
     },
     { key: 'vue', matches: (module) => isComfyVendorModule(module.url, 'vue') },
   ]);
@@ -158,13 +172,18 @@ export interface ComfySettingsSelectComponent {
   readonly component: UnknownRecord;
 }
 
-/** Load the select Comfy's Settings panel renders: its own SingleSelect, or PrimeVue's on older hosts. */
+/** Load the select Comfy's Settings panel renders: PrimeVue's, or its own on later hosts. */
 export async function loadComfySettingsSelectComponent(
   documentRef: Document,
   fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = installedImporter(documentRef, fetchText),
 ): Promise<ComfySettingsSelectComponent> {
-  const { owner, vue, prime } = await settingsOwner(documentRef, fetchText, role.singleSelect);
+  const { owner, vue, prime } = await settingsOwner(
+    documentRef,
+    fetchText,
+    role.singleSelect,
+    role.primeSelect,
+  );
   const aliases = advertisedComponents(
     owner,
     vue,
@@ -212,13 +231,18 @@ export type ComfySettingsTagEntryComponents =
       readonly itemText: UnknownRecord;
     };
 
-/** Load Comfy's editable multi-value control: its own tag input, or PrimeVue's AutoComplete on older hosts. */
+/** Load Comfy's editable multi-value control: PrimeVue's AutoComplete, or its own on later hosts. */
 export async function loadComfySettingsTagEntryComponents(
   documentRef: Document,
   fetchText: RuntimeTextFetcher = comfyRuntimeDiscovery(documentRef).read,
   importModule: RuntimeModuleImporter = installedImporter(documentRef, fetchText),
 ): Promise<ComfySettingsTagEntryComponents> {
-  const { owner, vue, prime } = await settingsOwner(documentRef, fetchText, role.tagsInput);
+  const { owner, vue, prime } = await settingsOwner(
+    documentRef,
+    fetchText,
+    role.tagsInput,
+    role.primeAutoComplete,
+  );
   const aliases = advertisedComponents(
     owner,
     vue,

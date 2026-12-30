@@ -3129,6 +3129,14 @@ assumption = "Each width row owns its button. The second button changes only its
 repair = "Compare the native field name, row, value container and owned command on each mounted card."
 
 [[contract]]
+id = "masonry-cube-removal"
+evidence = { kind = "measured", states = [{ mounted = "number", errors = "array" }] }
+test = "removing a Cube from the masonry wall builds none of its cards again"
+owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionView.ts"]
+assumption = "S202. Removing a node detaches it from its graph at once, and ComfyUI versions with a node-state store forget the nodes inside a removed Cube with it. The wall must not build a card of that Cube again when its face takes the controls back."
+repair = "Remove a Cube while the masonry wall is open and read the page error. Compare node.graph of the removed Cube and the node-state record of a node inside it before and after LGraph.remove, then see whether the wall still finds the Cube attached when its cards ask to be mounted again."
+
+[[contract]]
 id = "host-styled-title-edit"
 evidence = { kind = "measured", states = [{ ids = "array", before = "object", editing = "object", after = "object", other = "string" }], outcomes = [{ before = "object", editing = "object", after = "object", other = "string" }] }
 test = "renaming a styled native card reports"
@@ -4059,10 +4067,10 @@ repair = "Compare the real graph container, native socket IDs, pointer recipient
 
 [[contract]]
 id = "native-settings-select"
-evidence = { kind = "measured", states = [{ selected = "string", remaining = "number" }], outcomes = [{ selected = "string", remaining = "number" }], relation = "identity" }
+evidence = { kind = "measured", states = [{ selected = "string", remaining = "number", frame = "object", primeVue = "boolean", settingsPrimeVue = "boolean" }], outcomes = [{ selected = "string", remaining = "number", frame = "object", primeVue = "boolean", settingsPrimeVue = "boolean" }], relation = "identity" }
 test = "a SugarCubes settings select offers its options through the installed select"
 owners = ["frontend/comfyui/ui/controls/ComfySettingsSelect.ts", "frontend/comfyui/ui/controls/ComfySettingsSession.ts", "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"]
-assumption = "A SugarCubes settings select is drawn by the select the installed Comfy draws its own Settings panel with. Opening it lists the given options, and choosing one reports that option's value."
+assumption = "A SugarCubes settings select is drawn by the select the installed Comfy draws its own Settings panel with, though a Comfy may ship two (S203). It has the same frame on every Comfy. Opening it lists the given options, and choosing one reports that option's value."
 repair = "Compare the installed select component and its provided dependencies, the option rows it opens and the value it emits on a choice."
 
 [[contract]]

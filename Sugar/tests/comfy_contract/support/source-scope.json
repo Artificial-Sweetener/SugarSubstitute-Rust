@@ -65,6 +65,7 @@
   "frontend/comfyui/ui/console/ConsolePanel.ts",
   "frontend/comfyui/ui/console/ConsoleStyles.ts",
   "frontend/comfyui/ui/console/WorkspaceConsole.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsControlStyles.ts",
   "frontend/comfyui/ui/controls/ComfySettingsSelect.ts",
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts",
   "frontend/comfyui/ui/controls/CubeDestinationControl.ts",

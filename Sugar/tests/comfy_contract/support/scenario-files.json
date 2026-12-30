@@ -239,7 +239,8 @@
     "host-card-replaced-header",
     "host-native-row-action-owner",
     "host-styled-title-edit",
-    "host-vue-mount-identities"
+    "host-vue-mount-identities",
+    "masonry-cube-removal"
   ],
   "native-choice-gestures.live.ts": [
     "gimp-native-field-toggle",

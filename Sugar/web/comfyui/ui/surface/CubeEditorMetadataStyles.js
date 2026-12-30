@@ -18,7 +18,10 @@ import { comfyPaletteLandmark } from '../core/ComfyPaletteLandmarks.js';
 import { comfyControlClass } from '../core/ComfyControlClasses.js';
 import { comfyStyleProperty } from '../core/ComfyStyleProperties.js';
 import { COMFY_PRIME_ICON } from './ComfyPrimeIcons.js';
-/** The metadata panel's rules, part of the one Cube surface stylesheet. */
+/**
+ * The metadata panel's rules, part of the one Cube surface stylesheet. A Comfy without PrimeVue has
+ * none of its colors; the values beside those names are PrimeVue's own.
+ */
 export function cubeEditorMetadataCss() {
     return `
     .sugarcubes-cube-editor-metadata {
@@ -37,6 +40,7 @@ export function cubeEditorMetadataCss() {
       background: var(${comfyStyleProperty.menuBackground}, var(${comfyStyleProperty.primeContentBackground}, #171b20));
       box-shadow: var(${comfyStyleProperty.shadowLg}, 0 2px 12px rgb(0 0 0 / 28%));
       color: var(${comfyStyleProperty.foregroundColor}, var(${comfyStyleProperty.primeTextColor}, #ddd));
+      line-height: normal;
       pointer-events: auto;
     }
     ${comfyPaletteLandmark.darkSelector} .sugarcubes-cube-editor-metadata {
@@ -79,8 +83,8 @@ export function cubeEditorMetadataCss() {
     }
     .sugarcubes-cube-editor-metadata__save {
       margin-left: auto;
-      background: var(${comfyStyleProperty.primePrimaryColor}, #b58cff);
-      color: var(${comfyStyleProperty.primePrimaryContrastColor}, #111);
+      background: var(${comfyStyleProperty.primePrimaryColor}, light-dark(#3b82f6, #60a5fa));
+      color: var(${comfyStyleProperty.primePrimaryContrastColor}, light-dark(#fff, #18181b));
     }
     .sugarcubes-cube-editor-metadata__save:disabled {
       cursor: default;
@@ -108,7 +112,7 @@ export function cubeEditorMetadataCss() {
       font-size: 0.8125rem;
     }
     .sugarcubes-cube-editor-metadata__field > span {
-      color: var(${comfyStyleProperty.primeTextMutedColor}, var(${comfyStyleProperty.foregroundColor}, #aaa));
+      color: var(${comfyStyleProperty.primeTextMutedColor}, light-dark(#64748b, #a1a1aa));
       font-size: 0.75rem;
     }
     .sugarcubes-cube-editor-metadata__field > strong {

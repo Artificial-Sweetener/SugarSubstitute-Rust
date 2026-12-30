@@ -4787,6 +4787,9 @@
     "masonry": [
       "open-current-graph-errors-while-the-native"
     ],
+    "masonry-cube-removal": [
+      "resolve-installed-node-data-extraction-and-socket"
+    ],
     "modal-backdrop-wheel": [
       "convert-native-canvas-points-to-graph-offsets",
       "read-and-mutate-the-active-litegraph-canvas",
@@ -6230,6 +6233,9 @@
       "read-the-live-comfy-command-service-and",
       "resolve-the-native-extension-manager"
     ],
+    "frontend/comfyui/ui/controls/ComfySettingsControlStyles.ts": [
+      "use-native-graph-theme-and-control-css"
+    ],
     "frontend/comfyui/ui/controls/ComfySettingsSession.ts": [
       "locate-comfy-s-vue-mount-within-the",
       "preserve-the-live-node-layout-when-the",
@@ -6331,6 +6337,7 @@
     "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts": [
       "capture-the-native-workflow-tab-reorder-action",
       "read-and-restore-native-tracked-graph-baseline",
+      "read-native-graph-identities",
       "read-the-native-workflow-tabs-in-host",
       "resolve-the-native-extension-manager",
       "retain-workflow-occurrences-through-native-rename-and",
@@ -10388,7 +10395,8 @@
       "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionView.ts": [
-      "read-and-assign-native-graph-local-node"
+      "read-and-assign-native-graph-local-node",
+      "resolve-the-graph-to-which-a-native"
     ],
     "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": [
       "address-native-node-headers-and-titles",
@@ -14926,7 +14934,8 @@
       ],
       "proof": {
         "fixtures": [
-          "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the select Comfy defines itself, in either exported form, ahead of a PrimeVue bundle",
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the select Comfy defines itself, in either exported form, where PrimeVue has none",
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::takes PrimeVue's controls where Comfy ships them, though it also ships its own",
           "tests/surface/unit/comfy_workflow_tab_menu.test.ts::actions published through the general menu items list of a newer host are read the same way",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads every part of Comfy's own tag input and fails when one is no longer exported",
           "tests/editor_actions/integration/native_editor_fields.test.ts::reads an integer shown with the native colour picker as a number and leaves colour strings alone",
@@ -21712,6 +21721,7 @@
       ],
       "authority": "documented",
       "consumers": [
+        "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts",
         "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
         "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
@@ -24895,6 +24905,7 @@
       "operation": "invoke",
       "outcomes": {
         "required": [
+          "masonry-cube-removal",
           "native-components",
           "native-moved-socket-layout-sync",
           "native-vue-render"
@@ -24915,6 +24926,7 @@
           "tests/comfy_contract/integration/native-host.live.ts::projected cards can acquire the real native component and its matching Vue runtime"
         ],
         "contracts": [
+          "masonry-cube-removal",
           "native-components",
           "native-moved-socket-layout-sync",
           "native-vue-render"
@@ -24951,7 +24963,8 @@
       "proof": {
         "fixtures": [
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the same PrimeVue Select and AutoComplete component family used by Settings",
-          "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the select Comfy defines itself, in either exported form, ahead of a PrimeVue bundle",
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads the select Comfy defines itself, in either exported form, where PrimeVue has none",
+          "tests/surface/unit/comfy_runtime_module_loader.test.ts::takes PrimeVue's controls where Comfy ships them, though it also ships its own",
           "tests/surface/unit/comfy_runtime_module_loader.test.ts::loads every part of Comfy's own tag input and fails when one is no longer exported",
           "tests/settings/unit/installed_settings_mount.test.ts::two Settings owners share one flight and only the current owner can clear or edit its target",
           "tests/settings/unit/installed_settings_mount.test.ts::Settings failures remain local to a generation and warm updates never traverse scripts"
@@ -25459,7 +25472,8 @@
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
         "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
-        "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
+        "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+        "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionView.ts"
       ],
       "interaction": "Resolve the graph to which a native node is currently attached",
       "operation": "observe",
@@ -27041,6 +27055,7 @@
         "frontend/comfyui/ui/canvas_editing/presentation/CanvasBrushOptions.ts",
         "frontend/comfyui/ui/canvas_editing/presentation/CanvasEditStyles.ts",
         "frontend/comfyui/ui/console/ConsoleStyles.ts",
+        "frontend/comfyui/ui/controls/ComfySettingsControlStyles.ts",
         "frontend/comfyui/ui/core/SegmentedSlider.ts",
         "frontend/comfyui/ui/core/SharedElements.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts",

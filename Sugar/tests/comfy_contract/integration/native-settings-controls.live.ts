@@ -16,6 +16,7 @@
 /** Exercise the select and multi-value entry SugarCubes borrows from the installed Settings family. */
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { test, expect } from '../support/LiveComfy.js';
+import { command } from '../support/NativeWorkflow.js';
 
 test(
   'a SugarCubes settings select offers its options through the installed select and reports the choice',
@@ -55,6 +56,14 @@ test(
     await expect(trigger, 'The installed select mounts with the current option').toContainText(
       'Personal',
     );
+    // PrimeVue frames the control's root, a later Comfy's select is its own trigger.
+    const control = host.locator('.sugarcubes-comfy-settings-select');
+    const frame = await control.evaluate((element) => {
+      const { borderTopColor, borderTopWidth, borderRadius, backgroundColor } =
+        getComputedStyle(element);
+      return { borderTopColor, borderTopWidth, borderRadius, backgroundColor };
+    });
+    const primeVue = (await host.locator('.p-select').count()) > 0;
     await trigger.click();
     const shared = page.getByRole('option', { name: 'Shared', exact: true });
     await expect(shared).toBeVisible();
@@ -83,8 +92,23 @@ test(
       return { selected, remaining: control.element.childElementCount };
     });
     await installed.dispose();
-    await observeInstalledBehavior(test.info(), result, result);
+    await command(page, 'Comfy.ShowSettingsDialog');
+    const settings = page.getByRole('dialog').last();
+    await expect(
+      settings.getByRole('combobox').first(),
+      'S203: Comfy shows a select',
+    ).toBeVisible();
+    const settingsPrimeVue = (await settings.locator('.p-select').count()) > 0;
+    const measured = { ...result, frame, primeVue, settingsPrimeVue };
+    await observeInstalledBehavior(test.info(), measured, measured);
     expect(result).toEqual({ selected: 'shared', remaining: 0 });
+    expect(primeVue, 'S203: it is the select Comfy draws its Settings with').toBe(settingsPrimeVue);
+    expect(frame, 'S203: it has the same frame on every Comfy').toEqual({
+      borderTopColor: 'rgb(82, 82, 91)',
+      borderTopWidth: '1px',
+      borderRadius: '6px',
+      backgroundColor: 'rgb(9, 9, 11)',
+    });
     await expect(host.locator('[data-comfy-settings-control-state="unavailable"]')).toHaveCount(0);
   },
 );

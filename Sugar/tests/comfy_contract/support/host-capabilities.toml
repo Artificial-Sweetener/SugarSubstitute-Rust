@@ -167,6 +167,7 @@ applicability = [
 safety = "read-only"
 outcomes.required = ["controlled-model-local-address", "desktop-multi-workspace-drafts", "reassigned-model-local-address"]
 consumers = [
+  "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts",
   "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
@@ -2188,6 +2189,7 @@ consumers = [
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasBrushOptions.ts",
   "frontend/comfyui/ui/canvas_editing/presentation/CanvasEditStyles.ts",
   "frontend/comfyui/ui/console/ConsoleStyles.ts",
+  "frontend/comfyui/ui/controls/ComfySettingsControlStyles.ts",
   "frontend/comfyui/ui/core/SegmentedSlider.ts",
   "frontend/comfyui/ui/core/SharedElements.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts",
@@ -2833,6 +2835,7 @@ applicability = [
 ]
 safety = "reversible"
 outcomes.required = [
+  "masonry-cube-removal",
   "native-components",
   "native-moved-socket-layout-sync",
   "native-vue-render",
@@ -6898,6 +6901,7 @@ consumers = [
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
   "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+  "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionView.ts",
 ]
 
 [[capability]]

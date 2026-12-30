@@ -55,6 +55,8 @@ test('a PrimeVue select receives labelled options and its body overlay policy', 
     options,
   });
   expect(props['onUpdate:modelValue']).toBe(onChange);
+  // PrimeVue draws the frame itself.
+  expect(props.class).toBe('sugarcubes-comfy-settings-select');
 });
 
 test("Comfy's own select receives named options, a stacked popover and only text selections", () => {
@@ -68,6 +70,7 @@ test("Comfy's own select receives named options, a stacked popover and only text
   expect(named).toMatchObject({
     'aria-label': 'Destination',
     accessibleLabel: 'Destination',
+    class: 'sugarcubes-comfy-settings-select sc-settings-choice',
     contentStyle: { zIndex: 2100 },
     disabled: true,
     modelValue: 'shared',
@@ -114,6 +117,7 @@ test("Comfy's own tag input shows each value, offers suggestions as a datalist a
   expect(tags!.component).toBe(parts.root);
   expect(tags!.props).toMatchObject({
     alwaysEditing: true,
+    class: 'sc-settings-tags',
     disabled: false,
     modelValue: ['SD 1.5'],
   });
@@ -156,7 +160,11 @@ test("Comfy's complete tag editor takes the values itself and the suggesting fie
   ) as Node;
   const [tags, list] = host.children as Node[];
   expect(tags!.component).toBe(editor);
-  expect(tags!.props).toMatchObject({ alwaysEditing: true, modelValue: ['SD 1.5'] });
+  expect(tags!.props).toMatchObject({
+    alwaysEditing: true,
+    class: 'sc-settings-tags',
+    modelValue: ['SD 1.5'],
+  });
   const [field] = (tags!.children as { input(scope: unknown): Node[] }).input({ isEmpty: true });
   expect(field!.component).toBe(input);
   expect(field!.props).toMatchObject({ isEmpty: true, list: 'suggestions-2' });

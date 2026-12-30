@@ -318,6 +318,10 @@
     "product CSS custom property --sc-console-height",
     "product CSS custom property --sc-console-inset"
   ],
+  "frontend/comfyui/ui/controls/ComfySettingsControlStyles.ts": [
+    "native CSS consumer --p-select-focus-border-color",
+    "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts"
+  ],
   "frontend/comfyui/ui/controls/ComfySettingsSession.ts": [
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts",
     "owner import frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
@@ -1125,7 +1129,8 @@
     "host member app.loadGraphData",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
     "owner import frontend/comfyui/ui/core/ComfyTrackedDocument.ts",
-    "owner import frontend/comfyui/ui/core/ComfyWorkflowStore.ts"
+    "owner import frontend/comfyui/ui/core/ComfyWorkflowStore.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyGraphIdentity.ts"
   ],
   "frontend/comfyui/ui/core/ComfyWorkflowStore.ts": [
     "host open workflows openWorkflows",
@@ -7529,6 +7534,7 @@
     "product CSS custom property --sugarcubes-masonry-surface"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonrySectionView.ts": [
+    "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts"
   ],
   "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts": [
