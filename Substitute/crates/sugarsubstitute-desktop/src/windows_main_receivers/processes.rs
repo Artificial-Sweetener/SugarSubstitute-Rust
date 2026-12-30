@@ -6,9 +6,9 @@ use super::*;
 
 /// Take in the browser's word that one of its processes failed.
 ///
-/// The browser starts its graphics, network, storage and other helpers again by itself, an
-/// embedded frame that lost its process says so in its own place, and a page that does not answer
-/// for a while may still be working. The page and everything on it outlive all of these.
+/// The browser starts its network, storage and other helpers again by itself, an embedded frame
+/// that lost its process says so in its own place, and a page that does not answer for a while may
+/// still be working. The page and everything on it outlive all of these.
 pub(super) fn observe(
     events: &Events,
     args: Option<&ICoreWebView2ProcessFailedEventArgs>,
@@ -30,10 +30,14 @@ pub(super) fn observe(
     Ok(())
 }
 
+/// The graphics process holds what every canvas of the page shows. The browser starts it again, but
+/// the graph, a 3D view or a drawing stays blank until something happens to draw it once more, so
+/// the page is loaded again.
 fn ends_page(kind: COREWEBVIEW2_PROCESS_FAILED_KIND) -> bool {
     [
         COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
         COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED,
+        COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED,
     ]
     .contains(&kind)
 }
@@ -43,7 +47,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_the_end_of_the_browser_or_of_the_pages_own_process_ends_the_page() {
+    fn only_the_end_of_a_process_that_holds_the_page_ends_the_page() {
         for (kind, ends) in [
             (COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED, true),
             (COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED, true),
@@ -51,7 +55,7 @@ mod tests {
             (COREWEBVIEW2_PROCESS_FAILED_KIND_FRAME_RENDER_PROCESS_EXITED, false),
             (COREWEBVIEW2_PROCESS_FAILED_KIND_UTILITY_PROCESS_EXITED, false),
             (COREWEBVIEW2_PROCESS_FAILED_KIND_SANDBOX_HELPER_PROCESS_EXITED, false),
-            (COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED, false),
+            (COREWEBVIEW2_PROCESS_FAILED_KIND_GPU_PROCESS_EXITED, true),
             (COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_PLUGIN_PROCESS_EXITED, false),
             (COREWEBVIEW2_PROCESS_FAILED_KIND_PPAPI_BROKER_PROCESS_EXITED, false),
             (COREWEBVIEW2_PROCESS_FAILED_KIND_UNKNOWN_PROCESS_EXITED, false),
