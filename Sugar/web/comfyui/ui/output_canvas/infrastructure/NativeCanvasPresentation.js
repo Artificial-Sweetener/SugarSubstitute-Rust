@@ -230,6 +230,7 @@ export class NativeCanvasPresentation {
                         continue;
                     }
                     binding.prepared = true;
+                    this.options.surfaced?.();
                 }
                 if (!this.#current(binding, desired))
                     continue;

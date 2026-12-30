@@ -13,7 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Prove a card opening Input gives the committed native canvas keyboard focus and its keys. */
+/** Prove what the canvas route hears from the native canvas, and what it asks of it. */
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { NativeCanvasAttachment } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/NativeCanvasAttachment.js';
 import { CanvasSurfaceGeometryObserver } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/CanvasSurfaceGeometryObserver.js';
@@ -31,6 +31,7 @@ import {
   previewGeometry,
   settleNativePreview as settle,
 } from '../support/NativeCanvasPreviewFixture.js';
+import type { CanvasSurfaceHost } from '../../../integrations/contracts/CanvasSurface.js';
 import type { CanvasRouteState } from '../../../frontend/comfyui/ui/output_canvas/domain/CanvasRoute.js';
 
 const retirements: (() => Promise<void>)[] = [];
@@ -68,6 +69,7 @@ function fixture(staged: boolean, options: { route?: CanvasRouteState; empty?: b
     surfaced,
   };
   const host = nativePreviewHost(options.empty === true);
+  let offered: CanvasSurfaceHost | null = host.host;
   const surface = new NativeCanvasAttachment(root, {
     previewFrame: () => null,
     address,
@@ -79,7 +81,7 @@ function fixture(staged: boolean, options: { route?: CanvasRouteState; empty?: b
     catalog: () => catalog,
     accepts: () => views.accepts(address),
     acceptsPreparation: () => staged && views.acceptsPreparation(address),
-    nativeSurface: () => host.host,
+    nativeSurface: () => offered,
     connected: () => true,
     route,
     report: () => {},
@@ -105,17 +107,48 @@ function fixture(staged: boolean, options: { route?: CanvasRouteState; empty?: b
     retire,
     requests,
     surfaced,
+    /** Change the surface the application offers, as when the connection to ComfyUI returns. */
+    offer: (next: CanvasSurfaceHost | null) => {
+      offered = next;
+      surface.refresh();
+    },
     request: () => {
       for (const listener of requests) listener();
     },
   };
 }
 
-test('a new native surface tells the route it took over, once, so Input is shown on it again', () => {
+test('every surface the application offers is told to the route once, when it is ready', async () => {
   const f = fixture(false);
+  expect(f.surfaced).not.toHaveBeenCalled();
+  f.host.respond(0, 'ready');
+  await settle();
   expect(f.surfaced).toHaveBeenCalledTimes(1);
   f.surface.refresh();
+  await settle();
   expect(f.surfaced).toHaveBeenCalledTimes(1);
+
+  // A short break of the connection takes the surface away and offers another, equally empty one.
+  f.offer(null);
+  for (const [index, record] of f.host.pending.entries())
+    if (!record.settled)
+      f.host.respond(
+        index,
+        f.host.calls[index]?.type === 'surface.release' ? 'applied' : 'cancelled',
+      );
+  await settle();
+  expect(f.surfaced).toHaveBeenCalledTimes(1);
+  const next = nativePreviewHost();
+  f.offer(next.host);
+  await settle();
+  expect(next.calls.map((call) => call.type)).toEqual(['surface.prepare']);
+  next.respond(0, 'ready');
+  await settle();
+  expect(f.surfaced).toHaveBeenCalledTimes(2);
+  f.offer(null);
+  for (const [index, record] of next.pending.entries())
+    if (!record.settled) next.respond(index, 'applied');
+  await settle();
 });
 
 test('a focus request moves keyboard focus from the card to the canvas viewport', () => {

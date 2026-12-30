@@ -212,6 +212,7 @@ export class NativeCanvasAttachment {
             },
             inspection: (item, compared) => this.#inspection.restore(item, compared, canvasInspectionSlot({ sourceId: item.provenance.sourceId, batchIndex: item.batchIndex }, item, this.#catalog)),
             inputShown: () => this.#inputShown(),
+            surfaced: () => options.route?.surfaced(),
             report: (error) => options.report(new CanvasPaneFailure(error), null),
         });
         this.#inspection = new NativeCanvasInspection({
@@ -282,8 +283,6 @@ export class NativeCanvasAttachment {
             this.#ready = true;
             this.#resize(this.#geometry.read());
             this.refresh();
-            // This surface starts empty in the host; the route shows its Input document on it again.
-            options.route?.surfaced();
         }
         catch (error) {
             this.#close();

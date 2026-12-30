@@ -55,6 +55,11 @@ export interface NativeCanvasPresentationOptions extends NativeCanvasPreviewCont
    * is withdrawn and admits no bytes until the Output route returns.
    */
   inputShown?(): boolean;
+  /**
+   * A surface of the host is ready and still empty. The host offers a new one whenever its canvas
+   * was away, such as after ComfyUI restarted, so this may happen more than once.
+   */
+  surfaced?(): void;
   /** The host now presents this surface, or no longer does. */
   hosted?(): void;
   /** Republish material readiness after native geometry, frame commit or visibility changes. */
