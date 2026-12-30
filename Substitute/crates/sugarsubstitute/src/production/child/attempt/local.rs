@@ -7,7 +7,6 @@ use crate::production::child::requests::WithdrawnRequest;
 /// Only the owning native callback can supply absence; publication cannot manufacture it.
 pub(in crate::production::child) struct LocalAttemptRetirement {
     identity: MainIdentity,
-    original: Moment,
     withdrawn: Option<WithdrawnRequest>,
     native: Option<channel::write::UnissuedAcquisition>,
     absence: Option<MainIdentity>,
@@ -62,11 +61,9 @@ impl ProductionChild {
         {
             return Err("Original native withdrawal admission changed".into());
         }
-        let original = self.attempt.as_ref().ok_or("Original cleanup absent")?.original;
         self.attempt.as_mut().ok_or("Original cleanup absent")?.local =
             Some(LocalAttemptRetirement {
                 identity: self.identity,
-                original,
                 withdrawn,
                 native,
                 absence: None,
@@ -113,7 +110,6 @@ impl ProductionChild {
                     proof.header() != native.header || proof.original() != native.original
                 })
         }) || local.identity != self.identity
-            || local.original != attempt.original
             || local.withdrawn.as_ref().is_some_and(|proof| {
                 Some(proof.header()) != self.acquisition_header
                     || self

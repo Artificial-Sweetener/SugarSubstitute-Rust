@@ -3,7 +3,11 @@
 //! Keep kernel-verified helper facts separate from process and storage authority.
 use crate::lifecycle_pipe::LifecyclePipeOperationId;
 use std::fmt;
-use sugarsubstitute_contracts::{backend_custody::BackendCustodyKey, lifecycle::ProcessKey};
+use sugarsubstitute_contracts::{
+    backend_custody::BackendCustodyKey,
+    execution::{AdmissionError, ExecutionError, Moment, Operation},
+    lifecycle::ProcessKey,
+};
 /// Kernel-verified connection facts; construction is private to the transport owner.
 /// Facts grant no termination, profile, resource or UI-loop authority.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -34,6 +38,31 @@ impl VerifiedBackendCustodyPeer {
     /// Return the verified Windows session identity.
     pub const fn session_id(self) -> u32 {
         self.session
+    }
+}
+/// Who decides when a helper's clean-up must be over.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum BackendCustodyCutoff {
+    /// The running coordinator decides; [`Moment::OPEN_ENDED`] waits for the outcome, because
+    /// the coordinator still holds what this helper needs until its own part is done.
+    Given(Moment),
+    /// The coordinator is gone, so this helper gives itself fifteen seconds.
+    Alone,
+}
+impl BackendCustodyCutoff {
+    /// The end of a clean-up that begins at `now`.
+    /// # Errors
+    /// Rejects an overflowing clock.
+    pub(crate) fn until(self, now: Moment) -> Result<Moment, AdmissionError> {
+        match self {
+            Self::Given(until) => Ok(until),
+            Self::Alone => now.checked_add(std::time::Duration::from_secs(15)).map_err(|cause| {
+                AdmissionError::Unexpected(ExecutionError::new(
+                    Operation::NativeLifecycle,
+                    Box::new(cause),
+                ))
+            }),
+        }
     }
 }
 /// Transfer one bounded actual transport fact, separately from terminal delivery.

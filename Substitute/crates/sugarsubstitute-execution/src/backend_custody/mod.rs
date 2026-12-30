@@ -36,6 +36,7 @@ pub use permit::BackendCustodyWorkerPermit;
 pub use start::BackendCustodyWorkerStart;
 pub use submission::{BACKEND_CUSTODY_POOL_BYTES, BackendCustodyWorkerAdmissionError};
 pub use types::{
-    BackendCustodyPipeObservation, BackendCustodyPipeReport, VerifiedBackendCustodyPeer,
+    BackendCustodyCutoff, BackendCustodyPipeObservation, BackendCustodyPipeReport,
+    VerifiedBackendCustodyPeer,
 };
 pub use worker::{BackendCustodyWorkerFailure, BackendCustodyWorkerReport};

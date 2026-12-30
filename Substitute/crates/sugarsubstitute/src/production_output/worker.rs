@@ -17,9 +17,6 @@ pub(super) fn check(context: &JobContext) -> Result<(), OutputError> {
     if context.cancellation_requested() {
         return Err(OutputError::Cancelled);
     }
-    if context.deadline().is_none_or(|deadline| context.now() >= deadline) {
-        return Err(OutputError::Deadline);
-    }
     Ok(())
 }
 pub(super) fn parse(

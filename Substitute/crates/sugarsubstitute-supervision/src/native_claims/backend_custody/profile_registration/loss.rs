@@ -6,12 +6,13 @@ impl ProfileRegistration {
     /// Select capture only for the authenticated recovery purpose after actual root adoption.
     pub(in crate::native_claims::backend_custody) fn owner_lost(
         &mut self,
-        until: Moment,
+        cutoff: BackendCustodyCutoff,
     ) -> Result<(), ClaimError> {
-        if self.cleaning || self.capture_wait || self.settled {
+        // A family handed over to this helper keeps the end its coordinator gave it.
+        if self.capture_wait || self.settled || self.relinquished.is_some() {
             return Ok(());
         }
-        if self.recovery_grant.is_some() && self.root_adopted {
+        if !self.cleaning && self.recovery_grant.is_some() && self.root_adopted {
             let until = self
                 .slot
                 .turn()?
@@ -24,7 +25,7 @@ impl ProfileRegistration {
             self.capture_wait = true;
             return Ok(());
         }
-        self.stop(until)
+        self.stop(cutoff)
     }
     /// Timer delivery alone authorizes no close; the same occupied turn checks its source.
     pub(in crate::native_claims::backend_custody) fn advance_owner_loss(
@@ -41,7 +42,7 @@ impl ProfileRegistration {
         {
             return Ok(());
         }
-        self.stop(Moment::from_nanos(u64::MAX))?;
+        self.stop(BackendCustodyCutoff::Alone)?;
         self.recovery_settle_until = Some(self.slot.cleanup_proof()?.until());
         self.capture_wait = false;
         Ok(())

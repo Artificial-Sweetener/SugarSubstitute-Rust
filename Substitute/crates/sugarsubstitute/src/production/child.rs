@@ -440,7 +440,6 @@ impl ProductionChild {
                 .as_ref()
                 .filter(|_| !self.shutdown.closing())
                 .and_then(|reload| reload.deadline()),
-            self.attempt.as_ref().and_then(attempt::AttemptCleanup::deadline),
             self.panel
                 .as_ref()
                 .filter(|_| !self.shutdown.closing())

@@ -52,20 +52,15 @@ fn actual_pending_reservation_ingests_stdout_stderr_into_one_charged_source_befo
             lease: lease.id,
         },
     };
-    let mut constructor = OutputOwner::submit_new(
-        &rig.client,
-        &rig.scope,
-        JobId::new(1)?,
-        binding,
-        Moment::from_nanos(100),
-    )?;
+    let mut constructor =
+        OutputOwner::submit_new(&rig.client, &rig.scope, JobId::new(1)?, binding)?;
     let owner = rig.result(&mut constructor)?;
     drop(constructor);
     assert_eq!(coordinator.resource_phase(lease.resource), Some(ResourcePhase::Preparing));
     let source = owner.source.clone();
     let mut parser = rig.client.submit_blocking(
         &rig.scope,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         move |context| {
             let _transfer = context.memory().claim(TRANSFER_BYTES).map_err(OutputError::Claim)?;
             source.check(&context)?;

@@ -42,6 +42,28 @@ fn queued_exit_can_be_prepared_after_capture_grace_without_renewing_either_deadl
     Ok(())
 }
 
+/// The coordinator answers a running window when it can: a slow disk may hold its profile work or
+/// ComfyUI for minutes, and the window ends its wait with the answer or with the connection.
+#[test]
+fn a_running_window_waits_for_its_coordinator_without_a_clock() -> Result<()> {
+    let (mut child, owner, clock) = super::super::test_support::child()?;
+    let client = owner.client();
+    child.bootstrap.channel_mut().output_polling_fixture(&client, ConnectionId::new(1)?)?;
+    let activity = Control::Activity {
+        revision: NonZeroU64::new(1).ok_or("Revision absent")?,
+        activity: UiWatchdogActivity::VisibleActive,
+    };
+    for control in [activity, Control::CheckForUpdates, Control::MainRetired(child.identity)] {
+        let request = child.prepare_control(control)?;
+        let channel = child.bootstrap.channel_mut();
+        channel.admitted_fixture(request.header)?;
+        clock.0.fetch_add(600_000_000_000, Ordering::SeqCst);
+        channel.received_fixture(request.header)?;
+        channel.consume_reply(request.header)?;
+    }
+    Ok(())
+}
+
 #[test]
 fn notification_queue_contention_does_not_restart_its_original_interval() -> Result<()> {
     let mut state = ChildShutdown::new();

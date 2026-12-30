@@ -58,14 +58,13 @@ impl ChildOutput {
         scope: &Scope,
         id: JobId,
         binding: OutputBinding,
-        original: Moment,
     ) -> Result<()> {
         if self.closed || self.binding.is_some() || self.job.is_some() || self.terminal.is_some() {
             return Err("Managed output constructor duplicated".into());
         }
         self.binding = Some(binding);
         self.provisional = true;
-        self.job = Some(OutputOwner::submit_new(client, scope, id, binding, original)?);
+        self.job = Some(OutputOwner::submit_new(client, scope, id, binding)?);
         Ok(())
     }
     pub(super) fn capture(&mut self, batch: &CompletionBatch) {
@@ -312,7 +311,12 @@ impl ProductionChild {
                 return Ok(());
             }
             let client = self.client()?.clone();
-            let original = client.now()?.checked_add(Duration::from_secs(30))?;
+            // A pull of the running window is a subscription, which ends with its connection.
+            let original = if self.running_backend.is_some() {
+                Moment::OPEN_ENDED
+            } else {
+                client.now()?.checked_add(Duration::from_secs(30))?
+            };
             let header = self.bootstrap.channel_mut().prepare_request(original)?;
             let Some(owner) = self.output.owner_mut() else {
                 return Ok(());

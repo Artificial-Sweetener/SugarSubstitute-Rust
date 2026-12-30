@@ -140,7 +140,7 @@ fn fresh_actual_source_admission_preserves_old_snapshot_credit_through_worker_jo
     let source = old.source.clone();
     let mut view_job = rig.client.submit_blocking(
         &rig.scope,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         move |context| {
             let _scratch = context.memory().claim(TRANSFER_BYTES).map_err(OutputError::Claim)?;
             let state = source.state.lock().map_err(|_| OutputError::Poisoned)?;
@@ -161,13 +161,7 @@ fn fresh_actual_source_admission_preserves_old_snapshot_credit_through_worker_jo
         },
         ..b
     };
-    let mut constructor = OutputOwner::submit_new(
-        &rig.client,
-        &rig.scope,
-        JobId::new(3)?,
-        next,
-        Moment::from_nanos(100),
-    )?;
+    let mut constructor = OutputOwner::submit_new(&rig.client, &rig.scope, JobId::new(3)?, next)?;
     let mut fresh = rig.result(&mut constructor)?;
     assert_eq!(old.binding, b);
     assert_eq!(fresh.binding, next);
@@ -191,16 +185,7 @@ fn actual_closed_scope_new_source_rejection_keeps_original_owner_and_credit() ->
     let old = output(&rig)?;
     let binding = old.binding;
     rig.scope.cancel();
-    assert!(
-        OutputOwner::submit_new(
-            &rig.client,
-            &rig.scope,
-            JobId::new(2)?,
-            binding,
-            Moment::from_nanos(100)
-        )
-        .is_err()
-    );
+    assert!(OutputOwner::submit_new(&rig.client, &rig.scope, JobId::new(2)?, binding).is_err());
     assert_eq!(old.binding, binding);
     assert!(rig.scope.snapshot().reserved_bytes >= SOURCE_BYTES);
     drop(old);

@@ -279,14 +279,11 @@ closed_tokens!(StartupChallengeCause {
 });
 closed_tokens!(StartupOutputCause {
     Input,
-    Clock,
-    Time,
     Claim,
     Protocol,
     Identity,
     Order,
     Cancelled,
-    Deadline,
     Poisoned,
 } nested Terminal(parse_terminal_kind));
 closed_tokens!(StartupTimeCause { Overflow, Regression });

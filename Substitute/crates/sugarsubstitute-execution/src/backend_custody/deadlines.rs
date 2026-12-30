@@ -20,7 +20,7 @@ impl Deadlines {
     pub(crate) fn new() -> Self {
         Self { slots: [None; 65], parent: None }
     }
-    /// Replace only the renewable parent observation; cleanup cutoffs stay immutable.
+    /// Replace only the renewable parent observation; cleanup cutoffs are never renewed.
     pub(crate) fn observe_parent_at(&mut self, at: Option<Moment>) -> bool {
         if self.parent.is_some() && at.is_some() {
             return false;
@@ -29,17 +29,20 @@ impl Deadlines {
         self.parent = at;
         changed
     }
+    /// Arm a cleanup cutoff; an armed one may only come closer.
     pub(crate) fn arm(&mut self, index: usize, until: Moment) {
-        if let Some(slot) = self.slots.get_mut(index)
-            && slot.is_none()
-        {
-            *slot = Some(Entry {
-                until,
-                due: false,
-                progress: None,
-                progress_due: false,
-                capture: false,
-            });
+        match self.slots.get_mut(index) {
+            Some(Some(entry)) if !entry.capture => entry.until = entry.until.min(until),
+            Some(slot @ None) => {
+                *slot = Some(Entry {
+                    until,
+                    due: false,
+                    progress: None,
+                    progress_due: false,
+                    capture: false,
+                });
+            }
+            _ => {}
         }
     }
     /// Arm only the original recovery capture stage on an unused timer cell.
@@ -159,5 +162,16 @@ mod tests {
         assert!(deadlines.observe_parent_at(None));
         assert_eq!(deadlines.scan(Moment::from_nanos(15)), (None, true));
         assert!(deadlines.due(64));
+    }
+    #[test]
+    fn a_cleanup_cutoff_comes_closer_and_never_moves_away() {
+        let mut deadlines = Deadlines::new();
+        deadlines.arm(3, Moment::OPEN_ENDED);
+        assert_eq!(deadlines.scan(Moment::from_nanos(1)), (Some(Moment::OPEN_ENDED), false));
+        deadlines.arm(3, Moment::from_nanos(15));
+        deadlines.arm(3, Moment::from_nanos(40));
+        assert_eq!(deadlines.scan(Moment::from_nanos(14)), (Some(Moment::from_nanos(15)), false));
+        assert_eq!(deadlines.scan(Moment::from_nanos(15)), (None, true));
+        assert!(deadlines.due(3));
     }
 }

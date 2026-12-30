@@ -46,7 +46,6 @@ fn bytes(header: WireHeader, reply: ReplyOutcome<'_>) -> TestResult<Vec<u8>> {
 #[test]
 fn output_and_storage_progress_during_managed_image_acquisition() -> TestResult {
     let mut rig = Rig::new()?;
-    let until = Moment::from_nanos(100);
     let hold = |id, class| -> TestResult<_> {
         let entered = Arc::new(Gate::default());
         let returned = Arc::new(Gate::default());
@@ -54,7 +53,7 @@ fn output_and_storage_progress_during_managed_image_acquisition() -> TestResult 
         let started = entered.clone();
         let job = rig.client.submit_blocking(
             &rig.scope,
-            JobSpec { class, ..spec(JobId::new(id)?, until, TRANSFER_BYTES) },
+            JobSpec { class, ..spec(JobId::new(id)?, TRANSFER_BYTES) },
             move |_| {
                 started.open();
                 returned.wait().map_err(|_| OutputError::Poisoned)
@@ -67,16 +66,13 @@ fn output_and_storage_progress_during_managed_image_acquisition() -> TestResult 
     let (mut acquisition, release_acquisition) = hold(2, JobClass::ImageAcquisition)?;
     let mut reply = rig.client.submit_blocking(
         &rig.scope,
-        spec(JobId::new(3)?, until, TRANSFER_BYTES),
+        spec(JobId::new(3)?, TRANSFER_BYTES),
         |context| worker::check(&context),
     )?;
     rig.result(&mut reply)?;
     let mut save = rig.client.submit_blocking(
         &rig.scope,
-        JobSpec {
-            class: JobClass::InfrastructureOrdinary,
-            ..spec(JobId::new(4)?, until, TRANSFER_BYTES)
-        },
+        JobSpec { class: JobClass::InfrastructureOrdinary, ..spec(JobId::new(4)?, TRANSFER_BYTES) },
         |context| worker::check(&context),
     )?;
     rig.result(&mut save)?;
@@ -87,7 +83,7 @@ fn output_and_storage_progress_during_managed_image_acquisition() -> TestResult 
     rig.finish()
 }
 
-/// Ordinary storage work must leave room for a finite reply before its original deadline.
+/// Ordinary storage work must leave room for a reply.
 #[test]
 fn output_progresses_while_ordinary_infrastructure_is_occupied() -> TestResult {
     let mut rig = Rig::new()?;
@@ -95,13 +91,9 @@ fn output_progresses_while_ordinary_infrastructure_is_occupied() -> TestResult {
     let returned = Arc::new(Gate::default());
     let release = Release(returned.clone());
     let started = entered.clone();
-    let until = Moment::from_nanos(100);
     let mut acquisition = rig.client.submit_blocking(
         &rig.scope,
-        JobSpec {
-            class: JobClass::InfrastructureOrdinary,
-            ..spec(JobId::new(1)?, until, TRANSFER_BYTES)
-        },
+        JobSpec { class: JobClass::InfrastructureOrdinary, ..spec(JobId::new(1)?, TRANSFER_BYTES) },
         move |_| {
             started.open();
             returned.wait().map_err(|_| OutputError::Poisoned)
@@ -110,7 +102,7 @@ fn output_progresses_while_ordinary_infrastructure_is_occupied() -> TestResult {
     entered.wait()?;
     let mut reply = rig.client.submit_blocking(
         &rig.scope,
-        spec(JobId::new(2)?, until, TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         |context| worker::check(&context),
     )?;
     // Only one slot remains. The next eligible lifecycle job fences all earlier eligible work.
@@ -118,7 +110,7 @@ fn output_progresses_while_ordinary_infrastructure_is_occupied() -> TestResult {
         &rig.scope,
         JobSpec {
             class: JobClass::InfrastructureLifecycle,
-            ..spec(JobId::new(3)?, until, TRANSFER_BYTES)
+            ..spec(JobId::new(3)?, TRANSFER_BYTES)
         },
         |context| worker::check(&context),
     )?;
@@ -128,8 +120,49 @@ fn output_progresses_while_ordinary_infrastructure_is_occupied() -> TestResult {
     rig.result(&mut acquisition)?;
     let completion = completion.ok_or("Reply blocked behind ordinary acquisition")?;
     assert!(matches!(completion.outcome, JobOutcome::Success(())));
-    assert_eq!(completion.spec.deadline, Some(until));
     drop(completion);
+    rig.finish()
+}
+
+/// Slow storage can hold every worker for minutes. The reply waits for its turn and is read then.
+#[test]
+fn a_reply_is_read_however_long_it_waited_for_a_worker() -> TestResult {
+    let mut rig = Rig::new()?;
+    let mut output = output(&rig)?;
+    let hold = |id| -> TestResult<_> {
+        let entered = Arc::new(Gate::default());
+        let returned = Arc::new(Gate::default());
+        let release = Release(returned.clone());
+        let started = entered.clone();
+        let job = rig.client.submit_blocking(
+            &rig.scope,
+            spec(JobId::new(id)?, TRANSFER_BYTES),
+            move |_| {
+                started.open();
+                returned.wait().map_err(|_| OutputError::Poisoned)
+            },
+        )?;
+        entered.wait()?;
+        Ok((job, release))
+    };
+    let (mut first, release_first) = hold(2)?;
+    let (mut second, release_second) = hold(3)?;
+    let h = header(binding()?, 2)?;
+    output.prepare_pull(h, Moment::from_nanos(100))?;
+    output.admitted_request(h)?;
+    let pending = output.pending.ok_or("Pull missing")?;
+    output.read(&rig.client, &rig.scope, JobId::new(4)?, pending)?;
+    rig.pass(std::time::Duration::from_secs(600))?;
+    drop(release_first);
+    drop(release_second);
+    rig.notice(&mut output)?;
+    let cause = output.take_applied().err().ok_or("The absent frame was read")?;
+    assert!(matches!(cause, OutputError::Terminal(TerminalKind::Failure)), "{cause:?}");
+    // The worker ran and gave its own answer: this test hands it no frame.
+    assert!(matches!(output.failure(), Some(OutputError::Order)));
+    assert!(matches!(rig.ended(&mut first)?.outcome, JobOutcome::Success(())));
+    assert!(matches!(rig.ended(&mut second)?.outcome, JobOutcome::Success(())));
+    drop(output);
     rig.finish()
 }
 
@@ -248,7 +281,7 @@ fn worker_boundary(failure: Option<OutputError>) -> TestResult {
     // actual finite completion and owner consumption are the production implementations.
     output.job = Some(rig.client.submit_blocking_owned_input(
         &rig.scope,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         &mut input,
         move |(source, returned), context| {
             source.check(&context)?;
@@ -314,7 +347,7 @@ fn successful_worker_completed_before_close_retains_actual_success_without_ack()
     let mut source = Some(output.source.clone());
     output.job = Some(rig.client.submit_blocking_owned_input(
         &rig.scope,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         &mut source,
         |source, context| {
             source.check(&context)?;

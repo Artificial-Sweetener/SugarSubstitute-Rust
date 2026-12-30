@@ -81,7 +81,7 @@ impl CoordinatorAuthority {
             scope,
             jobs,
             setup_storage::SELECTION_PUBLICATION_RESERVATION_BYTES,
-            crate::job_deadline::OPEN_ENDED,
+            Moment::OPEN_ENDED,
         )?;
         let decision = publication::Decision::Finish(self.installation.verdict());
         if let Err(cause) =

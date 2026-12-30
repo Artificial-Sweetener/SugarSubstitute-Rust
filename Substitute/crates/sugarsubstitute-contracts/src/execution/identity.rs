@@ -96,6 +96,13 @@ impl Error for TimeError {}
 pub struct Moment(u64);
 
 impl Moment {
+    /// The deadline of work that ends on its outcome and not on a clock, for callees that demand
+    /// a finite admitted deadline.
+    ///
+    /// It lies a century past the clock's epoch, so elapsed time never reaches it, yet it stays
+    /// representable in every conversion applied to a deadline. Cancelling the work's scope still
+    /// ends it, so a slow disk or host delays the work instead of failing it.
+    pub const OPEN_ENDED: Self = Self(100 * 365 * 24 * 3_600 * 1_000_000_000);
     /// Construct a moment from monotonic nanoseconds in the owner's clock epoch.
     pub const fn from_nanos(nanoseconds: u64) -> Self {
         Self(nanoseconds)

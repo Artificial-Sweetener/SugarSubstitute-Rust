@@ -24,7 +24,8 @@ impl ParentLifecycle {
         )
     }
 
-    /// Decode an ordinary request against its connection admission interval.
+    /// Take the cutoff an ordinary request states. A starting window states its connection budget;
+    /// a running one waits for its answer and states none that time could reach.
     pub(super) fn deadline(
         &self,
         header: WireHeader,
@@ -34,31 +35,7 @@ impl ParentLifecycle {
             header.deadline_qpc,
             self.original.frequency(),
         )?)?;
-        let now = resources.execution.client.now()?;
-        Self::bounded_deadline(until, now, resources)
-    }
-
-    /// Validate one decoded interval without sampling another native deadline.
-    pub(super) fn bounded_deadline(
-        until: Moment,
-        now: Moment,
-        resources: &ParentResources<'_, '_>,
-    ) -> Result<Moment> {
-        let kind = match resources.target {
-            sugarsubstitute_contracts::lifecycle::BackendTarget::Managed(_) => {
-                sugarsubstitute_application::startup::ConnectionBudgetKind::Managed
-            }
-            sugarsubstitute_contracts::lifecycle::BackendTarget::Attached(_) => {
-                sugarsubstitute_application::startup::ConnectionBudgetKind::Attached
-            }
-        };
-        // This checks a supplied interval's bound. The accepted header/Moment are
-        // cached once; this upper-bound calculation never replaces that cutoff.
-        let maximum = sugarsubstitute_application::startup::ConnectionBudget::new(kind, now)?;
-        if until > maximum.until() || now >= until {
-            return Err(LifecyclePipeError::DeadlineExpired.into());
-        }
-        Ok(until)
+        live_cutoff(until, resources.execution.client.now()?)
     }
 
     /// Admit frontend work against the retained frontend cutoff, independent of connection mode.
@@ -77,6 +54,14 @@ impl ParentLifecycle {
             self.main.snapshot().frontend_until.ok_or(ParentError::WrongPhase)?,
         )
     }
+}
+
+/// Accept a stated cutoff while it remains live.
+pub(super) fn live_cutoff(until: Moment, now: Moment) -> Result<Moment> {
+    if now >= until {
+        return Err(LifecyclePipeError::DeadlineExpired.into());
+    }
+    Ok(until)
 }
 
 /// Accept only the exact admitted handshake deadline while it remains live.
@@ -130,6 +115,17 @@ mod tests {
             )
             .is_err()
         );
+        Ok(())
+    }
+
+    /// The window waits for its coordinator as long as a slow PC needs, so neither the length of
+    /// its wait nor the kind of its ComfyUI can refuse a request.
+    #[test]
+    fn a_running_window_may_ask_without_a_clock() -> Result<()> {
+        let now = Moment::from_nanos(1_000_000_000);
+        let open = Moment::OPEN_ENDED;
+        assert_eq!(live_cutoff(open, now)?, open);
+        assert!(live_cutoff(now, now).is_err());
         Ok(())
     }
 

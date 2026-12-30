@@ -261,8 +261,8 @@ fn child_delivery_keeps_the_child_step_and_projects_the_child_owned_category()
         (Step::Channel, authored, Code::Opaque),
         (
             Step::Output,
-            Box::new(crate::production_output::OutputError::Deadline) as Box<dyn Error>,
-            Code::Output(StartupOutputCause::Deadline),
+            Box::new(crate::production_output::OutputError::Poisoned) as Box<dyn Error>,
+            Code::Output(StartupOutputCause::Poisoned),
         ),
         (
             Step::Panel,

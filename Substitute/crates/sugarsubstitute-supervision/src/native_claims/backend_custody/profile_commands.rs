@@ -9,7 +9,9 @@ use sugarsubstitute_contracts::{
     },
     execution::{CounterDeadline, JobContext},
 };
-use sugarsubstitute_execution::backend_custody::{BackendCustodyMemory, BackendCustodyWake};
+use sugarsubstitute_execution::backend_custody::{
+    BackendCustodyCutoff, BackendCustodyMemory, BackendCustodyWake,
+};
 impl State {
     /// Apply only profile-purpose frames already admitted by the authentic session owner.
     pub(super) fn apply_profile(
@@ -111,7 +113,7 @@ impl State {
                     .flatten()
                     .find(|entry| entry.profile() == Some(profile))
                     .ok_or_else(|| ClaimError::invalid("profile_custody_owner"))?;
-                entry.stop(until)?;
+                entry.stop(BackendCustodyCutoff::Given(until))?;
                 self.reply_until = Some(until);
                 return Ok(None);
             }

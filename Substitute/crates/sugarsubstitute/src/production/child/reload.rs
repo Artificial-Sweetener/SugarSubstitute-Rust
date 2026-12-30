@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Replace one current native frontend through actual retirement and the same retained backend lease.
 use super::*;
-use std::time::Duration;
 use sugarsubstitute_application::startup::{ConnectionBudget, ConnectionBudgetKind, StartupPhase};
 use sugarsubstitute_desktop::MainReloadReason;
 use sugarsubstitute_supervision::lifecycle_protocol::{
@@ -12,7 +11,7 @@ use sugarsubstitute_supervision::lifecycle_protocol::{
 #[derive(Clone, Copy)]
 enum Stage {
     Retiring,
-    Request { header: WireHeader, admitted: bool },
+    Request { header: WireHeader, until: Moment, admitted: bool },
     Granted,
 }
 /// Fixed correlation only. Native, profile, source and backend authority stay with their owners.
@@ -20,19 +19,16 @@ pub(super) struct FrontendReload {
     previous: MainIdentity,
     next: MainIdentity,
     lease: LeaseReference,
-    until: Moment,
     origin: Option<sugarsubstitute_contracts::configuration::LoopbackOrigin>,
     stage: Stage,
 }
 impl FrontendReload {
-    pub(super) const fn until(&self) -> Moment {
-        self.until
-    }
-    /// Retain finite retirement/write admission; an admitted readiness reply waits for lifecycle.
+    /// Only sending the request is bounded. The old page closes in its own time, and an admitted
+    /// readiness reply waits for lifecycle.
     pub(super) fn deadline(&self) -> Option<Moment> {
         match self.stage {
-            Stage::Retiring | Stage::Request { admitted: false, .. } => Some(self.until),
-            Stage::Request { admitted: true, .. } | Stage::Granted => None,
+            Stage::Request { until, admitted: false, .. } => Some(until),
+            Stage::Retiring | Stage::Request { admitted: true, .. } | Stage::Granted => None,
         }
     }
     pub(super) const fn granted(&self) -> bool {
@@ -179,12 +175,10 @@ impl ProductionChild {
                 identity.navigation.get().checked_add(1).ok_or("Navigation exhausted")?,
             )?,
         };
-        let until = self.client()?.now()?.checked_add(Duration::from_secs(15))?;
         self.reload = Some(FrontendReload {
             previous: identity,
             next,
             lease,
-            until,
             stage: Stage::Retiring,
             origin: None,
         });
@@ -208,7 +202,7 @@ impl ProductionChild {
             return Ok(());
         };
         let (header, admitted) = match reload.stage {
-            Stage::Request { header, admitted } => (header, admitted),
+            Stage::Request { header, admitted, .. } => (header, admitted),
             Stage::Retiring | Stage::Granted if !self.shutdown.closing() => {
                 self.reload = None;
                 return Ok(());
@@ -311,16 +305,15 @@ impl ProductionChild {
             let header = self.bootstrap.channel_mut().prepare_request(until)?;
             self.bootstrap.channel_mut().frontend_reload(header)?;
             let reload = self.reload.as_mut().ok_or("Reload absent")?;
-            reload.until = until;
             reload.lease = lease;
             reload.origin = prepared.session().connection_origin();
-            reload.stage = Stage::Request { header, admitted: false };
+            reload.stage = Stage::Request { header, until, admitted: false };
         }
         let reload = self.reload.as_ref().ok_or("Reload absent")?;
-        let Stage::Request { header, admitted } = reload.stage else {
+        let Stage::Request { header, until, admitted } = reload.stage else {
             return Ok(());
         };
-        let (until, next, lease) = (reload.until, reload.next, reload.lease);
+        let (next, lease) = (reload.next, reload.lease);
         if !admitted {
             if !self.bootstrap.channel_mut().try_send(
                 &WireMessage { header, payload: WirePayload::Reload { lease, identity: next } },
@@ -329,7 +322,7 @@ impl ProductionChild {
                 return Ok(());
             }
             self.reload.as_mut().ok_or("Reload absent")?.stage =
-                Stage::Request { header, admitted: true };
+                Stage::Request { header, until, admitted: true };
         }
         if self.bootstrap.channel_mut().received_header()? != Some(header) {
             return Ok(());

@@ -7,7 +7,7 @@
 //! from the watchdog's latched suspicion or from an owned blocking probe of the desktop's
 //! windows, never from elapsed time.
 use super::*;
-use sugarsubstitute_contracts::execution::{ExecutionPort, Scope};
+use sugarsubstitute_contracts::execution::{ExecutionPort, Moment, Scope};
 use sugarsubstitute_desktop::{ProcessError, ProcessResponsiveness};
 use sugarsubstitute_execution::{ExecutionClient, windows_lifecycle_pipe::VerifiedLifecyclePeer};
 
@@ -37,7 +37,8 @@ impl ResponsivenessProbe {
     /// Return the probe's answer for `target` once its blocking job has completed, submitting
     /// it first. The job's completion wakes the coordinator, so no turn waits on the desktop.
     /// An answer or a job in flight for another identity is never reported for `target`: the
-    /// stale job is left to finish under its own bound and its answer is discarded.
+    /// stale job is left to finish and its answer is discarded. The job waits at most one second
+    /// per window, but as long as it takes for a worker.
     pub(in crate::production) fn observe(
         &mut self,
         target: (u32, u64),
@@ -72,7 +73,7 @@ impl ResponsivenessProbe {
                 id: jobs.allocate()?,
                 operation: Operation::NativeLifecycle,
                 class: JobClass::InfrastructureLifecycle,
-                deadline: Some(client.now()?.checked_add(PROBE_JOB_BOUND)?),
+                deadline: Some(Moment::OPEN_ENDED),
                 reservation_bytes: 4096,
                 replacement: None,
             },
@@ -92,9 +93,6 @@ impl ResponsivenessProbe {
         *self = Self::default();
     }
 }
-/// The probe waits at most one second per window; this bounds the job, not the decision.
-const PROBE_JOB_BOUND: std::time::Duration = std::time::Duration::from_secs(30);
-
 /// What a repeated launch does with the existing desktop's current state.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum Decision {

@@ -230,23 +230,6 @@ fn original_pending_settlement_requires_written_progress_and_exact_attempt() -> 
         acq.settlement_lease(copied_binding(lease), identity()?, request, Some(lease), None)
             .is_err()
     );
-    // Expired cleanup cannot acknowledge or erase the retained reservation.
-    let cleanup_header = WireHeader { request: Some(RequestId::new(4001)?), ..h };
-    let (index, _) = parent.requests.admit(cleanup_header, b"original expired cleanup")?;
-    assert!(
-        parent
-            .prepare_attempt_cleanup(
-                index,
-                identity()?,
-                request,
-                Moment::from_nanos(200),
-                Moment::from_nanos(200),
-                false
-            )
-            .is_err()
-    );
-    assert!(parent.attempt_cleanup.is_none());
-    assert!(parent.requests.get(index)?.reply.is_none());
     assert_eq!(
         parent.acquisition.as_ref().ok_or("Missing")?.original,
         Moment::from_nanos(180_000_000_000)

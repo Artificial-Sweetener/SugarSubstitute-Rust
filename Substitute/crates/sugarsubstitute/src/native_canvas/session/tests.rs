@@ -94,7 +94,7 @@ fn storage_backed_work_is_open_ended_instead_of_cut_off_by_elapsed_time()
         1024,
         None,
     )?;
-    assert_eq!(spec.deadline, Some(crate::job_deadline::OPEN_ENDED));
+    assert_eq!(spec.deadline, Some(Moment::OPEN_ENDED));
     Ok(())
 }
 #[test]

@@ -123,14 +123,11 @@ fn child_cause_code(
         return Some(match output {
             OutputError::Transcript(transcript) => Code::Transcript(*transcript),
             OutputError::Input(_) => Code::Output(Output::Input),
-            OutputError::Clock(_) => Code::Output(Output::Clock),
-            OutputError::Time(_) => Code::Output(Output::Time),
             OutputError::Claim(_) => Code::Output(Output::Claim),
             OutputError::Protocol(_) => Code::Output(Output::Protocol),
             OutputError::Identity => Code::Output(Output::Identity),
             OutputError::Order => Code::Output(Output::Order),
             OutputError::Cancelled => Code::Output(Output::Cancelled),
-            OutputError::Deadline => Code::Output(Output::Deadline),
             OutputError::Poisoned => Code::Output(Output::Poisoned),
             OutputError::Terminal(kind) => Code::Output(Output::Terminal(*kind)),
         });

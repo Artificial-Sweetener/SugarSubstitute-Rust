@@ -3,8 +3,9 @@
 //! Bind namespace outputs to the original helper's single close-only transaction.
 use crate::ClaimError;
 use std::sync::{Arc, Mutex};
-use sugarsubstitute_contracts::execution::Moment;
-use sugarsubstitute_execution::backend_custody::{BackendCustodyCleanup, BackendCustodyMemory};
+use sugarsubstitute_execution::backend_custody::{
+    BackendCustodyCleanup, BackendCustodyCutoff, BackendCustodyMemory,
+};
 
 /// All namespace/output aliases share the same first original cleanup proof.
 pub(crate) struct WitnessControl {
@@ -22,14 +23,14 @@ impl WitnessControl {
     pub(crate) fn new(memory: &BackendCustodyMemory) -> Self {
         Self { state: Some(Arc::new(Mutex::new(None))), memory: memory.clone() }
     }
-    /// Latch one first cleanup before touching already-owned namespace outputs.
+    /// Latch the cleanup before touching already-owned namespace outputs.
     pub(crate) fn cleanup(
         &self,
-        original_until: Moment,
+        cutoff: BackendCustodyCutoff,
     ) -> Result<BackendCustodyCleanup, ClaimError> {
         let proof = self
             .memory
-            .begin_cleanup(original_until)
+            .begin_cleanup(cutoff)
             .map_err(|cause| ClaimError::new("custody_namespace_cleanup", cause))?;
         let state =
             self.state.as_ref().ok_or_else(|| ClaimError::invalid("custody_namespace_closed"))?;
@@ -38,6 +39,13 @@ impl WitnessControl {
             *state = Some(proof.clone());
         }
         Ok(proof)
+    }
+    /// Borrow the cleanup that settlement runs under; it began before.
+    pub(crate) fn proof(&self) -> Result<BackendCustodyCleanup, ClaimError> {
+        self.state
+            .as_ref()
+            .and_then(|state| super::super::lock(state).clone())
+            .ok_or_else(|| ClaimError::invalid("custody_namespace_cleanup_missing"))
     }
     /// Observe providers outside the state lock and preserve actual first control.
     pub(crate) fn check(&self) -> Result<(), ClaimError> {

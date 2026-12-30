@@ -13,7 +13,7 @@ use sugarsubstitute_contracts::{
     execution::{CounterDeadline, Moment},
 };
 use sugarsubstitute_execution::backend_custody::{
-    BackendCustodyMemory, BackendCustodyProcessWatch, BackendCustodyWake,
+    BackendCustodyCutoff, BackendCustodyMemory, BackendCustodyProcessWatch, BackendCustodyWake,
 };
 use windows::Win32::{
     Foundation::HANDLE,
@@ -227,7 +227,7 @@ impl State {
                 let Entry::Backend(entry) = entry else {
                     return Err(ClaimError::invalid("custody_registration_purpose"));
                 };
-                entry.stop(until)?;
+                entry.stop(BackendCustodyCutoff::Given(until))?;
                 self.reply_until = Some(entry.cleanup_until()?);
                 // The driver returns Released only after later complete actual settlement.
                 return Ok(None);
@@ -247,8 +247,9 @@ impl State {
                     .flatten()
                     .filter_map(Entry::relinquished_until)
                     .fold(until, Moment::max);
-                self.stop(until)?;
-                self.reply_until = Some(self.control.cleanup(until)?.until());
+                let cutoff = BackendCustodyCutoff::Given(until);
+                self.stop(cutoff)?;
+                self.reply_until = Some(self.control.cleanup(cutoff)?.until());
                 self.finish_authorized = true;
                 return Ok(None);
             }

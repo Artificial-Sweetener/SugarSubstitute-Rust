@@ -207,7 +207,7 @@ fn a_restore_encoding_no_executor_can_admit_ends_the_restore() -> TestResult {
         id,
         operation: Operation::Infrastructure,
         class: JobClass::InfrastructureOrdinary,
-        deadline: Some(crate::job_deadline::OPEN_ENDED),
+        deadline: Some(Moment::OPEN_ENDED),
         reservation_bytes: WorkspaceStore::reservation_bytes(),
         replacement: None,
     };
@@ -291,7 +291,7 @@ fn open_profile(fixture: &Fixture) -> TestResult<OpenedProfile> {
             id: work.jobs.allocate()?,
             operation: Operation::Infrastructure,
             class: JobClass::InfrastructureOrdinary,
-            deadline: Some(crate::job_deadline::OPEN_ENDED),
+            deadline: Some(Moment::OPEN_ENDED),
             reservation_bytes: ProfileStore::reservation_bytes(),
             replacement: None,
         },

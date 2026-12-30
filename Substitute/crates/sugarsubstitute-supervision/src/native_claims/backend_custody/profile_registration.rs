@@ -22,7 +22,7 @@ use sugarsubstitute_contracts::{
     backend_custody::{BackendCustodyCommand as Command, BackendCustodyKey, ProfileCustodyKey},
     execution::{JobContext, Moment},
 };
-use sugarsubstitute_execution::backend_custody::BackendCustodyWake;
+use sugarsubstitute_execution::backend_custody::{BackendCustodyCutoff, BackendCustodyWake};
 
 /// Every actual directory/file/family output precedes its same occupied slot guard.
 pub(super) struct ProfileRegistration {
@@ -293,17 +293,17 @@ impl ProfileRegistration {
     }
     /// Take over the closing family: retire it under `until` after the coordinator has gone.
     pub(super) fn relinquish(&mut self, until: Moment) -> Result<(), ClaimError> {
-        self.stop(until)?;
+        self.stop(BackendCustodyCutoff::Given(until))?;
         self.relinquished = Some(until);
         Ok(())
     }
     pub(super) const fn relinquished_until(&self) -> Option<Moment> {
         self.relinquished
     }
-    /// Keep the first original cleanup proof for all subsequent native retirement.
-    pub(super) fn stop(&mut self, until: Moment) -> Result<(), ClaimError> {
-        if !self.cleaning {
-            self.slot.cleanup(until)?;
+    /// Start the cleanup; a later request can only bring its end closer.
+    pub(super) fn stop(&mut self, cutoff: BackendCustodyCutoff) -> Result<(), ClaimError> {
+        if !self.settled {
+            self.slot.cleanup(cutoff)?;
             self.cleaning = true;
         }
         Ok(())

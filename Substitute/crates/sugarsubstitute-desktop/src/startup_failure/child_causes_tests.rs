@@ -29,7 +29,7 @@ fn every_child_category_parses_its_own_debug_token_and_refuses_variants() {
         let terminal = StartupOutputCause::Terminal(kind);
         assert_eq!(StartupOutputCause::parse(&format!("{terminal:?}")), Some(terminal));
     }
-    for cause in [StartupOutputCause::Deadline, StartupOutputCause::Order] {
+    for cause in [StartupOutputCause::Poisoned, StartupOutputCause::Order] {
         assert_eq!(StartupOutputCause::parse(&format!("{cause:?}")), Some(cause));
     }
     for bad in ["busy", "Busy ", "Busy(1)", "", "Terminal(Unknown)", "Terminal(TimedOut", "PRIVATE"]
@@ -46,7 +46,7 @@ fn relay_tokens_name_each_category_and_nested_terminal_kind() {
     for (code, token) in [
         (StartupCauseCode::Pipe(StartupPipeCause::DeadlineExpired), "Pipe(DeadlineExpired)"),
         (StartupCauseCode::Challenge(StartupChallengeCause::Busy), "Challenge(Busy)"),
-        (StartupCauseCode::Output(StartupOutputCause::Deadline), "Output(Deadline)"),
+        (StartupCauseCode::Output(StartupOutputCause::Order), "Output(Order)"),
         (
             StartupCauseCode::Output(StartupOutputCause::Terminal(TerminalKind::TimedOut)),
             "Output(Terminal(TimedOut))",

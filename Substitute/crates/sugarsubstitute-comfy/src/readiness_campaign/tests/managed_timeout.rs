@@ -34,7 +34,7 @@ fn expire(h: &mut Harness, fail_close: bool) -> TestResult<(Arc<FixtureHttp>, Ca
 }
 fn cleanup_retry(h: &mut Harness, fixture: &FixtureHttp, delay: Duration) -> TestResult {
     let frozen = h.campaign.cleanup_deadline(h.now())?;
-    assert_eq!(frozen, h.now().checked_add(Duration::from_secs(15))?);
+    assert_eq!(frozen, Moment::OPEN_ENDED);
     h.set_time(h.now().as_nanos().checked_add(1).ok_or("Fixture clock exhausted")?);
     assert_eq!(h.campaign.cleanup_deadline(h.now())?, frozen);
     assert!(!h.campaign.needs_input(h.now())?);

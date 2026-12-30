@@ -35,7 +35,7 @@ impl Session {
         replacement: Option<ReplacementKey>,
     ) -> Result<JobSpec, Box<dyn Error>> {
         Ok(JobSpec {
-            deadline: Some(crate::job_deadline::OPEN_ENDED),
+            deadline: Some(Moment::OPEN_ENDED),
             ..self.event_spec(operation, class, bytes, replacement)?
         })
     }

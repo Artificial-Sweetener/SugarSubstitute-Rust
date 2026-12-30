@@ -180,21 +180,8 @@ impl ProductionChild {
             )
         } else if let Some(budget) = self.shutdown.budget {
             (budget.settle_until, DeadlineSource::ShutdownTotal)
-        } else if matches!(control, Control::MainRetired(_)) && self.attempt.is_some() {
-            (
-                self.attempt.as_ref().ok_or("Original attempt absent")?.original_deadline(),
-                DeadlineSource::AttemptCleanup,
-            )
-        } else if matches!(control, Control::MainRetired(_)) && self.reload.is_some() {
-            (
-                self.reload.as_ref().ok_or("Original reload absent")?.until(),
-                DeadlineSource::ControlInterval,
-            )
         } else {
-            (
-                self.client()?.now()?.checked_add(Duration::from_secs(30))?,
-                DeadlineSource::ControlInterval,
-            )
+            (Moment::OPEN_ENDED, DeadlineSource::Connection)
         };
         let header = self.bootstrap.channel_mut().prepare_request(original)?;
         if let Some(control) = control.diagnostic_label() {

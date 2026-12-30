@@ -432,7 +432,7 @@ fn ended_before_ready(record: &Backend) -> bool {
 }
 
 /// Consume only this generation's actual source jobs; terminal metadata never proves file closure.
-fn consume_source(record: &mut Backend, now: Moment) -> Result<()> {
+pub(super) fn consume_source(record: &mut Backend, now: Moment) -> Result<()> {
     if record.source_job {
         match record.source.take_inspection() {
             Ok(Some(source)) => {

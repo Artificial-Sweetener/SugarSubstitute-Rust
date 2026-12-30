@@ -21,11 +21,7 @@ impl CoordinatorBackend {
         resources: &mut BackendResources<'_>,
     ) -> Result<ResourceTransition> {
         self.validate(resources)?;
-        if ShutdownBudget::new(original.started)? != original
-            || resources.client.now()? >= original.settle_until
-        {
-            return Err(LifecycleRejection::InvalidClock.into());
-        }
+        original.validate()?;
         if binding.run != lease.run || binding.connection != lease.connection {
             return Err(LifecycleRejection::StaleIdentity.into());
         }

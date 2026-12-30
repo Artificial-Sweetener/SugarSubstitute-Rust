@@ -150,10 +150,7 @@ impl ParentLifecycle {
                             Some(operation.get()),
                         );
                         self.recovery_written(index)?;
-                        self.finish_attempt_write(
-                            self.requests.get(index)?.header,
-                            resources.execution.client.now()?,
-                        )?;
+                        self.finish_attempt_write(self.requests.get(index)?.header)?;
                         if self.close_after_reply == Some(index) {
                             self.closed = true;
                             resources.session.control.close();

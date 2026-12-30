@@ -85,13 +85,14 @@ impl PublicationContext {
             }
         } else {
             let now = current.now().as_nanos();
-            // A publication's cleanup never outlasts the close it belongs to.
+            // A publication's cleanup never outlasts the close it belongs to. One that belongs
+            // to a running application has no clock.
             let total = sugarsubstitute_contracts::lifecycle::ShutdownBudget::TOTAL.as_secs()
                 * 1_000_000_000;
             let limit = now
                 .checked_add(total)
                 .ok_or_else(|| ClaimError::invalid("publication_cleanup_bound"))?;
-            if deadline.as_nanos() > limit {
+            if deadline.as_nanos() > limit && deadline != Moment::OPEN_ENDED {
                 return Err(ClaimError::invalid("publication_cleanup_bound"));
             }
             self.cleanup = Some(CleanupContext { original: current.clone(), deadline });

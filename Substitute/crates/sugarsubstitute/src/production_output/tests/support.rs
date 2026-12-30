@@ -3,11 +3,18 @@
 //! Use the real central executor, clock, scopes, notices and worker joins.
 use super::*;
 use crate::completion_wake::Wake;
-use std::{num::NonZeroUsize, sync::Arc};
-struct Clock;
+use std::{
+    num::NonZeroUsize,
+    sync::{
+        Arc,
+        atomic::{AtomicU64, Ordering},
+    },
+    time::Duration,
+};
+struct Clock(Arc<AtomicU64>);
 impl sugarsubstitute_contracts::execution::Clock for Clock {
     fn now(&self) -> Moment {
-        Moment::from_nanos(17)
+        Moment::from_nanos(self.0.load(Ordering::SeqCst))
     }
     fn sleep_until(&self, _: Moment) -> WaitFuture {
         Box::pin(std::future::pending())
@@ -18,8 +25,14 @@ pub(super) struct Rig {
     pub(super) client: ExecutionClient,
     pub(super) scope: Scope,
     wake: Arc<Wake>,
+    now: Arc<AtomicU64>,
 }
 impl Rig {
+    /// Let time pass for the executor and every job it holds.
+    pub(super) fn pass(&self, time: Duration) -> TestResult {
+        self.now.fetch_add(u64::try_from(time.as_nanos())?, Ordering::SeqCst);
+        Ok(())
+    }
     /// Check settlement and all real worker joins after the owned terminal is disposed.
     pub(super) fn finish(&mut self) -> TestResult {
         self.owner.request_shutdown(Moment::from_nanos(100));
@@ -43,13 +56,21 @@ impl Rig {
             output.noticed.is_some().then_some(Ok(()))
         })
     }
+    /// Take the terminal result of a job whose notice another step may already have drained.
+    pub(super) fn ended<T, E>(&self, job: &mut OwnedJob<T, E>) -> TestResult<JobCompletion<T, E>> {
+        self.wake.completion(&self.client, job).map_err(|cause| cause.to_string().into())
+    }
     pub(super) fn new() -> TestResult<Self> {
         let wake = Arc::new(Wake::default());
-        let owner = sugarsubstitute_execution::ExecutionOwner::new(Arc::new(Clock), wake.clone())?;
+        let now = Arc::new(AtomicU64::new(17));
+        let owner = sugarsubstitute_execution::ExecutionOwner::new(
+            Arc::new(Clock(now.clone())),
+            wake.clone(),
+        )?;
         let client = owner.client();
         let scope =
             client.create_scope(ScopeSpec { id: ScopeId::new(1)?, deadline: None }, None)?;
-        Ok(Self { owner, client, scope, wake })
+        Ok(Self { owner, client, scope, wake, now })
     }
     pub(super) fn result<T: Send + 'static, E: Error + Send + Sync + 'static>(
         &self,
@@ -104,12 +125,6 @@ pub(super) fn header(binding: OutputBinding, id: u64) -> TestResult<WireHeader> 
     })
 }
 pub(super) fn output(rig: &Rig) -> TestResult<OutputOwner> {
-    let mut job = OutputOwner::submit_new(
-        &rig.client,
-        &rig.scope,
-        JobId::new(1)?,
-        binding()?,
-        Moment::from_nanos(100),
-    )?;
+    let mut job = OutputOwner::submit_new(&rig.client, &rig.scope, JobId::new(1)?, binding()?)?;
     rig.result(&mut job)
 }

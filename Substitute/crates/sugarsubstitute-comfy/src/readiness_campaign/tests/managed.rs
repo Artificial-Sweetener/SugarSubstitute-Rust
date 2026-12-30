@@ -93,8 +93,10 @@ fn attached_admitted_readiness_accepts_late_http_proof_and_cancels_without_proce
     h.finish()
 }
 
+/// Waiting for ComfyUI to be ready has no clock, and neither has closing one of its attempts: slow
+/// storage held every worker for ten minutes here, and the next attempt still follows.
 #[test]
-fn managed_live_retry_closes_actual_outputs_on_first_fifteen_second_cutoff() -> TestResult {
+fn managed_live_retry_closes_its_attempt_however_long_a_worker_takes() -> TestResult {
     let mut h = Harness::new()?;
     h.campaign = managed_campaign()?;
     h.campaign.admit_readiness_wait(&h.attempt, h.now())?;
@@ -103,21 +105,13 @@ fn managed_live_retry_closes_actual_outputs_on_first_fifteen_second_cutoff() -> 
     assert_eq!(h.completion()?, CampaignStep::Progressed);
     assert!(!h.campaign.settled());
     let original = h.campaign.cleanup_deadline(h.now())?;
-    assert_eq!(original, Moment::from_nanos(215_000_000_000));
-    assert_eq!(h.campaign.next_deadline(), Some(original));
-    h.set_time(201_000_000_000);
-    assert_eq!(h.campaign.cleanup_deadline(h.now())?, original);
-    let spec = h.spec(Moment::from_nanos(216_000_000_000))?;
-    assert!(matches!(
-        h.campaign.submit_cleanup(&h.client, &h.cleanup, spec),
-        Err(CampaignError::Rejected(CampaignRejection::InvalidSpecification))
-    ));
+    h.set_time(800_000_000_000);
     assert_eq!(h.campaign.cleanup_deadline(h.now())?, original);
     h.submit_close(original)?;
     assert_eq!(h.completion()?, CampaignStep::Progressed);
     assert!(h.campaign.settled());
-    assert_eq!(h.campaign.next_deadline(), Some(Moment::from_nanos(201_050_000_000)));
-    h.set_time(201_050_000_000);
+    assert_eq!(h.campaign.next_deadline(), Some(Moment::from_nanos(800_050_000_000)));
+    h.set_time(800_050_000_000);
     assert!(h.campaign.needs_input(h.now())?);
     h.finish()
 }

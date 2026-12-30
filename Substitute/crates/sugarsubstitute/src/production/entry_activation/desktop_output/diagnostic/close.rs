@@ -71,8 +71,7 @@ pub(super) fn parse(bytes: &[u8]) -> Option<CloseTrace> {
             let source = match fields.next()? {
                 "deadline_source=ExitNotification" => DeadlineSource::ExitNotification,
                 "deadline_source=ShutdownTotal" => DeadlineSource::ShutdownTotal,
-                "deadline_source=AttemptCleanup" => DeadlineSource::AttemptCleanup,
-                "deadline_source=ControlInterval" => DeadlineSource::ControlInterval,
+                "deadline_source=Connection" => DeadlineSource::Connection,
                 _ => return None,
             };
             let phase = phase(fields.next()?)?;

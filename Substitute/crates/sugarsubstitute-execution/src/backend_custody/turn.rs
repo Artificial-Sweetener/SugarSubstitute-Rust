@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Keep one reusable slot occupied through every native registration alias.
-use super::{BackendCustodyCleanup, BackendCustodyMemory, BackendCustodySlotMemory};
+use super::{
+    BackendCustodyCleanup, BackendCustodyCutoff, BackendCustodyMemory, BackendCustodySlotMemory,
+};
 use std::sync::{Arc, Mutex};
 use sugarsubstitute_contracts::execution::{AdmissionError, Moment};
 
@@ -72,12 +74,7 @@ impl BackendCustodySlotTurn {
                     ),
                 )
             })?;
-        budget.until().checked_add(std::time::Duration::from_secs(15)).map_err(|cause| {
-            AdmissionError::Unexpected(sugarsubstitute_contracts::execution::ExecutionError::new(
-                sugarsubstitute_contracts::execution::Operation::NativeLifecycle,
-                Box::new(cause),
-            ))
-        })?;
+        BackendCustodyCutoff::Alone.until(budget.until())?;
         // This turn is accessed by its single native worker; provider sampling happened above.
         let mut capture = crate::scope::lock(&owner.capture);
         if let Some(first) = *capture {
@@ -95,50 +92,37 @@ impl BackendCustodySlotTurn {
         let owner = self.owner.as_ref().ok_or(AdmissionError::ShuttingDown)?;
         Ok(crate::scope::lock(&owner.capture).is_some_and(|budget| now < budget.until()))
     }
-    /// Latch this turn's first close-only cutoff and arm its existing timer slot.
+    /// Latch this turn's close-only cutoff on its existing timer slot. A captured crash leaves
+    /// its family fifteen seconds, counted from the end of the capture.
     /// # Errors
-    /// Preserves actual provider/arithmetic failures and never renews a cutoff.
+    /// Preserves actual provider/arithmetic failures and never moves a cutoff away.
     pub fn begin_cleanup(
         &self,
-        original_until: Moment,
+        cutoff: BackendCustodyCutoff,
     ) -> Result<BackendCustodyCleanup, AdmissionError> {
         let now = self.metadata().observe_retirement()?;
         let owner = self.owner.as_ref().ok_or(AdmissionError::ShuttingDown)?;
         let capture = *crate::scope::lock(&owner.capture);
-        let previous = *crate::scope::lock(&owner.cleanup);
-        let until = if let Some(budget) = capture {
-            if now < budget.until() {
-                return Err(AdmissionError::ShuttingDown);
+        let until = match capture {
+            Some(budget) if now < budget.until() => return Err(AdmissionError::ShuttingDown),
+            Some(budget) => {
+                let contained = BackendCustodyCutoff::Alone.until(budget.until())?;
+                match cutoff {
+                    BackendCustodyCutoff::Given(until) => contained.min(until),
+                    BackendCustodyCutoff::Alone => contained,
+                }
             }
-            let fixed = budget
-                .until()
-                .checked_add(std::time::Duration::from_secs(15))
-                .map_err(|cause| {
-                    AdmissionError::Unexpected(
-                        sugarsubstitute_contracts::execution::ExecutionError::new(
-                            sugarsubstitute_contracts::execution::Operation::NativeLifecycle,
-                            Box::new(cause),
-                        ),
-                    )
-                })?
-                .min(original_until);
-            if let Some(until) = previous {
-                until
-            } else {
-                self.memory.recovery_timer(now, fixed, false)?;
-                *crate::scope::lock(&owner.cleanup) = Some(fixed);
-                fixed
-            }
-        } else {
-            let until = super::memory::latch(&owner.cleanup, now, original_until)?;
-            self.memory.arm_turn(until)?;
-            until
+            None => cutoff.until(now)?,
         };
-        Ok(BackendCustodyCleanup {
-            metadata: self.metadata().clone(),
-            slot: Some(self.clone()),
-            until,
-        })
+        if capture.is_some() && self.cleanup_until().is_none() {
+            self.memory.recovery_timer(now, until, false)?;
+        }
+        self.memory.arm_turn(super::memory::latch(&owner.cleanup, until))?;
+        Ok(BackendCustodyCleanup { metadata: self.metadata().clone(), slot: Some(self.clone()) })
+    }
+    /// Read this turn's current close-only cutoff, absent before its cleanup began.
+    pub(super) fn cleanup_until(&self) -> Option<Moment> {
+        self.owner.as_ref().and_then(|owner| *crate::scope::lock(&owner.cleanup))
     }
 }
 impl Clone for BackendCustodySlotTurn {

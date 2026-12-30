@@ -54,7 +54,7 @@ fn styled_snapshot_keeps_original_source_reservation_after_owner_and_workers_joi
     let source = owner.source.clone();
     let mut job = rig.client.submit_blocking(
         &rig.scope,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         move |context| {
             let _claim = context.memory().claim(TRANSFER_BYTES).map_err(OutputError::Claim)?;
             let mut state = source.state.lock().map_err(|_| OutputError::Poisoned)?;
@@ -95,7 +95,7 @@ fn actual_source_snapshot_capacity_rejects_fifth_and_returns_after_drop() -> Tes
     let source = owner.source.clone();
     let mut job = rig.client.submit_blocking(
         &rig.scope,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         move |context| -> Result<(), OutputError> {
             let _claim = context.memory().claim(TRANSFER_BYTES).map_err(OutputError::Claim)?;
             let state = source.state.lock().map_err(|_| OutputError::Poisoned)?;
@@ -128,7 +128,7 @@ fn actual_foreign_scope_cannot_parse_under_original_source_admission() -> TestRe
         rig.client.create_scope(ScopeSpec { id: ScopeId::new(2)?, deadline: None }, None)?;
     let mut job = rig.client.submit_blocking(
         &foreign,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         move |context| -> Result<bool, OutputError> {
             Ok(matches!(source.check(&context), Err(OutputError::Identity)))
         },
@@ -150,7 +150,7 @@ fn shared_render_source_keeps_one_actual_pin_and_charge_until_final_clone() -> T
     let source = owner.source.clone();
     let mut job = rig.client.submit_blocking(
         &rig.scope,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         move |context| -> Result<OutputSnapshot, OutputError> {
             let _scratch = context.memory().claim(TRANSFER_BYTES).map_err(OutputError::Claim)?;
             let state = source.state.lock().map_err(|_| OutputError::Poisoned)?;
@@ -211,18 +211,13 @@ fn real_cpu_raster_returns_complete_guarded_output_source_until_result_disposal(
     use sugarsubstitute_ui::progress::ProgressFrame;
     let rig = Rig::new()?;
     let jobs = crate::job_sequence::JobSequence::new();
-    let mut construct = OutputOwner::submit_new(
-        &rig.client,
-        &rig.scope,
-        jobs.allocate()?,
-        binding()?,
-        Moment::from_nanos(100),
-    )?;
+    let mut construct =
+        OutputOwner::submit_new(&rig.client, &rig.scope, jobs.allocate()?, binding()?)?;
     let owner = rig.result(&mut construct)?;
     let source = owner.source.clone();
     let mut publish = rig.client.submit_blocking(
         &rig.scope,
-        spec(jobs.allocate()?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(jobs.allocate()?, TRANSFER_BYTES),
         move |context| -> Result<OutputSnapshot, OutputError> {
             source.check(&context)?;
             let state = source.state.lock().map_err(|_| OutputError::Poisoned)?;
@@ -293,7 +288,7 @@ fn finite_domain_ingestion_preserves_independent_stream_gap_utf8_and_sequence() 
     let source = owner.source.clone();
     let mut job = rig.client.submit_blocking(
         &rig.scope,
-        spec(JobId::new(2)?, Moment::from_nanos(100), TRANSFER_BYTES),
+        spec(JobId::new(2)?, TRANSFER_BYTES),
         move |context| -> Result<OutputSnapshot, OutputError> {
             source.check(&context)?;
             let _scratch = context.memory().claim(TRANSFER_BYTES).map_err(OutputError::Claim)?;

@@ -46,8 +46,7 @@ fn a_reload_whose_backend_died_is_answered_and_its_attempt_settles() -> Result<(
         ))
     ));
     parent.requests.get_mut(index)?.sent = true;
-    let budget = prepare(&mut parent, next, RequestId::new(3)?)?;
-    assert_eq!(budget.settle_until, moment(235));
+    prepare(&mut parent, next, RequestId::new(3)?)?;
     let cleanup = parent.attempt_cleanup.as_ref().ok_or("Cleanup absent")?;
     assert_eq!((cleanup.identity, cleanup.lease), (next, Some(lease()?)));
     Ok(())

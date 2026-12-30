@@ -9,7 +9,7 @@ use std::{
 };
 use sugarsubstitute_contracts::backend_custody::{BackendCustodyFrame, BackendCustodyReceipt};
 use sugarsubstitute_execution::backend_custody::{
-    BackendCustodyMemory, BackendCustodyProcessWatch,
+    BackendCustodyCutoff, BackendCustodyMemory, BackendCustodyProcessWatch,
 };
 
 /// Retain the fixed admitted pool and all partial native outputs outside worker unwind.
@@ -37,7 +37,7 @@ pub(super) struct State {
     pub(super) established: bool,
     pub(super) stopping: bool,
     pub(super) finish_authorized: bool,
-    pub(super) stop_until: Option<sugarsubstitute_contracts::execution::Moment>,
+    pub(super) stop_cutoff: Option<BackendCustodyCutoff>,
     pub(super) settled: bool,
     /// How the parent ended, once settlement read it: its authenticated finish or its exit code.
     pub(super) host_exit: Option<sugarsubstitute_contracts::installation::HostExit>,
@@ -102,7 +102,7 @@ impl BackendCustodySource {
                     established: false,
                     stopping: false,
                     finish_authorized: false,
-                    stop_until: None,
+                    stop_cutoff: None,
                     settled: false,
                     host_exit: None,
                     parent_stacks: None,

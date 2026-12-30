@@ -158,25 +158,24 @@ impl BackendCustodyMemory {
     pub fn observe_retirement(&self) -> Result<Moment, AdmissionError> {
         self.observe(true)
     }
-    /// Latch one close-only cutoff for this actual helper observation owner.
-    /// The supplied original source cutoff can only shorten the fixed15 seconds.
+    /// Latch the close-only cutoff of this actual helper observation owner.
     /// # Errors
-    /// Preserves actual clock/arithmetic failure and never renews a latched cutoff.
+    /// Preserves actual clock/arithmetic failure and never moves a latched cutoff away.
     pub fn begin_cleanup(
         &self,
-        original_until: Moment,
+        cutoff: super::BackendCustodyCutoff,
     ) -> Result<BackendCustodyCleanup, AdmissionError> {
         let now = self.observe_retirement()?;
         let owner = self.0.as_ref().ok_or(AdmissionError::ShuttingDown)?;
-        let until = latch(&owner.cleanup, now, original_until)?;
+        let until = latch(&owner.cleanup, cutoff.until(now)?);
         self.arm_cleanup(64, until)?;
         let core = owner.core.upgrade().ok_or(AdmissionError::ShuttingDown)?;
         if !owner.cleanup_published.swap(true, Ordering::AcqRel) && core.mailbox.signal_capacity() {
             core.mailbox.deliver_wake();
         }
-        Ok(BackendCustodyCleanup { metadata: self.clone(), slot: None, until })
+        Ok(BackendCustodyCleanup { metadata: self.clone(), slot: None })
     }
-    /// Read the first armed helper cleanup cutoff independently of native driver access.
+    /// Read the armed helper cleanup cutoff independently of native driver access.
     /// Publication wakes the application observer before worker completion so it can
     /// release capture loans needed by transport retirement. This grants no native authority.
     pub fn cleanup_until(&self) -> Option<Moment> {
@@ -201,7 +200,7 @@ impl BackendCustodyMemory {
             .and_then(|record| record.custody_deadlines.as_ref())
             .is_some_and(|slots| slots.due(64))
     }
-    /// Arm one fixed original cutoff with no new timer/job or provider callback.
+    /// Arm one cutoff, or bring it closer, with no new timer/job or provider callback.
     fn arm_cleanup(&self, index: usize, until: Moment) -> Result<(), AdmissionError> {
         let owner = self.0.as_ref().ok_or(AdmissionError::ShuttingDown)?;
         let core = owner.core.upgrade().ok_or(AdmissionError::ShuttingDown)?;

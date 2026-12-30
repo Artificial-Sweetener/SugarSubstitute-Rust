@@ -117,15 +117,10 @@ fn retire(parent: &mut ParentLifecycle, id: MainIdentity) -> Result<()> {
     parent.main.confirm_retired(id)?;
     Ok(())
 }
-fn prepare(
-    parent: &mut ParentLifecycle,
-    id: MainIdentity,
-    acquisition: RequestId,
-) -> Result<sugarsubstitute_contracts::lifecycle::ShutdownBudget> {
+fn prepare(parent: &mut ParentLifecycle, id: MainIdentity, acquisition: RequestId) -> Result<()> {
     let (index, _) = parent.requests.admit(header(5000)?, b"original settlement boundary bytes")?;
-    parent.requests.get_mut(index)?.until = Some(moment(235));
     parent
-        .prepare_attempt_cleanup(index, id, acquisition, moment(235), moment(221), false)
+        .prepare_attempt_cleanup(index, id, acquisition, false)
         .map_err(|cause| cause as Box<dyn Error>)
 }
 
@@ -135,9 +130,7 @@ fn current_acquisition_survives_thousands_of_replay_evictions_and_selects_exact_
     let mut parent = granted()?;
     churn(&mut parent)?;
     retire(&mut parent, identity()?)?;
-    let budget = prepare(&mut parent, identity()?, RequestId::new(3)?)?;
-    assert_eq!(budget.started, moment(205));
-    assert_eq!(budget.settle_until, moment(235));
+    prepare(&mut parent, identity()?, RequestId::new(3)?)?;
     let cleanup = parent.attempt_cleanup.as_ref().ok_or("Cleanup missing")?;
     assert_eq!(cleanup.origin, acquisition_header()?);
     assert_eq!(cleanup.lease, Some(lease()?));
@@ -298,31 +291,10 @@ fn same_lease_reload_preserves_original_acquisition_and_rejects_prior_main_ident
             )
             .is_err()
     );
-    let budget = prepare(&mut parent, next, RequestId::new(3)?)?;
-    assert_eq!(budget.settle_until, moment(235));
+    prepare(&mut parent, next, RequestId::new(3)?)?;
     assert_eq!(parent.attempt_cleanup.as_ref().ok_or("Cleanup absent")?.identity, next);
     assert_eq!(parent.acquisition.as_ref().ok_or("Origin missing")?.header, acquisition_header()?);
     assert_eq!(parent.acquisition.as_ref().ok_or("Origin missing")?.original, moment(180));
-    Ok(())
-}
-
-#[test]
-fn expired_cleanup_keeps_original_acquisition_and_cannot_acknowledge_or_renew() -> Result<()> {
-    let mut parent = granted()?;
-    churn(&mut parent)?;
-    retire(&mut parent, identity()?)?;
-    prepare(&mut parent, identity()?, RequestId::new(3)?)?;
-    assert!(parent.expire_attempt(moment(235)).map_err(|cause| cause as Box<dyn Error>)?);
-    assert!(parent.expire_attempt(moment(999)).map_err(|cause| cause as Box<dyn Error>)?);
-    let retained = parent.acquisition.as_ref().ok_or("Origin lost")?;
-    assert_eq!(retained.header, acquisition_header()?);
-    assert_eq!(retained.original, moment(180));
-    let cleanup = parent.attempt_cleanup.as_ref().ok_or("Cleanup lost")?;
-    assert_eq!(cleanup.until, moment(235));
-    assert_eq!(cleanup.lease, Some(lease()?));
-    assert!(parent.requests.get(cleanup.index)?.reply.is_none());
-    assert!(!parent.requests.get(cleanup.index)?.sent);
-    assert!(parent.requests.next_reply().is_none());
     Ok(())
 }
 

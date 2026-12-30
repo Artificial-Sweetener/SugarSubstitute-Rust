@@ -99,13 +99,11 @@ fn actual_main_retired_without_profile_never_manufactures_root_ack_or_new_main()
     Ok(())
 }
 #[test]
-fn duplicate_native_reload_preserves_first_retirement_cutoff_and_foreign_identity_has_no_effect()
--> Result<()> {
-    let (mut child, owner, clock) = super::super::test_support::child()?;
+fn duplicate_native_reload_keeps_the_first_and_foreign_identity_has_no_effect() -> Result<()> {
+    let (mut child, owner, _) = super::super::test_support::child()?;
     let original = child.identity;
     let next =
         MainIdentity { launch: LaunchId::new(2)?, navigation: Generation::new(2)?, ..original };
-    let until = Moment::from_nanos(15000000000);
     let lease = LeaseReference {
         resource: ResourceId::new(1)?,
         generation: ResourceGeneration::new(1)?,
@@ -116,13 +114,13 @@ fn duplicate_native_reload_preserves_first_retirement_cutoff_and_foreign_identit
         previous: original,
         next,
         lease,
-        until,
         stage: Stage::Retiring,
         origin: None,
     });
-    clock.0.store(14000000000, std::sync::atomic::Ordering::SeqCst);
     child.request_reload(original, None)?;
-    assert_eq!(child.reload.as_ref().ok_or("Reload correlation lost")?.until(), until);
+    let kept = child.reload.as_ref().ok_or("Reload correlation lost")?;
+    assert_eq!((kept.previous, kept.next), (original, next));
+    assert!(matches!(kept.stage, Stage::Retiring));
     assert!(child.request_reload(next, None).is_err());
     assert_eq!(child.identity, original);
     assert!(child.commands.iter().all(Option::is_none));
@@ -131,8 +129,7 @@ fn duplicate_native_reload_preserves_first_retirement_cutoff_and_foreign_identit
 }
 
 #[test]
-fn reload_wait_lifts_only_after_admission_and_never_renews_retirement_or_wire_cutoff() -> Result<()>
-{
+fn only_sending_the_reload_request_is_bounded() -> Result<()> {
     let (child, owner, _) = super::super::test_support::child()?;
     let identity = child.identity;
     let lease = LeaseReference {
@@ -151,19 +148,14 @@ fn reload_wait_lifts_only_after_admission_and_never_renews_retirement_or_wire_cu
         previous: identity,
         next: identity,
         lease,
-        until,
         origin: None,
         stage: Stage::Retiring,
     };
-    assert_eq!(reload.deadline(), Some(until));
-    reload.stage = Stage::Request { header, admitted: false };
-    assert_eq!(reload.deadline(), Some(until));
-    reload.stage = Stage::Request { header, admitted: true };
     assert_eq!(reload.deadline(), None);
-    assert_eq!(reload.until(), until);
-    assert!(
-        matches!(reload.stage, Stage::Request { header: original, admitted: true } if original == header)
-    );
+    reload.stage = Stage::Request { header, until, admitted: false };
+    assert_eq!(reload.deadline(), Some(until));
+    reload.stage = Stage::Request { header, until, admitted: true };
+    assert_eq!(reload.deadline(), None);
     reload.stage = Stage::Granted;
     assert_eq!(reload.deadline(), None);
     drop((child, owner));
@@ -198,16 +190,25 @@ fn reloading(
         previous: child.identity,
         next: child.identity,
         lease: child.lease.ok_or("Fixture lease absent")?,
-        until,
         origin: None,
         stage: match reached {
             Reached::Retiring => Stage::Retiring,
-            Reached::Prepared => Stage::Request { header, admitted: false },
-            Reached::Admitted => Stage::Request { header, admitted: true },
+            Reached::Prepared => Stage::Request { header, until, admitted: false },
+            Reached::Admitted => Stage::Request { header, until, admitted: true },
             Reached::Granted => Stage::Granted,
         },
     });
     Ok((child, owner, header))
+}
+
+/// A busy PC may need minutes to close the old page. The window waits for it: a clock that ran
+/// out here closed the whole application over a reload.
+#[test]
+fn the_old_page_may_take_its_time_to_close() -> Result<()> {
+    let (child, owner, _) = reloading(Reached::Retiring)?;
+    assert_eq!(child.reload.as_ref().ok_or("Reload absent")?.deadline(), None);
+    drop((child, owner));
+    Ok(())
 }
 
 /// ComfyUI ended while its page was being reloaded: the start failed, its cleanup made the

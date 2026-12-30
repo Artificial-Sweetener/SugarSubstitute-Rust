@@ -3,8 +3,8 @@
 //! Issue custody permits through genuine admitted sessions and external boundary fakes.
 use super::*;
 use crate::backend_custody::{
-    BackendCustodyPipeControl, BackendCustodyPipeObservation as Fact, BackendCustodyPipeReport,
-    BackendCustodyPipeSession,
+    BackendCustodyCutoff, BackendCustodyPipeControl, BackendCustodyPipeObservation as Fact,
+    BackendCustodyPipeReport, BackendCustodyPipeSession,
 };
 use sugarsubstitute_contracts::backend_custody::{BackendCustodyKey, BackendCustodySession};
 #[cfg(windows)]
@@ -391,14 +391,20 @@ fn last_cleanup_alias_blocks_slot_reuse_and_each_new_turn_keeps_its_own_original
     ready.wait()?;
     let slot = memory.claim_slot()?;
     let first = slot.begin_turn()?;
-    let cleanup = first.begin_cleanup(Moment::from_nanos(900))?;
+    let cleanup = first.begin_cleanup(BackendCustodyCutoff::Given(Moment::from_nanos(900)))?;
     assert_eq!(cleanup.until(), Moment::from_nanos(900));
-    assert_eq!(first.begin_cleanup(Moment::from_nanos(10000))?.until(), cleanup.until());
+    assert_eq!(
+        first.begin_cleanup(BackendCustodyCutoff::Given(Moment::from_nanos(10000)))?.until(),
+        cleanup.until()
+    );
     drop(first);
     assert!(slot.begin_turn().is_err());
     drop(cleanup);
     let next = slot.begin_turn()?;
-    assert_eq!(next.begin_cleanup(Moment::from_nanos(800))?.until(), Moment::from_nanos(800));
+    assert_eq!(
+        next.begin_cleanup(BackendCustodyCutoff::Given(Moment::from_nanos(800)))?.until(),
+        Moment::from_nanos(800)
+    );
     drop(next);
     drop(slot);
     worker.cancel();
@@ -433,7 +439,7 @@ fn contention_observation_uses_existing_timer_and_never_renews_original_cleanup(
     let slot = memory.claim_slot()?;
     let turn = slot.begin_turn()?;
     let until = Moment::from_nanos(500_000_000);
-    let proof = turn.begin_cleanup(until)?;
+    let proof = turn.begin_cleanup(BackendCustodyCutoff::Given(until))?;
     proof.observe_contention()?;
     assert!(!proof.contention_observed());
     rig.clock.wait_until_registered(Moment::from_nanos(250_000_000))?;
@@ -451,7 +457,10 @@ fn contention_observation_uses_existing_timer_and_never_renews_original_cleanup(
         rig.wake.wait_after(revision)?;
     }
     proof.check()?;
-    assert_eq!(turn.begin_cleanup(Moment::from_nanos(9_000_000_000))?.until(), until);
+    assert_eq!(
+        turn.begin_cleanup(BackendCustodyCutoff::Given(Moment::from_nanos(9_000_000_000)))?.until(),
+        until
+    );
     rig.clock.advance(250_000_000);
     assert!(
         matches!(proof.check(), Err(AdmissionError::DeadlineExpired { deadline, .. }) if deadline == until)

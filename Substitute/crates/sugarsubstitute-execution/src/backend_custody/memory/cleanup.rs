@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Latch original close-only cutoffs and schedule genuine lock-contention observations.
+//! Own the cutoffs of close-only work and schedule genuine lock-contention observations.
 use super::*;
 /// Close-only original control for one actual helper or fixed native slot.
 /// It carries no raw handle/ledger factory; each native owner checks its exact
@@ -9,16 +9,16 @@ use super::*;
 pub struct BackendCustodyCleanup {
     pub(crate) metadata: BackendCustodyMemory,
     pub(crate) slot: Option<crate::backend_custody::BackendCustodySlotTurn>,
-    pub(crate) until: Moment,
 }
 impl BackendCustodyCleanup {
     /// Schedule a bounded observation only after genuine writer-lock contention.
-    /// It uses this same existing timer slot and never extends the first cutoff.
+    /// It uses this same existing timer slot and never extends the cutoff.
     /// # Errors
     /// Preserves original control/arithmetic failure or expired actual cleanup.
     pub fn observe_contention(&self) -> Result<(), AdmissionError> {
         self.check()?;
         let now = self.metadata.observe_retirement()?;
+        let until = self.until();
         let at = now
             .checked_add(std::time::Duration::from_millis(250))
             .map_err(|cause| {
@@ -29,7 +29,7 @@ impl BackendCustodyCleanup {
                     ),
                 )
             })?
-            .min(self.until);
+            .min(until);
         let owner = self.metadata.0.as_ref().ok_or(AdmissionError::ShuttingDown)?;
         let core = owner.core.upgrade().ok_or(AdmissionError::ShuttingDown)?;
         let index = self.slot.as_ref().and_then(|slot| slot.index()).unwrap_or(64);
@@ -46,7 +46,7 @@ impl BackendCustodyCleanup {
                 return Err(AdmissionError::ShuttingDown);
             }
             if !record.custody_deadlines.as_mut().is_some_and(|slots| slots.progress(index, at)) {
-                return Err(AdmissionError::DeadlineExpired { deadline: self.until, now });
+                return Err(AdmissionError::DeadlineExpired { deadline: until, now });
             }
         }
         core.changed();
@@ -68,17 +68,22 @@ impl BackendCustodyCleanup {
             .and_then(|record| record.custody_deadlines.as_ref())
             .is_some_and(|slots| slots.progress_due(index))
     }
-    /// Return the first immutable local cutoff for observation and timer ownership.
-    pub const fn until(&self) -> Moment {
-        self.until
+    /// The current cutoff, read from its one owner: a later cutoff may have brought it closer.
+    pub fn until(&self) -> Moment {
+        self.slot
+            .as_ref()
+            .map_or_else(|| self.metadata.cleanup_until(), |slot| slot.cleanup_until())
+            // Without a latched cutoff no close-only effect is admitted.
+            .unwrap_or(Moment::from_nanos(0))
     }
     /// Check the actual original worker/clock before a fresh close-only effect.
     /// # Errors
     /// Preserves actual provider failure and original expiration without renewal.
     pub fn check(&self) -> Result<(), AdmissionError> {
         let now = self.metadata.observe_retirement()?;
-        if now >= self.until {
-            Err(AdmissionError::DeadlineExpired { deadline: self.until, now })
+        let until = self.until();
+        if now >= until {
+            Err(AdmissionError::DeadlineExpired { deadline: until, now })
         } else {
             Ok(())
         }
@@ -98,25 +103,10 @@ impl BackendCustodyCleanup {
         self.slot.as_ref().is_some_and(|slot| slot.same_allocation(original))
     }
 }
-/// Freeze once using an actual sampled source, keeping arithmetic/provider calls outside locks.
-pub(crate) fn latch(
-    slot: &std::sync::Mutex<Option<Moment>>,
-    now: Moment,
-    original_until: Moment,
-) -> Result<Moment, AdmissionError> {
-    if let Some(until) = *crate::scope::lock(slot) {
-        return Ok(until);
-    }
-    let proposed = now
-        .checked_add(std::time::Duration::from_secs(15))
-        .map_err(|cause| {
-            AdmissionError::Unexpected(sugarsubstitute_contracts::execution::ExecutionError::new(
-                sugarsubstitute_contracts::execution::Operation::NativeLifecycle,
-                Box::new(cause),
-            ))
-        })?
-        .min(original_until);
+/// Keep the closest cutoff ever given: a clean-up's end may come closer, never move away.
+pub(crate) fn latch(slot: &std::sync::Mutex<Option<Moment>>, until: Moment) -> Moment {
     let mut slot = crate::scope::lock(slot);
-    let until = *slot.get_or_insert(proposed);
-    Ok(until)
+    let until = slot.map_or(until, |earlier| earlier.min(until));
+    *slot = Some(until);
+    until
 }

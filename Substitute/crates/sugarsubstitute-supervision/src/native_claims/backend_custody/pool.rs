@@ -89,7 +89,7 @@ enum Phase {
     Uninitialized,
     Preparing(sugarsubstitute_contracts::execution::Moment),
     Active,
-    Cleaning(sugarsubstitute_contracts::execution::Moment),
+    Cleaning,
     Retired,
 }
 impl WitnessSlot {
@@ -126,17 +126,17 @@ impl WitnessSlot {
         *phase = Phase::Active;
         Ok(())
     }
-    /// Latch the original turn's one cleanup proof before any native close.
+    /// Latch the original turn's cleanup before any native close; a later cutoff can only
+    /// bring its end closer.
     pub(crate) fn cleanup(
         &self,
-        original_until: sugarsubstitute_contracts::execution::Moment,
+        cutoff: sugarsubstitute_execution::backend_custody::BackendCustodyCutoff,
     ) -> Result<(), ClaimError> {
         let slot = self.0.as_ref().ok_or_else(|| ClaimError::invalid("custody_slot_closed"))?;
         let proof = slot
             .turn
-            .begin_cleanup(original_until)
+            .begin_cleanup(cutoff)
             .map_err(|cause| ClaimError::new("custody_cleanup_control", cause))?;
-        let until = proof.until();
         {
             let mut held = super::super::lock(&slot.cleanup);
             if held.is_none() {
@@ -144,8 +144,8 @@ impl WitnessSlot {
             }
         }
         let mut phase = super::super::lock(&slot.phase);
-        if !matches!(*phase, Phase::Cleaning(_) | Phase::Retired) {
-            *phase = Phase::Cleaning(until);
+        if !matches!(*phase, Phase::Retired) {
+            *phase = Phase::Cleaning;
         }
         Ok(())
     }
@@ -175,7 +175,7 @@ impl WitnessSlot {
         let phase = *super::super::lock(&slot.phase);
         let pool =
             slot.pool.0.as_ref().ok_or_else(|| ClaimError::invalid("custody_pool_closed"))?;
-        if matches!(phase, Phase::Cleaning(_)) {
+        if matches!(phase, Phase::Cleaning) {
             return self
                 .cleanup_proof()?
                 .check()
@@ -186,7 +186,7 @@ impl WitnessSlot {
             .check_registration()
             .map_err(|cause| ClaimError::new("custody_original_control", cause))?;
         match phase {
-            Phase::Preparing(until) | Phase::Cleaning(until) if now < until => Ok(()),
+            Phase::Preparing(until) if now < until => Ok(()),
             Phase::Active => Ok(()),
             _ => Err(ClaimError::invalid("custody_original_cutoff")),
         }

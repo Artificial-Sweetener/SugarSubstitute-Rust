@@ -30,18 +30,9 @@ fn prepared() -> Result<(Box<ParentLifecycle>, WireHeader, WireHeader, usize, Le
     let decoded = FrameCodec::decode(&bytes[..count])?;
     assert_eq!(decoded.header, settlement);
     let (index, _) = parent.requests.admit(settlement, &bytes[..count])?;
-    parent.requests.get_mut(index)?.until = Some(Moment::from_nanos(195_000_000_000));
-    let budget = parent
-        .prepare_attempt_cleanup(
-            index,
-            identity()?,
-            h.request.ok_or("Origin")?,
-            Moment::from_nanos(195_000_000_000),
-            Moment::from_nanos(180_000_000_001),
-            false,
-        )
+    parent
+        .prepare_attempt_cleanup(index, identity()?, h.request.ok_or("Origin")?, false)
         .map_err(|e| e as Box<dyn Error>)?;
-    assert_eq!(budget.started, Moment::from_nanos(165_000_000_000));
     Ok((parent, h, settlement, index, lease))
 }
 
@@ -50,7 +41,7 @@ fn real_backend_boundary_must_release_exact_lease_before_staging_settlement_ack(
     let (mut parent, h, _, index, lease) = prepared()?;
     assert!(
         parent
-            .observe_attempt_retirement(Moment::from_nanos(181_000_000_000), |actual| {
+            .observe_attempt_retirement(|actual| {
                 assert_eq!(actual, Some(lease));
                 Ok(BackendRetirement { cleanup_failed: false, released: false })
             })
@@ -59,7 +50,7 @@ fn real_backend_boundary_must_release_exact_lease_before_staging_settlement_ack(
     );
     assert!(parent.requests.get(index)?.reply.is_none());
     let ready = parent
-        .observe_attempt_retirement(Moment::from_nanos(182_000_000_000), |actual| {
+        .observe_attempt_retirement(|actual| {
             assert_eq!(actual, Some(lease));
             Ok(BackendRetirement { cleanup_failed: false, released: true })
         })
@@ -77,22 +68,20 @@ fn real_backend_boundary_must_release_exact_lease_before_staging_settlement_ack(
 fn matching_actual_settlement_write_retires_only_its_old_abandoned_correlation() -> Result<()> {
     let (mut parent, h, settlement, index, _) = prepared()?;
     let ready = parent
-        .observe_attempt_retirement(Moment::from_nanos(182_000_000_000), |_| {
+        .observe_attempt_retirement(|_| {
             Ok(BackendRetirement { cleanup_failed: false, released: true })
         })
         .map_err(|e| e as Box<dyn Error>)?
         .ok_or("Not ready")?;
     parent.stage_settlement_reply(ready).map_err(|e| e as Box<dyn Error>)?;
-    assert!(parent.finish_attempt_write(settlement, Moment::from_nanos(183_000_000_000)).is_err());
+    assert!(parent.finish_attempt_write(settlement).is_err());
     assert!(parent.acquisition.is_some());
     let mut receipt = super::super::super::write_receipt::WriteReceipt::new(9, 104);
     receipt.issue(9)?;
     receipt.complete(9, 104)?;
     // This metadata is set by the transport only after the checked actual receipt.
     parent.requests.get_mut(index)?.sent = true;
-    parent
-        .finish_attempt_write(settlement, Moment::from_nanos(183_000_000_000))
-        .map_err(|e| e as Box<dyn Error>)?;
+    parent.finish_attempt_write(settlement).map_err(|e| e as Box<dyn Error>)?;
     assert!(parent.acquisition.is_none() && parent.attempt_cleanup.is_none());
     let old = parent.requests.find(h.request.ok_or("Origin")?).ok_or("Original history lost")?;
     assert!(!parent.requests.get(old)?.sent);
@@ -108,13 +97,14 @@ fn matching_actual_settlement_write_retires_only_its_old_abandoned_correlation()
 }
 
 #[test]
-fn cleanup_failure_or_original_equality_never_acknowledges_or_renews_settlement() -> Result<()> {
+fn a_failed_cleanup_never_acknowledges_the_settlement() -> Result<()> {
     let (mut parent, h, _, index, _) = prepared()?;
     assert!(
         parent
-            .observe_attempt_retirement(Moment::from_nanos(182_000_000_000), |_| Ok(
-                BackendRetirement { cleanup_failed: true, released: false }
-            ))
+            .observe_attempt_retirement(|_| Ok(BackendRetirement {
+                cleanup_failed: true,
+                released: false
+            }))
             .map_err(|e| e as Box<dyn Error>)?
             .is_none()
     );
@@ -124,21 +114,6 @@ fn cleanup_failure_or_original_equality_never_acknowledges_or_renews_settlement(
     ));
     assert!(parent.acquisition.is_some());
     assert_eq!(parent.acquisition.as_ref().ok_or("Original")?.header, h);
-    let (mut parent, _, _, index, _) = prepared()?;
-    assert!(
-        parent
-            .observe_attempt_retirement(Moment::from_nanos(195_000_000_000), |_| Err(
-                "Expired gate invoked backend".into()
-            ))
-            .map_err(|e| e as Box<dyn Error>)?
-            .is_none()
-    );
-    assert!(parent.requests.get(index)?.reply.is_none());
-    assert_eq!(
-        parent.attempt_cleanup.as_ref().ok_or("Attempt")?.until,
-        Moment::from_nanos(195_000_000_000)
-    );
-    assert!(parent.acquisition.is_some() && !parent.closed);
     Ok(())
 }
 
@@ -161,47 +136,9 @@ fn stale_or_successor_settlement_identity_cannot_retire_current_expired_acquisit
         } else {
             request = RequestId::new(2)?;
         }
-        assert!(
-            parent
-                .prepare_attempt_cleanup(
-                    index,
-                    id,
-                    request,
-                    Moment::from_nanos(195_000_000_000),
-                    Moment::from_nanos(181_000_000_000),
-                    false
-                )
-                .is_err()
-        );
+        assert!(parent.prepare_attempt_cleanup(index, id, request, false).is_err());
         assert!(parent.attempt_cleanup.is_none());
         assert_eq!(parent.acquisition.as_ref().ok_or("Origin")?.header, h);
     }
-    Ok(())
-}
-
-#[test]
-fn actual_settlement_write_at_original_cutoff_preserves_unsuccessful_attempt_custody() -> Result<()>
-{
-    let (mut parent, h, settlement, index, _) = prepared()?;
-    let ready = parent
-        .observe_attempt_retirement(Moment::from_nanos(182_000_000_000), |_| {
-            Ok(BackendRetirement { cleanup_failed: false, released: true })
-        })
-        .map_err(|e| e as Box<dyn Error>)?
-        .ok_or("Not ready")?;
-    parent.stage_settlement_reply(ready).map_err(|e| e as Box<dyn Error>)?;
-    let mut receipt = super::super::super::write_receipt::WriteReceipt::new(9, 104);
-    receipt.issue(9)?;
-    receipt.complete(9, 104)?;
-    parent.requests.get_mut(index)?.sent = true;
-    parent
-        .finish_attempt_write(settlement, Moment::from_nanos(195_000_000_000))
-        .map_err(|e| e as Box<dyn Error>)?;
-    assert_eq!(parent.acquisition.as_ref().ok_or("Original custody discarded")?.header, h);
-    assert_eq!(
-        parent.attempt_cleanup.as_ref().ok_or("Attempt discarded")?.failed,
-        Some(super::super::super::attempt::AttemptCleanupFailure::Deadline)
-    );
-    assert!(!parent.closed && !parent.native_retired());
     Ok(())
 }

@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Separate finite preparation/probes from an explicitly admitted live managed wait.
 use super::*;
-use std::time::Duration;
 
 impl ReadinessCampaign {
     /// Admit readiness waiting in the host's actual cancellable application scope.
@@ -68,7 +67,7 @@ impl ReadinessCampaign {
     /// Return the first retained cleanup cutoff for the current probe's actual outputs.
     ///
     /// Final cancellation uses its original shutdown settle deadline. A live
-    /// readiness retry freezes at most fifteen seconds at terminal-result adoption;
+    /// readiness wait has no clock of its own, so closing one of its attempts has none either;
     /// finite campaigns retain their original cutoff. Later admission cannot renew it.
     ///
     /// # Errors
@@ -84,7 +83,7 @@ impl ReadinessCampaign {
         if let Some(until) = self.campaign_until() {
             return Ok(until);
         }
-        now.checked_add(Duration::from_secs(15)).map_err(CampaignError::Time)
+        Ok(Moment::OPEN_ENDED)
     }
 
     /// Retain the first actual close interval before cleanup admission can fail or be delayed.

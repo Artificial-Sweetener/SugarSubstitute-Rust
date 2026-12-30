@@ -31,12 +31,30 @@ impl ShutdownBudget {
             started.checked_add(Self::TOTAL).map_err(|_| LifecycleRejection::InvalidClock)?;
         Ok(Self { started, graceful_until, settle_until })
     }
-    /// Validate a composed phase split without extending the fixed total.
+    /// Freeze the budget of a cleanup that goes on beside a running application, such as the one
+    /// after ComfyUI ended. Owners are still forced after [`Self::GRACE`], but no total turns a
+    /// slow disk into a failed cleanup: it ends when every owner settled or one reports a failure.
+    /// # Errors
+    /// Overflowing monotonic arithmetic rejects admission.
+    pub fn open_ended(started: Moment) -> Result<Self, LifecycleRejection> {
+        Ok(Self { settle_until: Moment::OPEN_ENDED, ..Self::new(started)? })
+    }
+    /// Freeze a budget of the same kind that starts at `started`.
+    /// # Errors
+    /// Overflowing monotonic arithmetic rejects admission.
+    pub fn restarted(self, started: Moment) -> Result<Self, LifecycleRejection> {
+        if self.settle_until == Moment::OPEN_ENDED {
+            Self::open_ended(started)
+        } else {
+            Self::new(started)
+        }
+    }
+    /// Validate a composed phase split without extending the total it began with.
     /// Dependent owners can reserve time after an earlier owner's force boundary.
     /// # Errors
     /// Rejects reversed phases, renewed totals and overflowing original clocks.
     pub fn validate(self) -> Result<(), LifecycleRejection> {
-        let canonical = Self::new(self.started)?;
+        let canonical = self.restarted(self.started)?;
         if self.graceful_until < self.started
             || self.graceful_until > self.settle_until
             || self.settle_until != canonical.settle_until
@@ -104,4 +122,35 @@ pub enum DesktopObservation {
         /// Original typed cleanup cause.
         failure: LifecycleFailure,
     },
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn an_open_ended_budget_forces_after_the_grace_and_never_runs_out()
+    -> Result<(), LifecycleRejection> {
+        let started = Moment::from_nanos(7_000_000_000);
+        let budget = ShutdownBudget::open_ended(started)?;
+        assert_eq!(budget.graceful_until, ShutdownBudget::new(started)?.graceful_until);
+        assert_eq!(budget.settle_until, Moment::OPEN_ENDED);
+        budget.validate()?;
+        let later = Moment::from_nanos(9_000_000_000);
+        assert_eq!(budget.restarted(later)?, ShutdownBudget::open_ended(later)?);
+        assert_eq!(ShutdownBudget::new(started)?.restarted(later)?, ShutdownBudget::new(later)?);
+        Ok(())
+    }
+
+    #[test]
+    fn a_budget_with_any_other_total_is_rejected() -> Result<(), LifecycleRejection> {
+        let budget = ShutdownBudget::new(Moment::from_nanos(0))?;
+        budget.validate()?;
+        let longer = Moment::from_nanos(budget.settle_until.as_nanos() + 1);
+        assert_eq!(
+            ShutdownBudget { settle_until: longer, ..budget }.validate(),
+            Err(LifecycleRejection::InvalidClock)
+        );
+        Ok(())
+    }
 }

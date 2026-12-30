@@ -100,7 +100,7 @@ rationale = "Supported bounded field formatter applies the shared contract befor
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/service/batches.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:8161c746763aafc703dae392a41d58990554150a199405b9b8dce6367c2a22c0"
+source_sha256 = "sha256:9b26ce0730723e5e3c74c9e0fde1a068023da03eafb048b3065b05dc36dbb27f"
 disposition = "routing"
 rationale = "Native sink calls suppress recursive executor events within source-preserving bounded publication attempts."
 

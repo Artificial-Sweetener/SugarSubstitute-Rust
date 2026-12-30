@@ -322,6 +322,27 @@ impl BackendCustodyDriver for Driver {
     ) -> Result<BackendCustodyProgress, NativeObservationError> {
         let mut progress = || {
             self.observe(context)?;
+            // Asked right after everything that arrived was read: the work below may wait for a
+            // slow disk, and what the coordinator sent meanwhile is not silence.
+            let next = {
+                let mut access = self.source.access().map_err(|cause| {
+                    NativeObservationError::new("custody_watchdog_owner", cause)
+                })?;
+                let state = access.state().map_err(|cause| {
+                    NativeObservationError::new("custody_watchdog_owner", cause)
+                })?;
+                let owed_an_answer = state.latest.is_some() && state.reply.is_none();
+                match state.parent.as_mut() {
+                    Some(parent) => {
+                        let next = parent.poll_parent_progress(owed_an_answer)?;
+                        if state.parent_stacks.is_none() {
+                            state.parent_stacks = parent.final_stacks().map(str::to_owned);
+                        }
+                        next
+                    }
+                    None => None,
+                }
+            };
             let result = {
                 let wake = self.wake.as_ref().ok_or_else(|| {
                     NativeObservationError::new(
@@ -351,24 +372,6 @@ impl BackendCustodyDriver for Driver {
                     return Ok(BackendCustodyProgress::Settled);
                 }
             }
-            let next = {
-                let mut access = self.source.access().map_err(|cause| {
-                    NativeObservationError::new("custody_watchdog_owner", cause)
-                })?;
-                let state = access.state().map_err(|cause| {
-                    NativeObservationError::new("custody_watchdog_owner", cause)
-                })?;
-                match state.parent.as_mut() {
-                    Some(parent) => {
-                        let next = parent.poll_parent_progress()?;
-                        if state.parent_stacks.is_none() {
-                            state.parent_stacks = parent.final_stacks().map(str::to_owned);
-                        }
-                        next
-                    }
-                    None => None,
-                }
-            };
             match next {
                 Some(interval) => Ok(BackendCustodyProgress::ObserveParentAt(
                     now.checked_add(interval.min(std::time::Duration::from_secs(1))).map_err(
@@ -407,7 +410,7 @@ impl BackendCustodyDriver for Driver {
                 .access()
                 .map_err(|cause| NativeObservationError::new("custody_source_access", cause))?;
             access.state().and_then(|state| {
-                state.stop_lost(Moment::from_nanos(u64::MAX))?;
+                state.stop_lost()?;
                 state.progress(context, self.source.memory(), wake)
             })
         };

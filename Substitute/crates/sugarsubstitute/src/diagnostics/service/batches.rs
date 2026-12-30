@@ -59,7 +59,7 @@ pub(super) async fn publish(
     };
     // Protected storage demands a finite admitted deadline; before shutdown the attempt carries
     // the open-ended one, so only the shutdown cutoff or cancellation stops it.
-    let attempt_deadline = || effective_deadline().min(crate::job_deadline::OPEN_ENDED);
+    let attempt_deadline = || effective_deadline().min(Moment::OPEN_ENDED);
     let mut first_busy = None;
     let mut input = Some(batch);
     'attempt: loop {

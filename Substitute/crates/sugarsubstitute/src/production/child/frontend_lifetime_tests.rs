@@ -171,34 +171,25 @@ fn late_frontend_readiness_cannot_override_cancellation_or_process_exit() -> Res
     Ok(())
 }
 
-/// Cancellation keeps one finite cleanup transaction after arbitrary loading time. Its cutoff is
-/// the end of the shutdown budget begun then, which is the budget the parent recovers from it.
+/// A cancelled or failed start is cleaned up for as long as a slow PC needs. A clock that ran
+/// out here closed the whole application instead of returning to the start window.
 #[test]
-fn late_frontend_cleanup_keeps_the_shutdown_budget_begun_then_and_native_absence_requirement()
--> Result<()> {
+fn a_cancelled_start_is_cleaned_up_without_a_clock() -> Result<()> {
     let (mut c, _owner, clock) = child()?;
     c.prepared = true;
     clock.0.store(86_400_000_000_000, Ordering::SeqCst);
     c.begin_attempt_cleanup(None)?;
-    let original = c.attempt.as_ref().ok_or("Original cleanup absent")?.original_deadline();
-    let began = ShutdownBudget::new(Moment::from_nanos(86_400_000_000_000))?;
-    assert_eq!(original, began.settle_until);
-    assert_eq!(c.next_deadline(), Some(original));
     assert!(
         matches!(c.take_command()?, Some(DesktopStartupCommand::ConfirmMainAbsent(id)) if id == c.identity)
     );
     assert!(c.take_startup_event()?.is_none());
-    clock.0.store(86_405_000_000_000, Ordering::SeqCst);
+    clock.0.store(87_000_000_000_000, Ordering::SeqCst);
     c.begin_attempt_cleanup(None)?;
-    assert_eq!(c.attempt.as_ref().ok_or("Original cleanup lost")?.original_deadline(), original);
-    assert!(!c.attempt.as_ref().ok_or("Original cleanup lost")?.complete());
-    clock.0.store(original.as_nanos(), Ordering::SeqCst);
-    let cause = c.advance_attempt().err().ok_or("Original cleanup expiry ignored")?;
-    assert_eq!(
-        cause.downcast_ref::<std::io::Error>().map(std::io::Error::kind),
-        Some(std::io::ErrorKind::TimedOut)
-    );
-    assert_eq!(c.attempt.as_ref().ok_or("Cleanup owner lost")?.original_deadline(), original);
-    assert!(!c.attempt.as_ref().ok_or("Cleanup owner lost")?.complete());
+    c.advance_attempt()?;
+    assert_eq!(c.next_deadline(), None);
+    let attempt = c.attempt.as_ref().ok_or("Cleanup owner lost")?;
+    assert!(!attempt.complete());
+    c.observe(DesktopStartupObservation::MainAbsent(c.identity), None)?;
+    assert!(c.attempt.as_ref().ok_or("Cleanup owner lost")?.complete());
     Ok(())
 }

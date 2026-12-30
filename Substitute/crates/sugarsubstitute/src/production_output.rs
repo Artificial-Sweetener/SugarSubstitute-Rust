@@ -81,9 +81,8 @@ impl OutputOwner {
         scope: &Scope,
         job: JobId,
         binding: OutputBinding,
-        original: Moment,
     ) -> Result<OwnedJob<Self, OutputError>, AdmissionError> {
-        client.submit_blocking(scope, spec(job, original, SOURCE_BYTES), move |context| {
+        client.submit_blocking(scope, spec(job, SOURCE_BYTES), move |context| {
             if binding.lease.resource != binding.resource.id
                 || binding.lease.generation != binding.resource.generation
                 || binding.run.owner != binding.resource.owner
@@ -156,20 +155,22 @@ impl OutputOwner {
         }
         state.frame = Some(frame.take().ok_or(OutputError::Order)?);
         drop(state);
+        self.read(client, scope, job, pending)
+    }
+    /// Have a worker read the frame this owner now holds.
+    fn read(
+        &mut self,
+        client: &ExecutionClient,
+        scope: &Scope,
+        job: JobId,
+        pending: Pending,
+    ) -> Result<(), OutputError> {
         let mut source = Some(self.source.clone());
         let binding = self.binding;
         let acknowledged = self.acknowledged;
-        let original = match pending.kind {
-            RequestKind::Retry(_) | RequestKind::Pull(Some(_)) => client
-                .now()
-                .map_err(OutputError::Clock)?
-                .checked_add(std::time::Duration::from_secs(30))
-                .map_err(OutputError::Time)?,
-            RequestKind::Pull(None) => pending.original,
-        };
         match client.submit_blocking_owned_input(
             scope,
-            spec(job, original, TRANSFER_BYTES),
+            spec(job, TRANSFER_BYTES),
             &mut source,
             move |source, context| worker::parse(&source, binding, pending, acknowledged, &context),
         ) {
@@ -371,13 +372,15 @@ impl OutputOwner {
         Ok(self.source.state.lock().map_err(|_| OutputError::Poisoned)?.frame.take())
     }
 }
-fn spec(id: JobId, deadline: Moment, bytes: u64) -> JobSpec {
+/// Work on output already received only waits for a worker, which slow storage can hold for as
+/// long as it needs. Its scope cancels it.
+fn spec(id: JobId, bytes: u64) -> JobSpec {
     JobSpec {
         id,
         operation: Operation::Infrastructure,
         // A lifecycle reply must retire even when ordinary storage work is queued.
         class: JobClass::InfrastructureLifecycle,
-        deadline: Some(deadline),
+        deadline: Some(Moment::OPEN_ENDED),
         reservation_bytes: bytes,
         replacement: None,
     }

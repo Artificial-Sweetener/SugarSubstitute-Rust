@@ -129,7 +129,6 @@ impl ProductionChild {
                         lease: current,
                         ..old
                     };
-                    let original = self.client()?.now()?.checked_add(Duration::from_secs(30))?;
                     // Admission funds both old source/snapshots and this new source before binding swap.
                     // An actual rejection is retained once; no repeated pump admission or renewed clock.
                     let id = self.next_job()?;
@@ -138,7 +137,6 @@ impl ProductionChild {
                         self.bootstrap.scope().ok_or("Original child scope absent")?,
                         id,
                         binding,
-                        original,
                     );
                     let (job, cause) = match admitted {
                         Ok(job) => (Some(job), None),

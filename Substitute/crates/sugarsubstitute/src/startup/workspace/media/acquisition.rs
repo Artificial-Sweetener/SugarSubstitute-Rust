@@ -62,7 +62,7 @@ impl MediaWork {
             id: jobs.allocate()?,
             operation: Operation::Infrastructure,
             class: JobClass::InfrastructureOrdinary,
-            deadline: Some(cutoff.unwrap_or(crate::job_deadline::OPEN_ENDED)),
+            deadline: Some(cutoff.unwrap_or(Moment::OPEN_ENDED)),
             reservation_bytes: 128 * 1024,
             replacement: None,
         };

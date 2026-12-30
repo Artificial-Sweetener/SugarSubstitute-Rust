@@ -13,7 +13,7 @@ fn actual_close_producers_decode_fragmented_and_relay_exact_cutoffs_without_run_
 {
     let prepared = Prepared {
         original_ns: u64::MAX,
-        source: DeadlineSource::AttemptCleanup,
+        source: DeadlineSource::Connection,
         phase: Some(StartupPhase::Running),
         attempt_present: true,
         attempt_complete: false,
@@ -67,7 +67,7 @@ fn actual_close_producers_decode_fragmented_and_relay_exact_cutoffs_without_run_
         }
     })?)?;
     assert_eq!(output.matches("operation=\"desktop_child_close\"").count(), 4);
-    assert!(output.contains("source: AttemptCleanup"));
+    assert!(output.contains("source: Connection"));
     assert!(output.contains("phase: Some(Running)"));
     assert!(output.contains(&format!("run={run:?}")));
     assert!(output.contains(&format!("original_ns: {}", u64::MAX)));

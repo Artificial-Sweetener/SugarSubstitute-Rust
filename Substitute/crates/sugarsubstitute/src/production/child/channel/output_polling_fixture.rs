@@ -56,6 +56,15 @@ impl ChildChannel {
         self.requests.as_mut().ok_or("Original ledger absent")?.admitted(header)?;
         Ok(())
     }
+    /// Take the coordinator's reply to `header` now, which only the absent native transport could do.
+    pub(in crate::production::child) fn received_fixture(
+        &mut self,
+        header: WireHeader,
+    ) -> Result<()> {
+        let now = self.client.as_ref().ok_or("Original client absent")?.now()?;
+        self.requests.as_mut().ok_or("Original ledger absent")?.received(header, now)?;
+        Ok(())
+    }
     /// Whether a request was admitted and now only waits for its reply to be disposed of.
     pub(in crate::production::child) fn retiring_fixture(&self, header: WireHeader) -> bool {
         self.requests.as_ref().is_some_and(|requests| requests.retiring(header) == Ok(true))

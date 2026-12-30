@@ -30,13 +30,7 @@ fn fixture() -> Result<(ProductionChild, Rig, Arc<Frozen>)> {
         },
     };
     child.bootstrap.channel_mut().output_polling_fixture(&rig.client, binding.connection)?;
-    child.output.begin(
-        &rig.client,
-        &rig.scope,
-        JobId::new(1)?,
-        binding,
-        Moment::from_nanos(30_000_000_000),
-    )?;
+    child.output.begin(&rig.client, &rig.scope, JobId::new(1)?, binding)?;
     let completion = rig
         .completion(child.output.job.as_mut().ok_or("Constructor absent")?)
         .map_err(|cause| cause.to_string())?;

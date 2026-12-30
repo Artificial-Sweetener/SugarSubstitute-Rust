@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Report the actual policy-accepted main reveal through the authenticated lifecycle channel.
 use super::*;
-use std::time::Duration;
 use sugarsubstitute_application::startup::StartupPhase;
 use sugarsubstitute_supervision::lifecycle_protocol::{
     DecodedPayload, FrameCodec, ReplyOutcome, WireMessage, WirePayload,
@@ -46,7 +45,7 @@ impl ProductionChild {
         {
             return Err("Main reveal is not a current authorized running frontend".into());
         }
-        let until = self.client()?.now()?.checked_add(Duration::from_secs(30))?;
+        let until = Moment::OPEN_ENDED;
         let header = self.bootstrap.channel_mut().prepare_request(until)?;
         self.readiness = Some(Readiness {
             identity,

@@ -8,7 +8,7 @@ use sugarsubstitute_contracts::{
     execution::{JobContext, Moment},
     lifecycle::ResourceKey,
 };
-use sugarsubstitute_execution::backend_custody::BackendCustodyWake;
+use sugarsubstitute_execution::backend_custody::{BackendCustodyCutoff, BackendCustodyWake};
 pub(super) enum Entry {
     Backend(Box<Registration>),
     Profile(Box<ProfileRegistration>),
@@ -26,16 +26,16 @@ impl Entry {
             Self::Backend(_) => None,
         }
     }
-    pub(super) fn stop(&mut self, until: Moment) -> Result<(), ClaimError> {
+    pub(super) fn stop(&mut self, cutoff: BackendCustodyCutoff) -> Result<(), ClaimError> {
         match self {
-            Self::Backend(value) => value.stop(until),
-            Self::Profile(value) => value.stop(until),
+            Self::Backend(value) => value.stop(cutoff),
+            Self::Profile(value) => value.stop(cutoff),
         }
     }
-    pub(super) fn owner_lost(&mut self, until: Moment) -> Result<(), ClaimError> {
+    pub(super) fn owner_lost(&mut self, cutoff: BackendCustodyCutoff) -> Result<(), ClaimError> {
         match self {
-            Self::Backend(value) => value.stop(until),
-            Self::Profile(value) => value.owner_lost(until),
+            Self::Backend(value) => value.stop(cutoff),
+            Self::Profile(value) => value.owner_lost(cutoff),
         }
     }
     pub(super) fn advance_owner_loss(&mut self) -> Result<(), ClaimError> {

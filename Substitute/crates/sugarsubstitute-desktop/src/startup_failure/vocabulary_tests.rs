@@ -130,14 +130,11 @@ fn cause_samples() -> Vec<StartupCauseCode> {
             | StartupCauseCode::Challenge(_)
             | StartupCauseCode::Output(
                 StartupOutputCause::Input
-                | StartupOutputCause::Clock
-                | StartupOutputCause::Time
                 | StartupOutputCause::Claim
                 | StartupOutputCause::Protocol
                 | StartupOutputCause::Identity
                 | StartupOutputCause::Order
                 | StartupOutputCause::Cancelled
-                | StartupOutputCause::Deadline
                 | StartupOutputCause::Poisoned
                 | StartupOutputCause::Terminal(_),
             )

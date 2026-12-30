@@ -62,11 +62,6 @@ impl ProductionChild {
                 self.bootstrap.scope().ok_or("Actual child scope absent")?,
                 id,
                 binding,
-                self.client
-                    .as_ref()
-                    .ok_or("Actual child client absent")?
-                    .now()?
-                    .checked_add(Duration::from_secs(30))?,
             )?;
         }
         if granted {
@@ -140,17 +135,14 @@ mod tests {
     }
     type TestResultBinding = std::result::Result<OutputBinding, Box<dyn Error + Send + Sync>>;
     #[test]
-    fn grant_adopts_original_real_output_constructor_without_second_admission_or_budget()
-    -> TestResult {
+    fn grant_adopts_original_real_output_constructor_without_second_admission() -> TestResult {
         let rig = Rig::new()?;
         let binding = binding()?;
-        let original = Moment::from_nanos(100);
         let mut output = ChildOutput::new();
         output
-            .begin(&rig.client, &rig.scope, JobId::new(1)?, binding, original)
+            .begin(&rig.client, &rig.scope, JobId::new(1)?, binding)
             .map_err(|cause| cause.to_string())?;
         let spec = output.job.as_ref().ok_or("Actual constructor absent")?.spec();
-        assert_eq!(spec.deadline, Some(original));
         assert_eq!(spec.reservation_bytes, crate::production_output::SOURCE_BYTES);
         let reserved = rig.scope.snapshot().reserved_bytes;
         output.grant(binding).map_err(|cause| cause.to_string())?;
@@ -159,7 +151,7 @@ mod tests {
         assert!(!output.provisional);
         assert_eq!(rig.scope.snapshot().reserved_bytes, reserved);
         assert!(output.grant(binding).is_err());
-        assert!(output.begin(&rig.client, &rig.scope, JobId::new(2)?, binding, original).is_err());
+        assert!(output.begin(&rig.client, &rig.scope, JobId::new(2)?, binding).is_err());
         let completed = rig.completion(output.job.as_mut().ok_or("Original job absent")?)?;
         assert!(matches!(completed.outcome, JobOutcome::Success(_)));
         drop((completed, output, rig.owner));
@@ -167,13 +159,12 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn closed_or_foreign_grant_keeps_provisional_constructor_and_original_cutoff() -> TestResult {
+    fn closed_or_foreign_grant_keeps_provisional_constructor() -> TestResult {
         let rig = Rig::new()?;
         let binding = binding()?;
-        let original = Moment::from_nanos(100);
         let mut output = ChildOutput::new();
         output
-            .begin(&rig.client, &rig.scope, JobId::new(1)?, binding, original)
+            .begin(&rig.client, &rig.scope, JobId::new(1)?, binding)
             .map_err(|cause| cause.to_string())?;
         let mut foreign = binding;
         foreign.connection = ConnectionId::new(2)?;
@@ -182,7 +173,6 @@ mod tests {
         output.close();
         assert!(output.grant(binding).is_err());
         assert!(output.pending());
-        assert_eq!(output.job.as_ref().ok_or("Real job lost")?.spec().deadline, Some(original));
         let completed = rig.completion(output.job.as_mut().ok_or("Real job lost")?)?;
         assert!(matches!(
             completed.outcome,

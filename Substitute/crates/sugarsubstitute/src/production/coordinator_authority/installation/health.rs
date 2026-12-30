@@ -10,7 +10,7 @@ use super::*;
 /// of failing it on elapsed time. Protected storage demands a finite admitted deadline, so the
 /// publication carries the open-ended one.
 const fn health_publication_deadline() -> Moment {
-    crate::job_deadline::OPEN_ENDED
+    Moment::OPEN_ENDED
 }
 
 impl CoordinatorAuthority {

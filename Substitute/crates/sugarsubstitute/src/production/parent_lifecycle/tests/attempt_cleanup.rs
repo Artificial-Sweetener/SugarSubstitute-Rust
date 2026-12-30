@@ -1,82 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Expired cleanup stays semantic while actual transport/native custody remains unresolved.
-use super::super::attempt::{AttemptCleanupFailure, AttemptSettlement};
+//! Clean up one failed start while its transport and native custody stay with their owners.
 use super::*;
+/// A failed acquisition is settled by its own cleanup, which keeps the original correlation.
 #[test]
-fn expired_original_attempt_quarantines_reply_without_closing_or_acknowledging_transport()
--> Result<()> {
-    let id = identity()?;
-    let storage = crate::production::coordinator_backend::tests::storage_tests::claim(
-        ParentLifecycle::storage_bytes(),
-    )
-    .map_err(|cause| cause as Box<dyn Error>)?;
-    let mut actor = ParentLifecycle::new(
-        id.run,
-        id.launch,
-        sugarsubstitute_contracts::configuration::ProfileId::new("Attempt_1".into())?,
-        ConnectionId::new(1)?,
-        sugarsubstitute_execution::windows_lifecycle_pipe::LifecyclePipeDeadline::new(
-            100,
-            1_000_000_000,
-        )?,
-        &mut Some(crate::production::parent_lifecycle::causes::BackendCauses::new(storage)?),
-    )?;
-    let h = header(2)?;
-    let (index, _) = actor.requests.admit(h, b"same exact settlement")?;
-    let until = Moment::from_nanos(15_000_000_000);
-    actor.requests.get_mut(index)?.until = Some(until);
-    actor.attempt_cleanup = Some(AttemptSettlement {
-        index,
-        resource: None,
-        lease: None,
-        origin: header(1)?,
-        identity: id,
-        until,
-        failed: None,
-        main_retirement_required: false,
-        retirement: None,
-        ready: false,
-    });
-    assert!(
-        !actor
-            .expire_attempt(Moment::from_nanos(until.as_nanos() - 1))
-            .map_err(|cause| cause as Box<dyn Error>)?
-    );
-    assert_eq!(actor.requests.next_deadline(), Some(until));
-    assert!(actor.expire_attempt(until).map_err(|cause| cause as Box<dyn Error>)?);
-    assert!(!actor.closed);
-    assert!(!actor.native_retired());
-    assert!(actor.failure().is_none());
-    assert!(actor.settled_attempt_failure().is_none());
-    assert!(actor.requests.get(index)?.reply.is_none());
-    assert!(!actor.requests.get(index)?.sent);
-    assert_eq!(actor.requests.get(index)?.until, Some(until));
-    assert_eq!(actor.requests.next_deadline(), None);
-    assert_eq!(actor.requests.next_reply(), None);
-    assert_eq!(actor.requests.admit(h, b"same exact settlement")?, (index, false));
-    assert_eq!(
-        actor.attempt_cleanup.as_ref().and_then(|a| a.failed),
-        Some(AttemptCleanupFailure::Deadline)
-    );
-    assert!(
-        actor
-            .expire_attempt(Moment::from_nanos(999_000_000_000))
-            .map_err(|cause| cause as Box<dyn Error>)?
-    );
-    assert_eq!(actor.attempt_cleanup.as_ref().map(|a| a.until), Some(until));
-    // A fresh cancellation request can coexist with the retained failed correlation.
-    assert!(actor.requests.admit(header(3)?, b"user cancel")?.1);
-    Ok(())
-}
-/// A failed acquisition settles however young the clock is: the child's cutoff is the end of the
-/// shutdown budget it began, and the parent recovers exactly that budget from the cutoff.
-#[test]
-fn failed_acquisition_settles_in_the_first_seconds_with_the_budget_its_cleanup_began() -> Result<()>
-{
-    use sugarsubstitute_contracts::lifecycle::{
-        ClientBinding, LifecycleFailureCode, ShutdownBudget,
-    };
+fn a_failed_acquisition_is_settled_by_its_own_cleanup() -> Result<()> {
+    use sugarsubstitute_contracts::lifecycle::{ClientBinding, LifecycleFailureCode};
     let id = identity()?;
     let storage = crate::production::coordinator_backend::tests::storage_tests::claim(
         ParentLifecycle::storage_bytes(),
@@ -108,21 +37,11 @@ fn failed_acquisition_settles_in_the_first_seconds_with_the_budget_its_cleanup_b
     actor.requests.get_mut(acquired)?.reply = Some(failed);
     actor.requests.get_mut(acquired)?.sent = true;
     actor.acquisition = Some(acquisition);
-    let began = ShutdownBudget::new(Moment::from_nanos(1_300_000_000))?;
     let (index, _) = actor.requests.admit(header(2)?, b"original settlement")?;
-    let budget = actor
-        .prepare_attempt_cleanup(
-            index,
-            id,
-            RequestId::new(1)?,
-            began.settle_until,
-            Moment::from_nanos(1_304_000_000),
-            false,
-        )
+    actor
+        .prepare_attempt_cleanup(index, id, RequestId::new(1)?, false)
         .map_err(|cause| cause as Box<dyn Error>)?;
-    assert_eq!(budget, began);
     let cleanup = actor.attempt_cleanup.as_ref().ok_or("Cleanup missing")?;
-    assert_eq!(cleanup.until, began.settle_until);
     assert_eq!(cleanup.origin, acquire);
     assert!(cleanup.lease.is_none() && cleanup.resource.is_none());
     Ok(())

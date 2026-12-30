@@ -12,20 +12,14 @@ use sugarsubstitute_supervision::lifecycle_protocol::WireHeader;
 mod settlement_gate;
 pub(super) use settlement_gate::BackendRetirement;
 
-/// Original terminal attempt classification; backend causes stay with their actual owner.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(super) enum AttemptCleanupFailure {
-    Backend,
-    Deadline,
-}
 pub(super) struct AttemptSettlement {
     pub(super) index: usize,
     pub(super) resource: Option<ResourceKey>,
     pub(super) lease: Option<sugarsubstitute_contracts::lifecycle::LeaseKey>,
     pub(super) origin: WireHeader,
     pub(super) identity: MainIdentity,
-    pub(super) until: Moment,
-    pub(super) failed: Option<AttemptCleanupFailure>,
+    /// The backend owner reported a failed cleanup and keeps its cause.
+    pub(super) failed: bool,
     pub(super) main_retirement_required: bool,
     pub(super) retirement: Option<(WireHeader, bool)>,
     pub(super) ready: bool,
@@ -95,18 +89,16 @@ impl ParentLifecycle {
         index: usize,
         identity: MainIdentity,
         acquisition: RequestId,
-        until: Moment,
         resources: &mut ParentResources<'_, '_>,
     ) -> Result<()> {
         let binding = self.binding()?;
-        let budget = self.prepare_attempt_cleanup(
+        self.prepare_attempt_cleanup(
             index,
             identity,
             acquisition,
-            until,
-            resources.execution.client.now()?,
             resources.profile.snapshot().pending,
         )?;
+        let budget = ShutdownBudget::open_ended(resources.execution.client.now()?)?;
         let attempt = self.attempt_cleanup.as_ref().ok_or(ParentError::WrongPhase)?;
         let lease = attempt.lease;
         if attempt.main_retirement_required {
@@ -132,10 +124,8 @@ impl ParentLifecycle {
         index: usize,
         identity: MainIdentity,
         acquisition: RequestId,
-        until: Moment,
-        now: Moment,
         native_profile_pending: bool,
-    ) -> Result<ShutdownBudget> {
+    ) -> Result<()> {
         if self.closed || self.cleanup.is_some() || self.attempt_cleanup.is_some() {
             return Err(ParentError::WrongPhase.into());
         }
@@ -150,7 +140,6 @@ impl ParentLifecycle {
         {
             return Err(ParentError::WrongPhase.into());
         }
-        let budget = attempt_budget(until, now)?;
         let original = self.acquisition.as_ref().ok_or(ParentError::StaleRequest)?;
         let binding = sugarsubstitute_contracts::lifecycle::ClientBinding {
             run: self.run,
@@ -172,36 +161,20 @@ impl ParentLifecycle {
             index,
             resource,
             lease,
-            until,
             origin,
             identity,
-            failed: None,
+            failed: false,
             main_retirement_required,
             retirement: None,
             ready: false,
         });
-        Ok(budget)
+        Ok(())
     }
-    /// Retain expired correlation and all native owners while keeping the transport live.
-    /// No reply may be admitted after its unchanged cutoff, even if native work settles later.
-    pub(super) fn expire_attempt(&mut self, now: Moment) -> Result<bool> {
-        let Some(attempt) = &mut self.attempt_cleanup else {
-            return Ok(false);
-        };
-        if now < attempt.until {
-            return Ok(false);
-        }
-        self.requests.abandon(attempt.index)?;
-        attempt.failed.get_or_insert(AttemptCleanupFailure::Deadline);
-        Ok(true)
-    }
-
     pub(super) fn advance_attempt_cleanup(
         &mut self,
         resources: &mut ParentResources<'_, '_>,
     ) -> Result<()> {
-        let now = resources.execution.client.now()?;
-        let Some(index) = self.observe_attempt_retirement(now, |lease| {
+        let Some(index) = self.observe_attempt_retirement(|lease| {
             let cleanup_failed = lease
                 .is_some_and(|lease| resources.backend.cleanup_failure(lease.resource).is_some());
             let released = if cleanup_failed {
@@ -237,7 +210,7 @@ impl ParentLifecycle {
 
     /// Retire old semantic correlations only after the original actual settlement
     /// ACK fully wrote. Ready metadata, cancellation or a queued ACK is insufficient.
-    pub(super) fn finish_attempt_write(&mut self, header: WireHeader, now: Moment) -> Result<()> {
+    pub(super) fn finish_attempt_write(&mut self, header: WireHeader) -> Result<()> {
         if self.closed {
             return Ok(());
         }
@@ -247,11 +220,7 @@ impl ParentLifecycle {
         if self.requests.get(attempt.index)?.header != header {
             return Ok(());
         }
-        if self.expire_attempt(now)? {
-            return Ok(());
-        }
-        let attempt = self.attempt_cleanup.as_ref().ok_or(ParentError::WrongPhase)?;
-        if !attempt.ready || attempt.failed.is_some() || !self.requests.get(attempt.index)?.sent {
+        if !attempt.ready || attempt.failed || !self.requests.get(attempt.index)?.sent {
             return Err(ParentError::WrongPhase.into());
         }
         self.requests.settle_abandoned(attempt.origin.request.ok_or(ParentError::WrongPhase)?);
@@ -262,40 +231,6 @@ impl ParentLifecycle {
         self.backend_failure_seen = false;
         self.backend_failed_resource = None;
         self.attempt_cleanup = None;
-        Ok(())
-    }
-}
-
-/// Translate the fixed original interval from its actual decoded QPC cutoff.
-/// Waiting for native main retirement cannot renew backend cleanup.
-fn attempt_budget(until: Moment, now: Moment) -> std::result::Result<ShutdownBudget, ParentError> {
-    let total =
-        u64::try_from(ShutdownBudget::TOTAL.as_nanos()).map_err(|_| ParentError::WrongPhase)?;
-    let started = until.as_nanos().checked_sub(total).ok_or(ParentError::WrongPhase)?;
-    let started = Moment::from_nanos(started);
-    if now < started || now >= until {
-        return Err(ParentError::WrongPhase);
-    }
-    let original = ShutdownBudget::new(started).map_err(|_| ParentError::WrongPhase)?;
-    if original.settle_until != until {
-        return Err(ParentError::WrongPhase);
-    }
-    Ok(original)
-}
-#[cfg(test)]
-mod tests {
-    use super::*;
-    #[test]
-    fn delayed_attempt_request_keeps_original_cleanup_interval()
-    -> std::result::Result<(), ParentError> {
-        let until = Moment::from_nanos(30_000_000_000);
-        let early = attempt_budget(until, Moment::from_nanos(1))?;
-        let delayed = attempt_budget(until, Moment::from_nanos(28_000_000_000))?;
-        assert_eq!(early, delayed);
-        assert_eq!(delayed.started, Moment::from_nanos(0));
-        assert_eq!(delayed.settle_until, until);
-        assert!(attempt_budget(until, until).is_err());
-        assert!(attempt_budget(Moment::from_nanos(31_000_000_000), Moment::from_nanos(0)).is_err());
         Ok(())
     }
 }

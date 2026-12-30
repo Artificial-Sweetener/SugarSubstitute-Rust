@@ -33,13 +33,19 @@ impl ParentWatchdog {
     /// Sample active time from `clock` and end the coordinator through `terminate` once it has
     /// been silent for the whole lease; returns [`Self::remaining`]. Active time stands still
     /// while the system is suspended, so a sleep of any length neither shortens the lease nor
-    /// ends a coordinator, and a clock that cannot be read ends nothing.
+    /// ends a coordinator, and a clock that cannot be read ends nothing. While the coordinator
+    /// is `owed_an_answer` it can send nothing, so that time is never its silence.
     pub(super) fn enforce<E>(
         &mut self,
+        owed_an_answer: bool,
         clock: impl FnOnce() -> Result<u64, E>,
         terminate: impl FnOnce() -> Result<(), E>,
     ) -> Result<Option<Duration>, E> {
-        let remaining = self.remaining(clock()?);
+        let now = clock()?;
+        if owed_an_answer && self.observed.is_some() {
+            self.observe(now);
+        }
+        let remaining = self.remaining(now);
         if remaining == Some(Duration::ZERO) {
             terminate()?;
         }
@@ -86,6 +92,7 @@ mod tests {
         ended: &std::cell::Cell<u32>,
     ) -> Result<Option<Duration>, &'static str> {
         owner.enforce(
+            false,
             || Ok(active_ticks),
             || {
                 ended.set(ended.get() + 1);
@@ -123,12 +130,41 @@ mod tests {
         Ok(())
     }
 
+    /// The coordinator can send nothing before its last command is answered. A helper that
+    /// needed half a minute for that command had silenced its coordinator itself, and then
+    /// ended it for the silence.
+    #[test]
+    fn a_coordinator_that_waits_for_an_answer_is_not_silent() -> Result<(), &'static str> {
+        let ended = std::cell::Cell::new(0);
+        let poll = |owner: &mut ParentWatchdog, owed_an_answer, at: u64| {
+            owner.enforce(
+                owed_an_answer,
+                || Ok::<_, &'static str>(at * SECOND),
+                || {
+                    ended.set(ended.get() + 1);
+                    Ok(())
+                },
+            )
+        };
+        let mut owner = ParentWatchdog::default();
+        assert_eq!(poll(&mut owner, true, 5)?, None, "waiting never arms the watchdog");
+        owner.observe(10 * SECOND);
+        assert_eq!(poll(&mut owner, true, 45)?, Some(Duration::from_secs(20)));
+        // Answered: from here on the coordinator speaks again, or is silent.
+        assert_eq!(poll(&mut owner, false, 60)?, Some(Duration::from_secs(5)));
+        assert_eq!(poll(&mut owner, false, 65)?, Some(Duration::ZERO));
+        assert_eq!(poll(&mut owner, true, 66)?, Some(Duration::ZERO), "an end is final");
+        assert_eq!(ended.get(), 2);
+        Ok(())
+    }
+
     #[test]
     fn a_clock_that_cannot_be_read_ends_nothing() {
         let ended = std::cell::Cell::new(0);
         let mut owner = ParentWatchdog::default();
         owner.observe(0);
         let unread = owner.enforce(
+            false,
             || Err("clock"),
             || {
                 ended.set(ended.get() + 1);

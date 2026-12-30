@@ -51,12 +51,8 @@ pub enum StartupChallengeCause {
 /// A managed output ingestion failure.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum StartupOutputCause {
-    /// Finite parser admission failed before the parser ran.
+    /// Parser admission failed before the parser ran.
     Input,
-    /// The execution clock failed before parser admission.
-    Clock,
-    /// The parser deadline could not be represented.
-    Time,
     /// The parser reservation could not fund its bound.
     Claim,
     /// The coordinator frame failed closed wire decoding.
@@ -67,8 +63,6 @@ pub enum StartupOutputCause {
     Order,
     /// The parser job was cancelled before its effect.
     Cancelled,
-    /// The parser's finite cutoff passed before it finished.
-    Deadline,
     /// Retained parser state was poisoned.
     Poisoned,
     /// The parser job ended without a success value.

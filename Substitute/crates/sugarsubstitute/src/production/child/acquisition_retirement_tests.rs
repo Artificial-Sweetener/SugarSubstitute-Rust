@@ -39,15 +39,9 @@ fn local_acquisition_retirement_requires_actual_current_absence_and_never_synthe
     Ok(())
 }
 #[test]
-fn local_acquisition_retirement_keeps_original_cutoff_and_cleanup_failure_blocks_retry()
--> Result<()> {
-    let (mut c, _owner, clock) = child()?;
+fn a_failed_cleanup_of_a_local_acquisition_blocks_retry() -> Result<()> {
+    let (mut c, _owner, _clock) = child()?;
     c.begin_attempt_cleanup(None)?;
-    let original = c.attempt.as_ref().ok_or("Cleanup absent")?.original_deadline();
-    clock.0.store(original.as_nanos(), Ordering::SeqCst);
-    assert!(c.observe(DesktopStartupObservation::MainAbsent(c.identity), None).is_err());
-    assert!(!c.attempt.as_ref().ok_or("Cleanup lost")?.complete());
-    assert_eq!(c.attempt.as_ref().ok_or("Cleanup lost")?.original_deadline(), original);
     c.retain_attempt_failure(Box::new(std::io::Error::other("genuine cleanup failure")))?;
     assert!(
         c.ensure_retry_ready(MainIdentity { launch: LaunchId::new(2)?, ..c.identity }).is_err()

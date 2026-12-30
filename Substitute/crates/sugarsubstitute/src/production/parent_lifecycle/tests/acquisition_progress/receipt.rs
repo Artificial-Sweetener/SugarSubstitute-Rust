@@ -80,7 +80,6 @@ fn late_grant_cancellation_intention_waits_native_retirement_and_its_exact_check
 -> Result<()> {
     let (mut parent, h, lease) = unwritten_grant()?;
     complete_acquisition_write(parent.acquisition.as_mut().ok_or("Missing")?, h)?;
-    let until = Moment::from_nanos(35_000_000_000);
     let cleanup =
         WireHeader { request: Some(RequestId::new(4)?), deadline_qpc: 35_000_000_000, ..h };
     let (index, _) = parent.requests.admit(cleanup, b"original cleanup intention")?;
@@ -89,8 +88,6 @@ fn late_grant_cancellation_intention_waits_native_retirement_and_its_exact_check
             index,
             identity()?,
             h.request.ok_or("Original request absent")?,
-            until,
-            Moment::from_nanos(6_000_000_000),
             false,
         )
         .map_err(|cause| cause as Box<dyn Error>)?;
@@ -119,7 +116,6 @@ fn late_grant_cancellation_intention_waits_native_retirement_and_its_exact_check
     assert!(!attempt.main_retired(parent.main.stage()));
     attempt.retirement_written(retirement);
     assert!(attempt.main_retired(parent.main.stage()));
-    assert_eq!(attempt.until, until);
     assert_eq!(attempt.origin, h);
     assert!(parent.requests.get(index)?.reply.is_none());
     assert!(!parent.native_retired());

@@ -277,7 +277,7 @@ impl WorkspaceWork {
             id: self.jobs.allocate()?,
             operation: Operation::Infrastructure,
             class: JobClass::InfrastructureOrdinary,
-            deadline: Some(until.unwrap_or(crate::job_deadline::OPEN_ENDED)),
+            deadline: Some(until.unwrap_or(Moment::OPEN_ENDED)),
             reservation_bytes: bytes,
             replacement: None,
         })

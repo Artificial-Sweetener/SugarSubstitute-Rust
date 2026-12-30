@@ -23,7 +23,7 @@ use sugarsubstitute_contracts::{
     execution::{JobContext, Moment},
     lifecycle::ResourceKey,
 };
-use sugarsubstitute_execution::backend_custody::BackendCustodyWake;
+use sugarsubstitute_execution::backend_custody::{BackendCustodyCutoff, BackendCustodyWake};
 
 /// Keep each output and stored cause before the original occupied slot guard.
 pub(super) struct Registration {
@@ -163,12 +163,12 @@ impl Registration {
     pub(super) fn root_signaled(&self) -> bool {
         self.family.root_signaled()
     }
-    /// Start the first original cleanup; every later request keeps this cutoff.
-    pub(super) fn stop(&mut self, until: Moment) -> Result<(), ClaimError> {
-        if self.cleaning {
+    /// Start the cleanup; a later request can only bring its end closer.
+    pub(super) fn stop(&mut self, cutoff: BackendCustodyCutoff) -> Result<(), ClaimError> {
+        if self.settled {
             return Ok(());
         }
-        self.slot.cleanup(until)?;
+        self.slot.cleanup(cutoff)?;
         self.cleaning = true;
         Ok(())
     }

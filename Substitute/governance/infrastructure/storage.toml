@@ -292,7 +292,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/backend_custody/memory.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:3a7a98bc53dfd62bd70d4a88e1ba41fdf997c47053a2162ffdb7295f4605740a"
+source_sha256 = "sha256:009b05b51def105331d839611b6604f7de8abb192e78289447b060e4442d9a98"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Keep the original fixed custody metadata charge through final control deallocation. This receiver does not inspect filesystem state."
@@ -301,7 +301,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/backend_custody/native_watch.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:ea2b83c6f53a2046ad78bea39205d5908dcfd5a10fc35128d18ec7bb07b88c21"
+source_sha256 = "sha256:b80e75f228e9d82272da9040083f4c33deafbb38dee0c35dba90bd2be81e3b34"
 capabilities = ["export public restricted capability std::os::windows::io::OwnedHandle", "method metadata"]
 disposition = "boundary"
 rationale = "Execution-owned native pipe, shared section, process or handle lifetime: Reuse the original process wait owner under actual custody metadata/slot credit. Native object custody and original queue, memory and shutdown limits remain with the execution owner."
@@ -328,7 +328,7 @@ consumer = "execution_metadata"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/backend_custody/turn.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:82efd945446e53546bda07015f3ab20eefad486aa147cf4a0f1e29acfa163b34"
+source_sha256 = "sha256:420cfa2e858545bf85c7254b1b54499e9af63862e2ca6de5ddc58ee973eb66f6"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Keep one reusable slot occupied through every native registration alias. This receiver does not inspect filesystem state."
@@ -563,7 +563,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/lifecycle_pipe/backend_custody/recovery_retirement_tests.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:909ba54cc2336cf6561de44687a6c4e4979c0e0a95413c47a3372935ba31ef71"
+source_sha256 = "sha256:fa4b77453a391bc15271784674e3b636340999389c222f57857ad10c77b1bbfb"
 capabilities = ["method metadata"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Observe capture and containment on the actual admitted custody worker and timer. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -579,7 +579,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Obs
 [[records]]
 path = "crates/sugarsubstitute-execution/src/lifecycle_pipe/backend_custody_tests.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:5e270a8c0d709597d463fa729e60ed9bd350d66f1a41516ed30a6cbfb067333c"
+source_sha256 = "sha256:2210b58ad7f88462582f6d0dca8aff65b3206955ba965af19562345083da62af"
 capabilities = ["method metadata"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Issue custody permits through genuine admitted sessions and external boundary fakes. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -4299,7 +4299,7 @@ rationale = "Owned temporary PNG and cache fixtures verify retained encoded inpu
 [[records]]
 path = "crates/sugarsubstitute/src/native_canvas/session/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:89d7b27d987aafe20a6ce715c8a643a90841833cd7323fb670e6d033d96ea389"
+source_sha256 = "sha256:b5bfe7c6ee5f678ab291014afbac2f6ba2e074a32afd208968bc71600a5041f0"
 capabilities = ["tempfile::TempDir", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Owned temporary directories keep viewer document and refinement fixtures portable and isolated; test teardown retains the directory through its actual session lifetime."
@@ -4973,7 +4973,7 @@ rationale = "Stage the Python export and its image in a temporary native profile
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/admission_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:2a32b5a64c41e33531022e2cb134c5b3a7ac60b8353d2bc9ee9ab7bdee2d0a91"
+source_sha256 = "sha256:5ea29046dbc0c0415e5f527dc42603a5bd35d5a519c054f30a605f8b8a24e0d0"
 capabilities = ["std::fs::create_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary workspace is seeded with a previous run's checkpoint so a real restore begins, proving inadmissible restore encoding ends instead of waiting."

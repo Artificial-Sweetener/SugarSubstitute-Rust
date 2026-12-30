@@ -45,8 +45,9 @@ impl AcquisitionFailure {
     }
 }
 
+/// The cleanup of a start that was cancelled or failed. It takes as long as its owners need; only
+/// an owner's failure ends it early.
 pub(super) struct AttemptCleanup {
-    original: Moment,
     pending: Option<(WireHeader, bool)>,
     acknowledged: bool,
     local: Option<LocalAttemptRetirement>,
@@ -61,7 +62,6 @@ impl AttemptCleanup {
     #[cfg(test)]
     pub(super) fn boundary_fixture(acknowledged: bool, settled: bool, failed: bool) -> Self {
         Self {
-            original: Moment::from_nanos(1),
             pending: None,
             acknowledged,
             local: None,
@@ -70,10 +70,6 @@ impl AttemptCleanup {
             omitted_failures: 0,
             page_failure: None,
         }
-    }
-    /// Original cleanup cutoff, retained independently of failure/timer presentation.
-    pub(super) fn original_deadline(&self) -> Moment {
-        self.original
     }
     #[cfg(test)]
     pub(super) fn remote_state(&self) -> (bool, bool, bool) {
@@ -86,13 +82,6 @@ impl AttemptCleanup {
     /// A presented startup failure is recoverable only after every cleanup owner settled successfully.
     pub(super) fn settled_without_failure(&self) -> bool {
         self.complete() && self.failures.iter().all(Option::is_none) && self.omitted_failures == 0
-    }
-    pub(super) fn deadline(&self) -> Option<Moment> {
-        if self.complete() || self.failures.iter().any(Option::is_some) {
-            None
-        } else {
-            Some(self.original)
-        }
     }
 }
 impl ProductionChild {
@@ -128,9 +117,6 @@ impl ProductionChild {
     /// Close only this attempt's finite main/output work; capture and channel stay live.
     /// `page_failure` tells the parent how the attempt's page failed to load, if it did, so
     /// the parent can judge a SugarCubes update by it.
-    ///
-    /// The cutoff is the end of the shutdown budget begun now. The parent receives only the
-    /// cutoff and recovers that budget from it, so its cleanup starts where this one does.
     pub(super) fn begin_attempt_cleanup(
         &mut self,
         page_failure: Option<sugarsubstitute_contracts::startup::PageFailure>,
@@ -138,7 +124,6 @@ impl ProductionChild {
         if self.attempt.is_some() {
             return Ok(());
         }
-        let original = ShutdownBudget::new(self.client()?.now()?)?.settle_until;
         self.main.close();
         self.output.close();
         self.fence_acquisition_retirement()?;
@@ -155,7 +140,6 @@ impl ProductionChild {
             });
         }
         self.attempt = Some(AttemptCleanup {
-            original,
             pending: None,
             acknowledged: false,
             local: None,
@@ -173,13 +157,6 @@ impl ProductionChild {
         };
         if attempt.complete() || attempt.failures.iter().any(Option::is_some) {
             return Ok(());
-        }
-        if self.client()?.now()? >= attempt.original {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::TimedOut,
-                "Original attempt cleanup expired",
-            )
-            .into());
         }
         if self.main.pending()
             || self.output.physical_pending()
@@ -218,11 +195,9 @@ impl ProductionChild {
             return Ok(());
         }
         if self.attempt.as_ref().is_some_and(|a| a.pending.is_none()) {
-            let original = self.attempt.as_ref().ok_or("Attempt cleanup absent")?.original;
-            let header = self.bootstrap.channel_mut().prepare_request(original)?;
+            let header = self.bootstrap.channel_mut().prepare_request(Moment::OPEN_ENDED)?;
             self.attempt.as_mut().ok_or("Attempt cleanup absent")?.pending = Some((header, false));
         }
-        let original = self.attempt.as_ref().ok_or("Attempt cleanup absent")?.original;
         let (header, admitted) = self
             .attempt
             .as_ref()
@@ -245,7 +220,7 @@ impl ProductionChild {
                             .and_then(|attempt| attempt.page_failure),
                     },
                 },
-                original,
+                Moment::OPEN_ENDED,
             )? {
                 self.attempt.as_mut().ok_or("Attempt cleanup absent")?.pending =
                     Some((header, true));
@@ -320,12 +295,9 @@ impl ProductionChild {
 mod tests {
     use super::*;
     #[test]
-    fn shutdown_precedes_original_attempt_cleanup_without_renewing_or_erasing_failure() -> Result<()>
-    {
+    fn shutdown_precedes_original_attempt_cleanup_without_erasing_failure() -> Result<()> {
         use super::super::connection::ActivityRoute;
-        let original = Moment::from_nanos(45_000_000_000);
         let cleanup = AttemptCleanup {
-            original,
             pending: None,
             acknowledged: false,
             local: None,
@@ -340,7 +312,6 @@ mod tests {
         assert_eq!(ActivityRoute::select(false, Some(&cleanup)), ActivityRoute::AttemptCleanup);
         assert_eq!(ActivityRoute::select(false, None), ActivityRoute::Startup);
         assert_eq!(ActivityRoute::select(true, Some(&cleanup)), ActivityRoute::Shutdown);
-        assert_eq!(cleanup.original_deadline(), original);
         assert!(cleanup.failures[0].as_ref().is_some_and(|cause| cause.is::<std::io::Error>()));
         assert!(cleanup.pending.is_none() && !cleanup.acknowledged && !cleanup.settled);
         Ok(())
@@ -367,27 +338,5 @@ mod tests {
             failure.source().and_then(|cause| cause.downcast_ref::<AcquisitionFailure>()),
             Some(&AcquisitionFailure::Failed(LifecycleFailureCode::Cleanup))
         );
-    }
-    #[test]
-    fn failed_cleanup_keeps_original_cause_and_disables_expired_attempt_timer_without_settlement() {
-        let original = Moment::from_nanos(123);
-        let mut attempt = AttemptCleanup {
-            original,
-            pending: None,
-            acknowledged: false,
-            local: None,
-            settled: false,
-            failures: [None, None],
-            omitted_failures: 0,
-            page_failure: None,
-        };
-        assert_eq!(attempt.deadline(), Some(original));
-        attempt.failures[0] =
-            Some(Box::new(std::io::Error::other("actual cleanup boundary failure")));
-        assert_eq!(attempt.deadline(), None);
-        assert_eq!(attempt.original, original);
-        assert_eq!(attempt.original_deadline(), original);
-        assert!(!attempt.acknowledged && !attempt.settled);
-        assert!(attempt.failures[0].as_ref().is_some_and(|cause| cause.is::<std::io::Error>()));
     }
 }

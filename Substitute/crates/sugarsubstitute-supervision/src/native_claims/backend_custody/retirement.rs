@@ -7,7 +7,9 @@ use sugarsubstitute_contracts::{
     backend_custody::{BackendCustodyCommand, BackendCustodyReceipt},
     execution::{JobContext, Moment},
 };
-use sugarsubstitute_execution::backend_custody::{BackendCustodyMemory, BackendCustodyWake};
+use sugarsubstitute_execution::backend_custody::{
+    BackendCustodyCutoff, BackendCustodyMemory, BackendCustodyWake,
+};
 
 impl State {
     /// Preserve one first and at most eight secondary real causes under the fixed metadata.
@@ -22,27 +24,27 @@ impl State {
         self.failed = true;
     }
     /// Close admission once and latch the same original helper/registration cutoffs.
-    pub(super) fn stop(&mut self, until: Moment) -> Result<(), ClaimError> {
+    pub(super) fn stop(&mut self, cutoff: BackendCustodyCutoff) -> Result<(), ClaimError> {
         if self.stopping {
             return Ok(());
         }
         self.stopping = true;
-        self.stop_until = Some(until);
+        self.stop_cutoff = Some(cutoff);
         for entry in self.registrations.iter_mut().flatten() {
-            entry.stop(until)?;
+            entry.stop(cutoff)?;
         }
         self.begin_containment()
     }
     /// Involuntary transport/owner loss preserves recovery capture even before wait delivery.
     /// Explicit authenticated ProfileStop/Finish retain their ordinary cleanup semantics.
-    pub(super) fn stop_lost(&mut self, until: Moment) -> Result<(), ClaimError> {
+    pub(super) fn stop_lost(&mut self) -> Result<(), ClaimError> {
         if self.stopping {
             return Ok(());
         }
         self.stopping = true;
-        self.stop_until = Some(until);
+        self.stop_cutoff = Some(BackendCustodyCutoff::Alone);
         for entry in self.registrations.iter_mut().flatten() {
-            entry.owner_lost(until)?;
+            entry.owner_lost(BackendCustodyCutoff::Alone)?;
         }
         self.begin_containment()
     }
@@ -53,13 +55,20 @@ impl State {
         {
             return Ok(());
         }
-        let until = self
+        let captured = self
             .registrations
             .iter()
             .flatten()
             .filter_map(super::entry::Entry::recovery_settle_until)
-            .fold(self.stop_until.unwrap_or(Moment::from_nanos(u64::MAX)), Moment::min);
-        self.control.cleanup(until)?;
+            .min();
+        let cutoff = match (self.stop_cutoff.unwrap_or(BackendCustodyCutoff::Alone), captured) {
+            (BackendCustodyCutoff::Given(until), Some(captured)) => {
+                BackendCustodyCutoff::Given(until.min(captured))
+            }
+            (BackendCustodyCutoff::Alone, Some(captured)) => BackendCustodyCutoff::Given(captured),
+            (cutoff, None) => cutoff,
+        };
+        self.control.cleanup(cutoff)?;
         Ok(())
     }
     /// Parent death and actual root waits select cleanup; neither proves Released.
@@ -70,7 +79,7 @@ impl State {
         wake: &BackendCustodyWake,
     ) -> Result<bool, ClaimError> {
         if self.parent.as_ref().is_some_and(|parent| parent.signaled()) {
-            self.stop_lost(Moment::from_nanos(u64::MAX))?;
+            self.stop_lost()?;
         }
         if !self.stopping && !self.established && self.parent.is_some() && self.trial.ready()? {
             self.established = true;
@@ -80,7 +89,10 @@ impl State {
         let mut failure = None;
         for entry in self.registrations.iter_mut().flatten() {
             if !entry.cleaning() && entry.root_signaled() {
-                entry.owner_lost(Moment::from_nanos(u64::MAX))?;
+                // This family ended while its coordinator runs. The coordinator holds the claim
+                // until its own clean-up is over, however long a slow disk makes that, so only
+                // the coordinator, or its end, gives this one an end.
+                entry.owner_lost(BackendCustodyCutoff::Given(Moment::OPEN_ENDED))?;
             }
             entry.advance_owner_loss()?;
             if !entry.cleaning() || entry.settled() {
@@ -166,7 +178,7 @@ impl State {
         {
             return Ok(false);
         }
-        let proof = self.control.cleanup(Moment::from_nanos(u64::MAX))?;
+        let proof = self.control.proof()?;
         let exit = if self.finish_authorized {
             Some(sugarsubstitute_contracts::installation::HostExit::Finished)
         } else {

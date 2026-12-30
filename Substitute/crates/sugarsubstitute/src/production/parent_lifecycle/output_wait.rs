@@ -25,7 +25,7 @@ impl ParentLifecycle {
         )?;
         let now = resources.execution.client.now()?;
         if let Some(until) = live.filter(|until| *until > now) {
-            Self::bounded_deadline(until, now, resources)
+            super::deadlines::live_cutoff(until, now)
         } else {
             Ok(now.checked_add(std::time::Duration::from_secs(30))?)
         }

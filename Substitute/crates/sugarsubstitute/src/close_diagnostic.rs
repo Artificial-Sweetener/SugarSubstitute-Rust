@@ -24,8 +24,7 @@ pub(crate) enum ControlStage {
 pub(crate) enum DeadlineSource {
     ExitNotification,
     ShutdownTotal,
-    AttemptCleanup,
-    ControlInterval,
+    Connection,
 }
 /// Describe the actual selected original cutoff without supplying authority.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

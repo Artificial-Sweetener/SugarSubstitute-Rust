@@ -2,6 +2,9 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Require checked source, probe, output, family and claim retirement independently.
 use super::*;
+#[cfg(test)]
+#[path = "slow_cleanup_tests.rs"]
+mod slow_tests;
 impl CoordinatorBackend {
     pub(super) fn begin_cleanup(
         &mut self,
@@ -19,7 +22,8 @@ impl CoordinatorBackend {
         let shutdown = ShutdownId::new(next)?;
         let budget = match original {
             Some(budget) => budget,
-            None => ShutdownBudget::new(resources.client.now()?)?,
+            // The application stays open, so only a real failure may end this cleanup.
+            None => ShutdownBudget::open_ended(resources.client.now()?)?,
         };
         self.next_shutdown = next;
         record.shutdown = Some((shutdown, budget));
@@ -76,7 +80,7 @@ impl CoordinatorBackend {
             return self.finish_cleanup(at, resources);
         }
         if std::mem::take(&mut record.install_waited) {
-            budget = ShutdownBudget::new(now)?;
+            budget = budget.restarted(now)?;
             record.shutdown = Some((shutdown, budget));
         }
         if now >= budget.settle_until && record.cleanup_failure.first().is_none() {

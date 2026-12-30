@@ -115,11 +115,13 @@ impl BackendCustodyProcessWatch {
         Ok(())
     }
     /// Enforce the independent active-time lease using the original authenticated handle.
+    /// A parent that is `owed_an_answer` waits for this helper and is not silent.
     /// The returned interval schedules observation; termination never proves actual exit.
     /// # Errors
     /// Preserves native clock/termination causes and rejects member watches.
     pub fn poll_parent_progress(
         &mut self,
+        owed_an_answer: bool,
     ) -> Result<Option<std::time::Duration>, NativeObservationError> {
         if self.signaled() || self.termination_issued {
             return Ok(None);
@@ -130,7 +132,7 @@ impl BackendCustodyProcessWatch {
             .watchdog
             .as_mut()
             .ok_or_else(|| failure("parent_watchdog_member"))?
-            .enforce(crate::windows::process::Lease::active_time, || {
+            .enforce(owed_an_answer, crate::windows::process::Lease::active_time, || {
                 let lease = lease.ok_or_else(|| failure("parent_watchdog_owner"))?;
                 // What the parent was doing is lost with it: read its threads first.
                 stacks = lease.thread_stacks();
