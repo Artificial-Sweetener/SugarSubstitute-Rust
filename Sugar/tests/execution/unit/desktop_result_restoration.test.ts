@@ -49,7 +49,7 @@ function fixture(available = true, animated = false) {
   identities.restoreSources(entry.id, entry.sources);
   identities.restoreResults(entry.id, entry.submissions, entry.outputs);
   const submissions = new WorkflowSubmissionSnapshots();
-  submissions.restore(entry.id, entry.submissions);
+  submissions.restore(entry.id, 0, entry.submissions);
   const artifact = entry.outputs[0];
   const resolved: DesktopArtifactResult = available
     ? {

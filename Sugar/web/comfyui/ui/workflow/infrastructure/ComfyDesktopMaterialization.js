@@ -86,7 +86,7 @@ export class ComfyDesktopMaterialization {
                 });
                 this.options.identities.restoreSources(entry.id, entry.sources);
                 this.options.identities.restoreResults(entry.id, entry.submissions, entry.outputs);
-                this.options.submissions.restore(entry.id, entry.submissions);
+                this.options.submissions.restore(entry.id, context.generation, entry.submissions);
                 this.options.input.set(entry.id, entry.input);
             }
             this.options.assets.clear();

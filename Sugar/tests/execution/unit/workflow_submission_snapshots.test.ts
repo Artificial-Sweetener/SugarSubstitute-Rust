@@ -49,27 +49,27 @@ test('acceptance is observable without any final, and a caller cannot mutate cap
   let changes = 0;
   snapshots.subscribe(() => changes++);
   const accepted = submission();
-  snapshots.accept(accepted);
+  snapshots.accept(accepted, 0);
   expect(changes).toBe(1);
   expect(snapshots.read(entry)).toEqual([accepted]);
   expect(Object.isFrozen(snapshots.read(entry)[0]?.sources[0])).toBe(true);
   expect(snapshots.accepted(entry, 'accepted')?.sources).toContainEqual(
     expect.objectContaining({ executionPath: '42:23', label: 'Saved source' }),
   );
-  snapshots.accept(accepted);
+  snapshots.accept(accepted, 0);
   expect(changes).toBe(1);
-  expect(() => snapshots.accept({ ...accepted, graphRevision: 8 })).toThrow('cannot change');
-  expect(() => snapshots.accept({ ...accepted, entryId: other })).toThrow('multiple');
+  expect(() => snapshots.accept({ ...accepted, graphRevision: 8 }, 0)).toThrow('cannot change');
+  expect(() => snapshots.accept({ ...accepted, entryId: other }, 0)).toThrow('multiple');
 });
 
 test('restoration replaces metadata atomically without invoking generation or editor destinations', () => {
   const snapshots = new WorkflowSubmissionSnapshots();
-  snapshots.accept(submission());
-  snapshots.accept({ ...submission('elsewhere'), entryId: other });
+  snapshots.accept(submission(), 0);
+  snapshots.accept({ ...submission('elsewhere'), entryId: other }, 0);
   const previous = snapshots.read(entry);
-  expect(() => snapshots.restore(entry, [submission('elsewhere')])).toThrow('ambiguous');
+  expect(() => snapshots.restore(entry, 0, [submission('elsewhere')])).toThrow('ambiguous');
   expect(snapshots.read(entry)).toEqual(previous);
-  snapshots.restore(entry, [{ ...submission('restored'), runOrder: 1 }]);
+  snapshots.restore(entry, 0, [{ ...submission('restored'), runOrder: 1 }]);
   expect(snapshots.read(entry).map((item) => item.promptId)).toEqual(['restored']);
   snapshots.synchronize([
     {
@@ -83,6 +83,31 @@ test('restoration replaces metadata atomically without invoking generation or ed
   ]);
   expect(snapshots.read(other)).toEqual([]);
   expect(snapshots.read(entry)).toHaveLength(1);
+});
+
+test('the receipts of a workflow end when its tab loads another one', () => {
+  const snapshots = new WorkflowSubmissionSnapshots();
+  const binding = {
+    entryId: entry,
+    runtimeSession: 'tab',
+    generation: 3,
+    graphRevision: 7,
+    sourceRevision: 1,
+    navigationRevision: 1,
+  };
+  let changes = 0;
+  snapshots.restore(entry, 3, [submission('restored')]);
+  snapshots.accept({ ...submission('live'), runOrder: 3 }, 3);
+  snapshots.subscribe(() => changes++);
+  snapshots.synchronize([{ ...binding, graphRevision: 9 }]);
+  expect(snapshots.read(entry).map((item) => item.promptId)).toEqual(['restored', 'live']);
+  expect(changes).toBe(0);
+  snapshots.synchronize([{ ...binding, generation: 4 }]);
+  expect(snapshots.read(entry)).toEqual([]);
+  expect(changes).toBe(1);
+  snapshots.accept({ ...submission('next'), runOrder: 1 }, 4);
+  snapshots.synchronize([{ ...binding, generation: 4 }]);
+  expect(snapshots.read(entry).map((item) => item.promptId)).toEqual(['next']);
 });
 
 test('a new accepted run starts above the restored frontier without resurrecting previous jobs', () => {

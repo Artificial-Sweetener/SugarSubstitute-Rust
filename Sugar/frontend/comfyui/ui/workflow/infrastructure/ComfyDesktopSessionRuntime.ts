@@ -399,25 +399,28 @@ export class ComfyDesktopSessionRuntime implements DesktopSessionRuntime {
     };
     const member = event.run.scene;
     const scene = member?.run.scenes.find((scene) => scene.key === member.key);
-    this.#submissions.accept({
-      entryId: binding.entryId,
-      backend: this.options.scope.backend,
-      promptId: event.run.promptId.slice('prompt:'.length),
-      runId: this.#identities.run(binding.entryId, event.run.promptId.slice('prompt:'.length)),
-      runOrder: event.run.order,
-      graphRevision: captured.graphRevision,
-      sources: this.#identities.sources(captured, event.submission.sources),
-      scene:
-        member && scene
-          ? {
-              groupId: this.#identities.scene(binding.entryId, member.run.id, null),
-              sceneId: this.#identities.scene(binding.entryId, member.run.id, member.key),
-              title: scene.title,
-              order: scene.order,
-              count: member.run.scenes.length,
-            }
-          : null,
-    });
+    this.#submissions.accept(
+      {
+        entryId: binding.entryId,
+        backend: this.options.scope.backend,
+        promptId: event.run.promptId.slice('prompt:'.length),
+        runId: this.#identities.run(binding.entryId, event.run.promptId.slice('prompt:'.length)),
+        runOrder: event.run.order,
+        graphRevision: captured.graphRevision,
+        sources: this.#identities.sources(captured, event.submission.sources),
+        scene:
+          member && scene
+            ? {
+                groupId: this.#identities.scene(binding.entryId, member.run.id, null),
+                sceneId: this.#identities.scene(binding.entryId, member.run.id, member.key),
+                title: scene.title,
+                order: scene.order,
+                count: member.run.scenes.length,
+              }
+            : null,
+      },
+      event.run.session.generation,
+    );
     this.#refresh({ session: event.run.session.sessionId });
   }
 

@@ -305,7 +305,7 @@ export class ComfyDesktopSessionRuntime {
                     count: member.run.scenes.length,
                 }
                 : null,
-        });
+        }, event.run.session.generation);
         this.#refresh({ session: event.run.session.sessionId });
     }
     /** Camera, scroll and route changes belong to the visible tab and do not author graph data. */

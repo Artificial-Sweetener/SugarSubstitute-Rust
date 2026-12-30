@@ -395,6 +395,73 @@ test('a Cube run stays checkpointable: its accepted prompt records one source pe
   expect(f.errors).toEqual([]);
 });
 
+test('a workflow loaded again into its tab leaves its earlier runs behind, so the next picture is the newest run after a restart', async () => {
+  const f = await desktopRuntimeFixture();
+  const text = '**One\na\n\n**Two\nb';
+  const graph = {
+    nodes: [
+      {
+        id: 1,
+        type: 'PrimitiveStringMultiline',
+        widgets: [{ name: 'value', type: 'customtext', value: text }],
+      },
+      { id: 7, type: 'SaveImage', title: 'Final' },
+    ],
+    extra: {},
+  };
+  const workflow = f.host.workflow.activeWorkflow;
+  if (!workflow) throw new Error('Missing current workflow.');
+  Object.assign(f.host.app, { graph });
+  await f.host.app.loadGraphData(graph, true, true, workflow);
+  f.host.committed();
+  const history = new Map<string, object>();
+  Object.assign(f.api, {
+    fetchApi: async (path: string) => ({ ok: true, json: async () => history.get(path) ?? {} }),
+  });
+  const finish = (prompt: string) => {
+    const output = { images: [{ filename: `${prompt}.png`, subfolder: '', type: 'output' }] };
+    history.set(`/history/${prompt}`, {
+      [prompt]: { outputs: { '7': output }, status: { completed: true, status_str: 'success' } },
+    });
+    f.api.emit('executed', { prompt_id: prompt, node: '7', output });
+    f.api.emit('execution_success', { prompt_id: prompt });
+  };
+  const payload = await f.host.app.graphToPrompt();
+  Object.assign(payload.output, {
+    '1': { class_type: 'PrimitiveStringMultiline', inputs: { value: text } },
+    '7': { class_type: 'SaveImage', inputs: {} },
+  });
+  const scenes = f.execution.scenes.expand(payload) ?? [];
+  expect(scenes).toHaveLength(2);
+  for (const [index, scene] of scenes.entries()) {
+    const observed = f.execution.submissionObserver.capture(scene);
+    if (!observed) throw new Error('Missing scene submission ownership.');
+    observed.prepared(scene);
+    observed.accepted({ prompt_id: `scene-${index}` });
+    finish(`scene-${index}`);
+  }
+  const before = await f.runtime.capture(f.nextId(), 70, new DesktopSessionCancellation());
+  expect(before.entries[0]?.submissions).toHaveLength(2);
+
+  await f.host.app.loadGraphData(graph, true, true, workflow);
+  const reloaded = await f.runtime.capture(f.nextId(), 71, new DesktopSessionCancellation());
+  expect(reloaded.entries[0]?.id).toBe(before.entries[0]?.id);
+  expect(reloaded.entries[0]?.submissions).toEqual([]);
+
+  const observed = f.execution.submissionObserver.capture(await f.host.app.graphToPrompt());
+  if (!observed) throw new Error('Missing submission ownership.');
+  observed.accepted({ prompt_id: 'after-loading' });
+  finish('after-loading');
+  const after = await f.runtime.capture(f.nextId(), 72, new DesktopSessionCancellation());
+  expect(isDesktopCheckpoint(after)).toBe(true);
+  expect(after.entries[0]?.submissions.map((run) => run.promptId)).toEqual(['after-loading']);
+  expect(after.entries[0]?.outputs.map((output) => output.file.filename)).toEqual([
+    'after-loading.png',
+  ]);
+  f.dispose();
+  expect(f.errors).toEqual([]);
+});
+
 test('real G0 transport handshake binds the tabs Comfy reopened to results and cameras without generation replay', async () => {
   const f = await desktopRuntimeFixture();
   // Comfy reopens the tabs from its own persistence before startup commits.
