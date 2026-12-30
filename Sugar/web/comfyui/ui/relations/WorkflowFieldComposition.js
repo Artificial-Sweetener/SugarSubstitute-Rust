@@ -28,6 +28,10 @@ import { UpdateSourceSlot } from '../core/updates/UpdateSource.js';
 import { DraggedFiles } from '../core/file_drag/DraggedFiles.js';
 import { ComfyMasonryErrors } from '../surface/ComfyMasonryErrors.js';
 import { BackendOutageNotice } from '../core/backend/BackendOutageNotice.js';
+import { backendWatchers } from '../core/backend/HostBackendLink.js';
+import { LostPartReload } from '../core/backend/LostPartReload.js';
+import { onComfyPartLost } from '../core/ComfyPageParts.js';
+import { loadComfyPrimeIcons } from '../surface/ComfyPrimeIcons.js';
 import { HostUpdateReport } from '../core/update_report/HostUpdateReportLink.js';
 import { HostFileChoice } from '../core/file_choice/HostFileChoiceLink.js';
 import { DeclaredHost } from '../core/embedded/PanelRuntime.js';
@@ -68,6 +72,8 @@ export function createWorkflowFieldHost(options) {
         standingToast: (severity, summary, detail) => options.hostNotices.pushStandingToast(severity, summary, detail),
         report: options.reportPresentationError,
     });
+    const lostParts = new LostPartReload();
+    options.subscribeConnection((connected) => lostParts.connection(connected));
     const updateReport = new HostUpdateReport();
     const fileChoice = new HostFileChoice();
     const whatsNew = new WhatsNewPresenter(new WhatsNewModal({ document: options.document }), seenReleases(options.app, options.reportPresentationError), options.reportPresentationError);
@@ -138,15 +144,18 @@ export function createWorkflowFieldHost(options) {
         settingsWorkspace.setup();
         options.promptPreferences.setup();
         registerPromptEditingSettings(options.app, options.promptPreferences);
+        // A stylesheet that brings a font makes the browser forget which fonts it has loaded.
+        void loadComfyPrimeIcons(options.document).catch(options.diagnosePresentationError);
         const windowRef = options.document.defaultView;
-        if (windowRef)
+        if (windowRef) {
+            onComfyPartLost(windowRef, () => lostParts.lost());
             startEmbeddedPanel({
                 window: windowRef,
                 host,
                 updates,
                 releaseNotes: whatsNew,
                 draggedFiles,
-                backend,
+                backend: backendWatchers(backend, lostParts),
                 updateReport,
                 fileChoice,
                 canvasRenderer: () => new CanvasRendererSettings(options.app),
@@ -168,6 +177,7 @@ export function createWorkflowFieldHost(options) {
                 subscribeConnection: options.subscribeConnection,
                 report: options.reportPresentationError,
             });
+        }
         else
             host.settle(DeclaredHost.standalone);
     }

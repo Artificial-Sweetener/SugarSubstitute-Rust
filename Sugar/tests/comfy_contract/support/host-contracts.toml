@@ -4301,3 +4301,19 @@ test = "a reorder sent while one named job is cancelled"
 owners = ["sugarcubes/backend/native_waiting_queue.py", "sugarcubes/backend/queue_order_routes.py", "sugarcubes/authoring/queue_order.py", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "sugarcubes/comfy/server_queue.py", "sugarcubes/comfy/installed_runtime.py"]
 assumption = "ComfyUI serializes queue insertion, cancellation and the reorder on one mutex, and a new job takes a place after every waiting job. Whichever order the three requests land in, the cancelled job is gone, the surviving named jobs hold places that were already held in the asked order, the new job runs last, the running job is untouched and every surviving tuple keeps its payload."
 repair = "Compare the served queue before and after the three overlapping requests, the errors the page saw and the completion order. Inspect execution.PromptQueue.put, delete_queue_item and the number PromptServer assigns a new prompt, then follow the queue/order POST into native_waiting_queue.py."
+
+[[contract]]
+id = "page-part-loss"
+evidence = { kind = "measured", states = [{ announced = "boolean", again = "string" }] }
+test = "ComfyUI announces a card field that did not arrive, and the page never gets it"
+owners = ["frontend/comfyui/ui/core/ComfyPageParts.ts", "frontend/comfyui/ui/core/backend/LostPartReload.ts"]
+assumption = "S198. ComfyUI fetches a card's field when the first such card is shown and raises vite:preloadError on its window when that script does not arrive. Chromium answers every later import of the same address with the same failure, so only a new page has the field."
+repair = "If nothing is announced, check that a MarkdownNote still draws a field of its own script and compare the address the scenario refuses with the frontend's assets; then look for the vite:preloadError listener in App.vue. If the script arrives when asked again, the page can repair itself and LostPartReload is no longer needed."
+
+[[contract]]
+id = "icon-font-ready"
+evidence = { kind = "measured", states = [{ faces = "array" }] }
+test = "the font of SugarCubes’ icons is there before an icon is shown"
+owners = ["frontend/comfyui/ui/surface/ComfyPrimeIcons.ts"]
+assumption = "S199. ComfyUI ships the PrimeIcons font as one face of its stylesheets and loads it only at its first use. SugarCubes loads it once its own stylesheets are in, so an icon first shown while ComfyUI is away is no empty box."
+repair = "List document.fonts. Without a primeicons face ComfyUI no longer ships the font and every icon of ComfyPrimeIcons needs another source. A face that stays unloaded was reset by a stylesheet with a font that came after the load."

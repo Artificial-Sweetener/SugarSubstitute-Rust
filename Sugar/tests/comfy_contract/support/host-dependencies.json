@@ -655,6 +655,9 @@
     "host member app.registerNodeDef",
     "host member app.updateVueAppNodeDefs"
   ],
+  "frontend/comfyui/ui/core/ComfyPageParts.ts": [
+    "host page event vite:preloadError"
+  ],
   "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts": [
     "DOM selector declaration .light-theme",
     "host palette class dark-theme",
@@ -3942,8 +3945,10 @@
     "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
   ],
   "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyPageParts.ts",
     "owner import frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
     "owner import frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
+    "owner import frontend/comfyui/ui/surface/ComfyPrimeIcons.ts",
     "owner import frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
   ],
   "frontend/comfyui/ui/relations/infrastructure/NativeExactSeeds.ts": [

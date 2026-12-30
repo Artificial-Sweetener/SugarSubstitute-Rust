@@ -21,6 +21,7 @@ import {
   comfyPrimeIconGlyph,
   createComfyPrimeIconElement,
   drawComfyPrimeIcon,
+  loadComfyPrimeIcons,
 } from '../../../frontend/comfyui/ui/surface/ComfyPrimeIcons.js';
 import { resolveCubeFaceTitlebarActions } from '../../../frontend/comfyui/ui/surface/CubeFaceChromeActions.js';
 
@@ -50,6 +51,15 @@ describe('ComfyPrimeIcons', () => {
     expect(context.fillText).toHaveBeenCalledWith(comfyPrimeIconGlyph('window-maximize'), 24, 18);
     expect(context.save).toHaveBeenCalledTimes(1);
     expect(context.restore).toHaveBeenCalledTimes(1);
+  });
+
+  test('asks for the font by the name its icons are drawn with', async () => {
+    const load = jest.fn(async () => []);
+    const page = document.implementation.createHTMLDocument();
+    await expect(loadComfyPrimeIcons(page)).resolves.toBeUndefined();
+    Object.defineProperty(page, 'fonts', { value: { load } });
+    await loadComfyPrimeIcons(page);
+    expect(load.mock.calls).toEqual([["16px 'PrimeIcons'"]]);
   });
 
   test('describes every Cube titlebar action with a PrimeIcons name', () => {

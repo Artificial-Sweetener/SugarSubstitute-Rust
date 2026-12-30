@@ -1,5 +1,6 @@
 [
   "Comfy Web overrides receive input independently of the sampler card",
+  "ComfyUI announces a card field that did not arrive, and the page never gets it",
   "ComfyUI itself explains why a run with Cubes was refused",
   "ComfyUI shows its error notice in front of the output canvas",
   "Cube activation retains its native switch geometry, focus and checked presentation",
@@ -208,6 +209,7 @@
   "the embedded Comfy page switches between its declared system accent and the saved custom color",
   "the expanded Cube keeps its own header and the native Fit View tooltip follows the pointer until leave",
   "the extracted native slot layout sync moves a connected wire with its displayed input socket",
+  "the font of SugarCubes\u2019 icons is there before an icon is shown",
   "the frame opens a Sugar script, saves both project files and exports the same authored Cube as a Comfy workflow",
   "the frame restores the selected native job as its own graph with the recorded nodes, connection and titles",
   "the framed graph toolbar and minimap retain their native controls and shared geometry",

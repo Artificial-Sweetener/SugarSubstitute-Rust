@@ -601,6 +601,10 @@
     "native-encoded-model-output",
     "pack-output-input-client-handlers"
   ],
+  "page-part-loss.live.ts": [
+    "icon-font-ready",
+    "page-part-loss"
+  ],
   "plain-nodes-beside-cube.live.ts": [
     "plain-nodes-beside-cubes",
     "refusal-explained-by-comfyui"

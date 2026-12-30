@@ -3855,6 +3855,22 @@ consumers = [
 ]
 
 [[capability]]
+id = "learn-that-a-page-part-did-not-arrive"
+interaction = "Learn that a part of ComfyUI's page did not arrive"
+operation = "subscribe"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+]
+safety = "read-only"
+outcomes.required = ["page-part-loss"]
+consumers = ["frontend/comfyui/ui/relations/WorkflowFieldComposition.ts"]
+
+[[capability]]
 id = "learn-that-the-page-is-connected-again"
 interaction = "Learn that the page has its server connection again"
 operation = "subscribe"
@@ -9411,11 +9427,9 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-outcomes.required = []
-unproven.reason = "No installed-host scenario measures the PrimeIcons glyph on a SugarCubes control. The unit tests hold the class and glyph names."
-unproven.owner = "SugarCubes Cube surface"
-unproven.review_by = 2027-03-31
+outcomes.required = ["icon-font-ready"]
 consumers = [
+  "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts",
   "frontend/comfyui/ui/surface/ComfyLiteGraphCubeRenderer.ts",
   "frontend/comfyui/ui/surface/CubeAddIcon.ts",
   "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts",

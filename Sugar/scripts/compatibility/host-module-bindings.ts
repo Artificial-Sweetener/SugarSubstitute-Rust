@@ -222,15 +222,17 @@ export function recordTransport(
   return publicCall;
 }
 
-const routeLandmarks: readonly [RegExp, string][] = [
+/** Literals that name a private route or an event of ComfyUI's page, whatever they are passed to. */
+const hostLandmarks: readonly [RegExp, string][] = [
   [/^(\/userdata)(?:[/?#]|$)/, 'host user file route'],
   [/^(\/jobs)(?:[/?#]|$)/, 'host job route'],
   [/^(\/(?:queue|history))(?:[/?#]|$)/, 'host prompt queue route'],
   [/^(\/(?:api\/)?view)(?:[?#]|$)/, 'host file view route'],
   [/^(\/(?:api\/)?upload\/image)(?:[?#]|$)/, 'host input image upload route'],
+  [/^(vite:[A-Za-z]+)$/, 'host page event'],
 ];
 
-/** Associate a module string or native route literal with the owner supplying it. */
+/** Associate a module string, native route or page event literal with the owner supplying it. */
 export function recordHostReference(
   node: ts.StringLiteralLike | ts.TemplateLiteralToken,
   record: (
@@ -241,11 +243,11 @@ export function recordHostReference(
   ) => void,
 ): void {
   let dependency: string | undefined;
-  for (const [pattern, kind] of routeLandmarks) {
-    const route = pattern.exec(node.text)?.[1];
-    if (!route) continue;
-    record(node, kind, route);
-    dependency = kind + ' ' + route;
+  for (const [pattern, kind] of hostLandmarks) {
+    const landmark = pattern.exec(node.text)?.[1];
+    if (!landmark) continue;
+    record(node, kind, landmark);
+    dependency = kind + ' ' + landmark;
     break;
   }
   if (productRoute.test(node.text) || !hostLiteral.test(node.text)) return;

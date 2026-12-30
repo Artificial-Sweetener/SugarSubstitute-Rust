@@ -110,7 +110,6 @@ def test_every_committed_exclusion_is_read_from_its_register() -> None:
     ]
     assert [item.subject for item in capabilities] == [
         f"{CAPABILITY_FILE}: inherit-photoshop-colors-on-the-outer-uxp",
-        f"{CAPABILITY_FILE}: select-primeicons-glyph-on-sugarcubes-controls",
     ]
     assert [item.subject for item in conditions] == [
         "host-contracts.toml: wildcard-storage condition encoded-names",

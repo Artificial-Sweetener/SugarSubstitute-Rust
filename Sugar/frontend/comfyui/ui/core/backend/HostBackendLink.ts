@@ -59,6 +59,18 @@ export interface BackendWatcher {
   disconnected?(): void;
 }
 
+/** Inform several watchers in this order. */
+export function backendWatchers(...watchers: readonly BackendWatcher[]): BackendWatcher {
+  return {
+    state: (...news) => {
+      for (const watcher of watchers) watcher.state(...news);
+    },
+    disconnected: () => {
+      for (const watcher of watchers) watcher.disconnected?.();
+    },
+  };
+}
+
 /** Keep one watcher informed of the host's backend, newest state only. */
 export class HostBackendLink {
   #stop: (() => void) | null = null;

@@ -55,6 +55,16 @@ const ICONS: Readonly<Record<ComfyPrimeIconName, ComfyPrimeIconSpec>> = Object.f
   'window-maximize': { className: 'pi-window-maximize', glyph: '\uE93B' },
 });
 
+/**
+ * Load the icon font before the first icon needs it.
+ *
+ * A page asks for a font once, at its first use. Asked for while ComfyUI is away it would never
+ * come and every icon would stay an empty box, and a canvas draws such a box until it is there.
+ */
+export async function loadComfyPrimeIcons(documentRef: Document): Promise<void> {
+  await documentRef.fonts?.load(`16px ${PRIME_ICON_FONT}`);
+}
+
 /** Create one host-styled PrimeIcons element without reproducing its vector geometry. */
 export function createComfyPrimeIconElement(
   documentRef: Document,

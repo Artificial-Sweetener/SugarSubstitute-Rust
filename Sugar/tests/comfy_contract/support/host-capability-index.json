@@ -1794,6 +1794,9 @@
     "host optional queue snapshot get_current_queue_volatile": [
       "choose-the-available-native-queue-snapshot-for"
     ],
+    "host page event vite:preloadError": [
+      "learn-that-a-page-part-did-not-arrive"
+    ],
     "host palette class dark-theme": [
       "recognize-comfy-s-native-light-and-dark"
     ],
@@ -3663,6 +3666,9 @@
     "frontend/comfyui/ui/core/ComfyNodeDefinitionRegistry.ts": [
       "register-and-publish-node-definitions-after-startup"
     ],
+    "frontend/comfyui/ui/core/ComfyPageParts.ts": [
+      "learn-that-a-page-part-did-not-arrive"
+    ],
     "frontend/comfyui/ui/core/ComfyPaletteLandmarks.ts": [
       "recognize-comfy-s-native-light-and-dark"
     ],
@@ -4628,6 +4634,9 @@
       "read-vue-component-ancestry-when-comfy-exposes",
       "read-vue-s-native-render-tree-from",
       "resolve-mounted-comfy-vue-components-and-their"
+    ],
+    "icon-font-ready": [
+      "select-primeicons-glyph-on-sugarcubes-controls"
     ],
     "installed-checkbox-held-accent": [
       "paint-native-checkboxes-with-accent"
@@ -5637,6 +5646,9 @@
       "forward-worker-thread-updater-state-to-comfy",
       "register-the-independent-page-load-reporter",
       "register-the-sugarcubes-ui-lifecycle"
+    ],
+    "page-part-loss": [
+      "learn-that-a-page-part-did-not-arrive"
     ],
     "paint-fluent-contextmenu": [
       "find-primevue-menu-roots-rows-and-labels",
@@ -8165,11 +8177,13 @@
       "address-native-user-files-and-preserve-each"
     ],
     "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
+      "learn-that-a-page-part-did-not-arrive",
       "mount-the-frames-tab-strip-in-the",
       "open-current-graph-errors-while-the-native",
       "present-settings-workspace-in-native-dialog",
       "read-the-current-native-binding-for-a",
-      "round-trip-the-preview-method-preference-from"
+      "round-trip-the-preview-method-preference-from",
+      "select-primeicons-glyph-on-sugarcubes-controls"
     ],
     "frontend/comfyui/ui/relations/infrastructure/NativeExactSeeds.ts": [
       "read-project-and-restore-live-native-node",
@@ -15959,6 +15973,41 @@
           "installed-framed-linear-progress",
           "installed-framed-queue-banner",
           "substitute-extension-strip"
+        ]
+      },
+      "aliases": []
+    },
+    "learn-that-a-page-part-did-not-arrive": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts"
+      ],
+      "interaction": "Learn that a part of ComfyUI's page did not arrive",
+      "operation": "subscribe",
+      "outcomes": {
+        "required": [
+          "page-part-loss"
+        ]
+      },
+      "safety": "read-only",
+      "owner": "frontend/comfyui/ui/core/ComfyPageParts.ts",
+      "forms": [
+        "host page event vite:preloadError"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/frontend_core/unit/lost_part_reload.test.ts::a part lost while ComfyUI restarts brings one new page once both are back",
+          "tests/comfy_contract/integration/page-part-loss.live.ts::ComfyUI announces a card field that did not arrive, and the page never gets it"
+        ],
+        "contracts": [
+          "page-part-loss"
         ]
       },
       "aliases": []
@@ -26073,6 +26122,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts",
         "frontend/comfyui/ui/surface/ComfyLiteGraphCubeRenderer.ts",
         "frontend/comfyui/ui/surface/CubeAddIcon.ts",
         "frontend/comfyui/ui/surface/CubeCanvasChromeRenderer.ts",
@@ -26085,23 +26135,23 @@
       "interaction": "Select the PrimeIcons glyph on SugarCubes controls",
       "operation": "style",
       "outcomes": {
-        "required": []
+        "required": [
+          "icon-font-ready"
+        ]
       },
       "safety": "reversible",
-      "unproven": {
-        "reason": "No installed-host scenario measures the PrimeIcons glyph on a SugarCubes control. The unit tests hold the class and glyph names.",
-        "owner": "SugarCubes Cube surface",
-        "review_by": "2027-03-31"
-      },
       "owner": "frontend/comfyui/ui/surface/ComfyPrimeIcons.ts",
       "forms": [
         "style selector atom .pi"
       ],
       "proof": {
         "fixtures": [
+          "tests/comfy_contract/integration/page-part-loss.live.ts::the font of SugarCubes\u2019 icons is there before an icon is shown",
           "tests/frontend_core/unit/comfy_prime_icons.test.ts::creates host-styled DOM icons without custom SVG geometry"
         ],
-        "contracts": []
+        "contracts": [
+          "icon-font-ready"
+        ]
       },
       "aliases": []
     },

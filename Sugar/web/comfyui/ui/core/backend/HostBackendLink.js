@@ -26,6 +26,19 @@ import { NativePanelAnnouncements, nativePanelCapacityRefused, } from '../embedd
 import { isBackendStateMessage, } from '../embedded/BackendRuntime.js';
 /** Protocol identifier shared with desktop hosts. */
 export const BACKEND_PROTOCOL = 'sugarcubes.backend';
+/** Inform several watchers in this order. */
+export function backendWatchers(...watchers) {
+    return {
+        state: (...news) => {
+            for (const watcher of watchers)
+                watcher.state(...news);
+        },
+        disconnected: () => {
+            for (const watcher of watchers)
+                watcher.disconnected?.();
+        },
+    };
+}
 /** Keep one watcher informed of the host's backend, newest state only. */
 export class HostBackendLink {
     transport;
