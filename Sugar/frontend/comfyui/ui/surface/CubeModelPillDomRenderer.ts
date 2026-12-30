@@ -100,9 +100,13 @@ export function ensureCubeModelPillStyles(documentRef: Document): void {
   if (documentRef.getElementById(STYLE_ID)) return;
   const style = documentRef.createElement('style');
   style.id = STYLE_ID;
+  // Each part's column takes the width its text needs. Only when the title has less room than all
+  // of them need do the columns share it, and a part that needs less than its share stays whole.
   style.textContent = `
     .sugarcubes-model-title {
-      display: inline-flex;
+      display: inline-grid;
+      grid-auto-flow: column;
+      grid-auto-columns: minmax(0, max-content);
       align-items: center;
       min-width: 0;
       max-width: 100%;
@@ -115,8 +119,7 @@ export function ensureCubeModelPillStyles(documentRef: Document): void {
       align-items: center;
       justify-content: center;
       box-sizing: border-box;
-      flex: 0 0 auto;
-      max-width: 45%;
+      min-width: 0;
       padding: 0.08em 0.38em;
       border-radius: 999px;
       background: ${CUBE_MODEL_PILL_BACKGROUND};

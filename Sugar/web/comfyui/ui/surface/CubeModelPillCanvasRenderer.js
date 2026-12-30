@@ -42,8 +42,11 @@ export class CubeModelPillCanvasRenderer {
         context.font = `700 ${String(pillFontSize)}px ${options.fontFamily}`;
         const pillBaseline = cubeCapBaseline(options.y, context.measureText('H'), pillFontSize);
         const naturalPillWidth = context.measureText(presentation.modelText).width + horizontalPadding * 2;
-        const pillWidth = Math.min(naturalPillWidth, maxWidth * 0.45);
-        const availableTextWidth = Math.max(1, maxWidth - pillWidth - gap);
+        // As in the DOM title, a part is narrowed only when both need more room than there is, and
+        // one that needs less than half of it stays whole.
+        const room = Math.max(1, maxWidth - gap);
+        const pillWidth = Math.min(naturalPillWidth, Math.max(room / 2, room - textWidth));
+        const availableTextWidth = Math.max(1, room - pillWidth);
         const renderedTextWidth = Math.min(textWidth, availableTextWidth);
         const renderedWidth = Math.min(maxWidth, pillWidth + gap + renderedTextWidth);
         const startX = resolveStartX(options.x, renderedWidth, options.align);

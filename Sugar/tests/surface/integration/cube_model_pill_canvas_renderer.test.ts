@@ -107,6 +107,44 @@ test('draws the declared model alongside an arbitrary renamed title', () => {
   );
 });
 
+/** Draw one 12 px title from its left edge and return the widths its badge and texts were given. */
+function drawnWidths(model: string, title: string, maxWidth: number): number[] {
+  const context = drawingContext();
+  new CubeModelPillCanvasRenderer().draw(
+    context,
+    resolveCubeModelTitle({ targetModel: model, title }),
+    {
+      x: 0,
+      y: 20,
+      maxWidth,
+      font: '12px sans-serif',
+      fontFamily: 'sans-serif',
+      fontSize: 12,
+      textColor: '#eee',
+      pillBackground: '#0078d4',
+      pillForeground: '#fff',
+      align: 'left',
+    },
+  );
+  const [badge] = (context.roundRect as jest.Mock).mock.calls as number[][];
+  const [label, name] = (context.fillText as jest.Mock).mock.calls as number[][];
+  return [badge?.[2] ?? 0, label?.[3] ?? 0, name?.[3] ?? 0];
+}
+
+// Every character is 6 px wide; the badge adds 3.6 px on both sides and the gap is 3.6 px.
+test('narrows a badge or name only when the header has no room for both', () => {
+  const [badge, label, name] = drawnWidths('SDXL', 'SDXL/Base', 59);
+  expect(badge).toBeCloseTo(31.2);
+  expect(label).toBeCloseTo(24);
+  expect(name).toBeGreaterThanOrEqual(24);
+});
+
+test('shares a header that is too narrow for a long badge and a long name', () => {
+  const [badge, , name] = drawnWidths('Flux2 Klein', 'Flux2 Klein/Edit by Prompt', 63.6);
+  expect(badge).toBeCloseTo(30);
+  expect(name).toBeCloseTo(30);
+});
+
 /** Provide the finite Canvas surface required by the model-title renderer. */
 function drawingContext(): CanvasRenderingContext2D {
   const context = {
