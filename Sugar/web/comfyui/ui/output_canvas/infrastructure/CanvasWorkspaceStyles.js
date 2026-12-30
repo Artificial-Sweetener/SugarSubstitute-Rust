@@ -42,7 +42,7 @@ export function ensureCanvasWorkspaceStyles(document) {
     .sc-output-canvas-toggle:disabled { opacity:.5; cursor:default; }
     .sc-output-canvas-toggle span { width:20px; height:20px; background:currentColor; pointer-events:none;
       mask:var(--sc-output-icon) center / contain no-repeat; }
-    .sc-output-workspace-frame { position:fixed; z-index:998; isolation:isolate; pointer-events:none; }
+    .sc-output-workspace-frame { position:fixed; isolation:isolate; pointer-events:none; }
     ${COMFY_GRAPH_DOM_WIDGET_LAYER} { clip-path:var(${GRAPH_LAYER_CLIP_PROPERTY},none); }
     /* ComfyUI centres a selected node's toolbar on ${comfyStyleProperty.tbX}. The canvas pane shows the native image
        through the page, so a toolbar reaching past the pane's edge is cut off there. */

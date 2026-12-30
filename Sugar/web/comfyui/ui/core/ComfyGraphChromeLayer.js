@@ -36,3 +36,16 @@ export function graphChromeLayer(root) {
             return child;
     return null;
 }
+/**
+ * Mount `element` in front of the whole graph and directly behind the chrome layer, so ComfyUI's
+ * own notices, menus and panels stay in front of it.
+ *
+ * Older frontends give the chrome layer a number. Newer ones keep the graph and the chrome in two
+ * layers without one, the later in front, and the element stands between them.
+ */
+export function mountBehindGraphChrome(root, element) {
+    const chrome = graphChromeLayer(root);
+    const level = chrome ? Number(getComputedStyle(chrome).zIndex) : 0;
+    element.style.zIndex = level > 0 ? String(level - 1) : 'auto';
+    root.insertBefore(element, chrome);
+}

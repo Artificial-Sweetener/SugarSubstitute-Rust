@@ -15,8 +15,31 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Preserve the distinct native graph container ID and pointer layer class, including reparented canvases. */
 import { expect, jest, test } from '@jest/globals';
-import { graphChromeLayer } from '../../../frontend/comfyui/ui/core/ComfyGraphChromeLayer.js';
+import {
+  graphChromeLayer,
+  mountBehindGraphChrome,
+} from '../../../frontend/comfyui/ui/core/ComfyGraphChromeLayer.js';
 import { ProximityPointerMoveTracker } from '../../../frontend/comfyui/ui/overlays/proximity/ProximityPointerMoveTracker.js';
+
+test.each([
+  { chromeLevel: '999', level: '998' },
+  { chromeLevel: '', level: 'auto' },
+])(
+  'a surface of ours stands between the graph and ComfyUI’s own controls (their level: $chromeLevel)',
+  ({ chromeLevel, level }) => {
+    const root = document.createElement('div');
+    root.id = 'graph-canvas-container';
+    const graph = document.createElement('div');
+    const chrome = document.createElement('div');
+    chrome.style.zIndex = chromeLevel;
+    chrome.innerHTML = '<div class="graph-canvas-panel"></div>';
+    root.append(graph, chrome);
+    const surface = document.createElement('div');
+    mountBehindGraphChrome(root, surface);
+    expect([...root.children]).toEqual([graph, surface, chrome]);
+    expect(surface.style.zIndex).toBe(level);
+  },
+);
 
 test('resolves chrome only under the native container ID and attaches pointer events to the class or immediate parent', () => {
   const root = document.createElement('div');

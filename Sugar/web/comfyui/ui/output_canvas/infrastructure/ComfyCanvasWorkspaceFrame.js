@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Allocate a stable graph sibling beneath native toolbar rows and execution overlays. */
+import { mountBehindGraphChrome } from '../../core/ComfyGraphChromeLayer.js';
 import { observeToolbar } from '../../core/ToolbarSurface.js';
 import { ComfyCanvasToolbarLayout } from './ComfyCanvasToolbarLayout.js';
 /** Own stable workspace geometry observation beneath the qualified native toolbar. */
@@ -48,7 +49,7 @@ export class ComfyCanvasWorkspaceFrame {
                 this.#schedule();
             });
             this.#observe();
-            root.append(this.element);
+            mountBehindGraphChrome(root, this.element);
             root.ownerDocument.defaultView?.addEventListener('resize', this.#schedule);
         }
         catch (error) {
