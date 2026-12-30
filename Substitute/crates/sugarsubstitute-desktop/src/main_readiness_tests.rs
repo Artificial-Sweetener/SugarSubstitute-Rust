@@ -6,25 +6,13 @@ use sugarsubstitute_execution::qualification_time::anchor;
 #[cfg(feature = "k1-native-qualification")]
 #[path = "main_readiness_trace_tests.rs"]
 mod traces;
-use std::{
-    error::Error,
-    sync::{
-        Arc,
-        atomic::{AtomicU64, Ordering},
-    },
-};
+use std::error::Error;
 use sugarsubstitute_contracts::{
-    execution::{Generation, MemoryRelease},
+    execution::Generation,
     lifecycle::{CoordinatorEpoch, CoordinatorKey, InstanceId, NamespaceId, RunGeneration, RunKey},
     startup::LaunchId,
 };
 type Result<T = ()> = std::result::Result<T, Box<dyn Error>>;
-struct Release(Arc<AtomicU64>);
-impl MemoryRelease for Release {
-    fn release(&self, bytes: u64) {
-        self.0.fetch_add(bytes, Ordering::SeqCst);
-    }
-}
 fn identity() -> Result<MainIdentity> {
     Ok(MainIdentity {
         run: RunKey {
@@ -44,7 +32,6 @@ fn owner() -> Result<MainReadiness> {
         identity()?,
         LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?,
         &ServedFrontendVersions::new("1.47.11".into(), "0.15.0".into())?,
-        &MemoryLease::new(4 * 1024 * 1024, Box::new(Release(Arc::default()))),
     )?)
 }
 fn loaded(owner: &mut MainReadiness) -> Result<ProbeTarget> {
@@ -159,13 +146,7 @@ fn late_caught_setup_error_defeats_positive_dom_and_barrier() -> Result {
     let target = loaded(&mut owner)?;
     owner.dom_result(target, Some(positive(target)?), anchor())?;
     assert_eq!(
-        owner.console(
-            7,
-            ConsoleKind::Error,
-            ConsoleArgument::PrimitiveString(
-                "Error calling extension 'SugarCubes.UI' method 'setup'"
-            )
-        ),
+        owner.console(ConsoleReport { context: 7, failure: StartFailure::SetupFailed }),
         Err(ReadinessFault::SetupFailed)
     );
     assert_eq!(owner.barrier_complete(target), Err(ReadinessFault::SetupFailed));
@@ -178,11 +159,7 @@ fn disabled_warning_remains_sticky_after_settings_or_globals_appear_positive() -
     let mut owner = owner()?;
     let target = loaded(&mut owner)?;
     assert_eq!(
-        owner.console(
-            7,
-            ConsoleKind::Warning,
-            ConsoleArgument::PrimitiveString("Extension SugarCubes.UI is disabled.")
-        ),
+        owner.console(ConsoleReport { context: 7, failure: StartFailure::Disabled }),
         Err(ReadinessFault::DisabledExtension)
     );
     assert_eq!(
@@ -198,25 +175,21 @@ fn subframe_and_isolated_console_messages_cannot_supply_top_document_setup_failu
     owner.frame("child", "child-loader", Some("root"), "http://127.0.0.1:8188/child")?;
     owner.context(8, "child", "http://127.0.0.1:8188", true)?;
     owner.context(9, "root", "", false)?;
-    for context in [8, 9] {
-        owner.console(
-            context,
-            ConsoleKind::Error,
-            ConsoleArgument::PrimitiveString(
-                "Error calling extension 'SugarCubes.UI' method 'setup'",
-            ),
-        )?;
+    for context in [8, 9, 99] {
+        owner.console(ConsoleReport { context, failure: StartFailure::SetupFailed })?;
     }
     owner.dom_result(target, Some(positive(target)?), anchor())?;
     owner.barrier_complete(target)?;
     Ok(())
 }
+/// The browser named the script world but not yet the page: nobody can say whose word it is.
 #[test]
-fn unknown_console_context_cannot_supply_readiness_diagnostics() -> Result {
-    let mut unknown = owner()?;
-    loaded(&mut unknown)?;
+fn a_start_failure_of_a_context_without_a_known_frame_is_no_evidence_to_trust() -> Result {
+    let mut owner = owner()?;
+    owner.navigation_started()?;
+    owner.context(7, "root", "http://127.0.0.1:8188", true)?;
     assert_eq!(
-        unknown.console(99, ConsoleKind::Other, ConsoleArgument::Other),
+        owner.console(ConsoleReport { context: 7, failure: StartFailure::SetupFailed }),
         Err(ReadinessFault::ContextLost)
     );
     Ok(())
@@ -267,52 +240,80 @@ fn frame_context_origin_and_loader_changes_invalidate_current_evidence() -> Resu
     );
     Ok(())
 }
+/// Previews, players and documentation are embedded frames; the browser's own features and
+/// extensions add script worlds. A page may hold any number of them, now and over a session.
 #[test]
-fn bounded_tables_reject_one_more_context_and_frame_without_growing() -> Result {
-    let mut contexts = owner()?;
-    contexts.navigation_started()?;
-    for id in 1..=64 {
-        contexts.context(id, "frame", "", false)?;
-    }
-    assert_eq!(contexts.context(65, "frame", "", false), Err(ReadinessFault::ObservationOverflow));
-    assert_eq!(contexts.tables.contexts.capacity(), 64);
-    let mut frames = owner()?;
-    frames.navigation_started()?;
-    for id in 0..32 {
-        frames.frame(&format!("f{id}"), "loader", Some("parent"), "about:blank")?;
-    }
-    assert_eq!(
-        frames.frame("extra", "loader", Some("parent"), "about:blank"),
-        Err(ReadinessFault::ObservationOverflow)
-    );
-    assert_eq!(frames.tables.frames.capacity(), 32);
+fn any_number_of_embedded_frames_and_script_worlds_leaves_the_page_ready() -> Result {
+    let mut owner = owner()?;
+    let target = loaded(&mut owner)?;
+    let embed = |owner: &mut MainReadiness, round: i64| -> Result {
+        for index in 0..500 {
+            let (frame, world) = (format!("child{index}"), 1000 * round + 2 * index);
+            owner.frame(&frame, "child-loader", Some("root"), "about:srcdoc")?;
+            owner.context(world, &frame, "http://127.0.0.1:8188", true)?;
+            owner.context(world + 1, "root", "chrome-extension://tool", false)?;
+        }
+        Ok(())
+    };
+    let remove = |owner: &mut MainReadiness, round: i64| -> Result {
+        for index in 0..500 {
+            owner.frame_detached(&format!("child{index}"))?;
+            owner.context_destroyed(1000 * round + 2 * index)?;
+            owner.context_destroyed(1000 * round + 2 * index + 1)?;
+        }
+        Ok(())
+    };
+    embed(&mut owner, 1)?;
+    owner.dom_result(target, Some(positive(target)?), anchor())?;
+    remove(&mut owner, 1)?;
+    embed(&mut owner, 2)?;
+    owner.barrier_complete(target)?;
+    embed(&mut owner, 3)?;
+    remove(&mut owner, 3)?;
+    assert!(owner.ready());
+    assert_eq!(owner.panel_context(), Some(7));
+    assert_eq!(owner.context_destroyed(7), Err(ReadinessFault::ContextLost));
     Ok(())
 }
 #[test]
-fn admitted_tables_retain_charge_until_owner_drops_and_reject_shared_oversubscription() -> Result {
-    let released = Arc::new(AtomicU64::new(0));
-    let lease = MemoryLease::new(4 * 1024 * 1024, Box::new(Release(released.clone())));
-    let blocked = lease.claim(lease.bytes())?;
-    assert!(
-        MainReadiness::new(
-            identity()?,
-            LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?,
-            &ServedFrontendVersions::new("1.47.11".into(), "0.15.0".into())?,
-            &lease
-        )
-        .is_err()
-    );
-    drop(blocked);
-    let owner = MainReadiness::new(
-        identity()?,
-        LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?,
-        &ServedFrontendVersions::new("1.47.11".into(), "0.15.0".into())?,
-        &lease,
-    )?;
-    drop(lease);
-    assert_eq!(released.load(Ordering::SeqCst), 0);
-    drop(owner);
-    assert_eq!(released.load(Ordering::SeqCst), 4 * 1024 * 1024);
+fn script_worlds_named_before_the_page_wait_for_it_in_a_fixed_list() -> Result {
+    let mut early = owner()?;
+    early.navigation_started()?;
+    early.context(6, "root", "", true)?;
+    early.context_destroyed(6)?;
+    early.context(7, "root", "http://127.0.0.1:8188", true)?;
+    for id in 8..=22 {
+        early.context(id, "child", "", true)?;
+    }
+    early.context(23, "root", "", false)?;
+    let mut full = early.unplaced_contexts;
+    assert!(full.iter().all(Option::is_some));
+    early.frame("root", "loader", None, "http://127.0.0.1:8188/")?;
+    assert_eq!(early.default_context, Some(7));
+    assert!(early.unplaced_contexts.iter().all(Option::is_none));
+
+    let mut crowded = owner()?;
+    crowded.navigation_started()?;
+    std::mem::swap(&mut crowded.unplaced_contexts, &mut full);
+    assert_eq!(crowded.context(24, "child", "", true), Err(ReadinessFault::ObservationOverflow));
+    Ok(())
+}
+#[test]
+fn the_page_has_one_script_world_of_its_own() -> Result {
+    for (again, fault) in
+        [(7, ReadinessFault::MalformedObservation), (9, ReadinessFault::ContextLost)]
+    {
+        let mut second = owner()?;
+        loaded(&mut second)?;
+        assert_eq!(second.context(again, "root", "http://127.0.0.1:8188", true), Err(fault));
+        let mut unplaced = owner()?;
+        unplaced.navigation_started()?;
+        unplaced.context(7, "root", "http://127.0.0.1:8188", true)?;
+        let early = unplaced.context(again, "root", "http://127.0.0.1:8188", true);
+        let placed =
+            early.and_then(|()| unplaced.frame("root", "loader", None, "http://127.0.0.1:8188/"));
+        assert_eq!(placed, Err(fault));
+    }
     Ok(())
 }
 #[test]

@@ -156,7 +156,7 @@ fn original_counter_boundaries_reject_expiry_foreign_units_and_negative_ticks() 
 fn original_four_mib_lease_funds_maximum_request_and_live_preview_claims_together() -> Result {
     use crate::{
         MainCaptionLabels, MainEnvironmentFacts, MainWindowRequest, MainWindowSettings,
-        ServedFrontendVersions, main_readiness_storage::DocumentTables,
+        ServedFrontendVersions,
     };
     use sugarsubstitute_contracts::{
         configuration::{LoopbackOrigin, ProfileId},
@@ -207,12 +207,11 @@ fn original_four_mib_lease_funds_maximum_request_and_live_preview_claims_togethe
     let native = lease.claim(512 * 1024)?;
     let receivers = lease.claim(65536)?;
     let environment = lease.claim(MainEnvironmentFacts::MAX_STORAGE_BYTES)?;
-    let tables = DocumentTables::new(lease)?;
     let events = Events::new(lease, || {})?;
     let preview = Shared::new(lease)?;
     assert_eq!(preview.metadata().bytes(), 8192);
     assert!(Shared::new(lease).is_err());
-    drop((native, receivers, environment, tables, events, preview, bulk, session));
+    drop((native, receivers, environment, events, preview, bulk, session));
     let remaining = MainWindowRequest::RESERVATION_BYTES - request.allocated_metadata_bytes();
     let recovered = lease.claim(remaining)?;
     assert_eq!(recovered.bytes(), remaining);

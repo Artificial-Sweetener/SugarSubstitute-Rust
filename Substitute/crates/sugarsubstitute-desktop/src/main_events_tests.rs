@@ -3,6 +3,7 @@
 //! Exercise production callback storage, byte bounds and ownership without native calls.
 
 use super::*;
+use crate::main_readiness_types::StartFailure;
 use std::{
     error::Error,
     sync::{
@@ -59,6 +60,13 @@ fn native_observation_storage_is_preclaimed_and_reused_in_fifo_order() -> Result
     Ok(())
 }
 
+/// One console call as the browser reports it.
+fn console_call(level: &str, text: &str) -> String {
+    serde_json::json!({"type":level,"executionContextId":7,
+        "args":[{"type":"string","value":text}]})
+    .to_string()
+}
+
 #[test]
 fn console_bursts_cannot_exhaust_lifecycle_slots_or_hide_setup_failures()
 -> Result<(), Box<dyn Error>> {
@@ -69,44 +77,62 @@ fn console_bursts_cannot_exhaust_lifecycle_slots_or_hide_setup_failures()
         Ok(())
     });
     for _ in 0..1024 {
-        events.record(Kind::Console, |text| {
-            text.push_str(
-                r#"{"type":"log","args":[{"type":"string","value":"Custom node loaded"}]}"#,
-            );
-            Ok(())
-        });
+        events.record_console(console_call("log", "Custom node loaded").encode_utf16());
     }
-    let failure = r#"{"type":"error","executionContextId":7,"args":[{"type":"string","value":"Error calling extension 'SugarCubes.UI' method 'setup'"}]}"#;
-    events.record(Kind::Console, |text| {
-        text.push_str(failure);
-        Ok(())
-    });
+    let failed = console_call("error", crate::main_readiness_types::SETUP_FAILED);
+    events.record_console(failed.encode_utf16());
     events.record(Kind::Navigation { succeeded: true }, |_| Ok(()));
     assert!(events.accepting());
     assert!(events.take_failure().is_none());
     assert_eq!(events.remaining(), 3);
-    events.consume(|event| {
-        assert_eq!(event.kind, Kind::Context);
-        Ok(())
-    })?;
-    events.consume(|event| {
-        assert_eq!(event.kind, Kind::Console);
-        assert_eq!(event.payload, failure);
-        Ok(())
-    })?;
-    events.consume(|event| {
-        assert_eq!(event.kind, Kind::Navigation { succeeded: true });
-        Ok(())
-    })?;
+    let report = ConsoleReport { context: 7, failure: StartFailure::SetupFailed };
+    for expected in [Kind::Context, Kind::Console(report), Kind::Navigation { succeeded: true }] {
+        events.consume(|event| {
+            assert_eq!(event.kind, expected);
+            Ok(())
+        })?;
+    }
     for _ in 0..SLOTS {
         events.record(Kind::Context, |_| Ok(()));
     }
-    events.record(Kind::Console, |text| {
-        text.push_str(r#"{"type":"debug","args":[]}"#);
-        Ok(())
-    });
+    events.record_console(r#"{"type":"debug","executionContextId":7,"args":[]}"#.encode_utf16());
     assert!(events.accepting());
     assert_eq!(events.remaining(), SLOTS);
+    Ok(())
+}
+
+/// A node pack may log a whole workflow in one line. The application stays open.
+#[test]
+fn no_console_line_is_too_long_or_too_broken_for_the_application() -> Result<(), Box<dyn Error>> {
+    let released = Arc::new(AtomicUsize::new(0));
+    let events = Events::new(&lease(&released), || {})?;
+    for text in ["x".repeat(NATIVE_UNITS * 4), "\u{754c}".repeat(PAYLOAD_BYTES)] {
+        events.record_console(console_call("log", &text).encode_utf16());
+    }
+    events.record_console("no call at all".encode_utf16());
+    assert!(events.accepting());
+    assert!(events.take_failure().is_none());
+    assert_eq!(events.remaining(), 0);
+    Ok(())
+}
+
+/// The page asks for a window at an address no browser takes. It gets none; nothing else ends.
+#[test]
+fn a_link_too_long_to_open_is_only_refused() -> Result<(), Box<dyn Error>> {
+    let released = Arc::new(AtomicUsize::new(0));
+    let events = Events::new(&lease(&released), || {})?;
+    events.record(Kind::OpenLink, |text| copy_utf16(text, |_| u16::from(b'x')));
+    assert!(events.accepting());
+    assert!(events.take_failure().is_none());
+    assert_eq!(events.remaining(), 0);
+    events.record(Kind::OpenLink, |text| {
+        text.push_str("https://example.com/");
+        Ok(())
+    });
+    assert!(events.consume(|event| {
+        assert_eq!((event.kind, event.payload), (Kind::OpenLink, "https://example.com/"));
+        Ok(())
+    })?);
     Ok(())
 }
 

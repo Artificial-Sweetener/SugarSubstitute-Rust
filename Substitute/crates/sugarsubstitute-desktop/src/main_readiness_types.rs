@@ -83,17 +83,16 @@ impl fmt::Display for ReadinessFault {
 }
 impl Error for ReadinessFault {}
 
-/// Bind only the actual primitive console argument; remote objects are not evaluated.
-#[derive(Clone, Copy, Debug)]
-pub(crate) enum ConsoleArgument<'a> {
-    PrimitiveString(&'a str),
-    Other,
+/// What ComfyUI wrote to the console about the required extension.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum StartFailure {
+    SetupFailed,
+    Disabled,
 }
 
-/// Use the actual console kind when classifying the two installed-source diagnostics.
+/// One such line, with the script context that wrote it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
-pub(crate) enum ConsoleKind {
-    Error,
-    Warning,
-    Other,
+pub(crate) struct ConsoleReport {
+    pub(crate) context: i64,
+    pub(crate) failure: StartFailure,
 }

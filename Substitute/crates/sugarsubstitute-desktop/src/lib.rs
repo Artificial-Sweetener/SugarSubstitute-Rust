@@ -86,8 +86,6 @@ mod main_panel_ingress_vectors_tests;
 #[cfg(any(target_os = "windows", test))]
 mod main_readiness;
 #[cfg(any(target_os = "windows", test))]
-mod main_readiness_storage;
-#[cfg(any(target_os = "windows", test))]
 mod main_readiness_types;
 mod main_release_notes_contract;
 #[cfg(any(target_os = "windows", test))]
@@ -131,6 +129,8 @@ mod main_actor;
 mod main_console;
 #[cfg(target_os = "windows")]
 mod main_events;
+#[cfg(any(target_os = "windows", test))]
+mod main_page_report;
 mod native_action;
 #[cfg(any(target_os = "windows", target_os = "linux", test))]
 #[allow(unsafe_code)]

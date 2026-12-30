@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Preclaim and reuse bounded native callback storage until receiver retirement.
 
-use crate::{DesktopError, main_readiness_types::ProbeTarget};
+use crate::{
+    DesktopError,
+    main_readiness_types::{ConsoleReport, ProbeTarget},
+};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
@@ -44,7 +47,8 @@ pub(crate) enum Kind {
     ContextDestroyed,
     ContextsCleared,
     PanelBinding,
-    Console,
+    /// ComfyUI wrote that the required extension did not start.
+    Console(ConsoleReport),
     NavigationStarting,
     ReloadRequested,
     Navigation {
@@ -75,7 +79,6 @@ pub(crate) struct Observation<'a> {
 
 struct Storage {
     slots: Vec<Slot>,
-    console_payload: String,
     first: usize,
     count: usize,
     failure: Option<DesktopError>,
@@ -111,21 +114,11 @@ impl Events {
         let bytes = (SLOTS * (PAYLOAD_BYTES + size_of::<Slot>())
             + size_of::<Self>()
             + size_of::<Storage>()
-            + 2 * PAYLOAD_BYTES) as u64;
+            + PAYLOAD_BYTES) as u64;
         let claim =
             lease.claim(bytes).map_err(|cause| DesktopError::new("claim_main_events", cause))?;
-        let mut storage = Storage {
-            slots: Vec::new(),
-            console_payload: String::new(),
-            first: 0,
-            count: 0,
-            failure: None,
-            _claim: claim,
-        };
-        storage
-            .console_payload
-            .try_reserve_exact(PAYLOAD_BYTES)
-            .map_err(|cause| DesktopError::new("allocate_main_event_payload", cause))?;
+        let mut storage =
+            Storage { slots: Vec::new(), first: 0, count: 0, failure: None, _claim: claim };
         storage
             .slots
             .try_reserve_exact(SLOTS)
@@ -210,6 +203,19 @@ impl Events {
     ) {
         self.record_with(kind, None, copy);
     }
+    /// Queue a console call only when it says that the required extension did not start. No other
+    /// call takes a slot, and one that cannot be read says nothing about the page.
+    pub(crate) fn record_console(&self, units: impl Iterator<Item = u16>) {
+        if !self.accepting.get() {
+            return;
+        }
+        match crate::main_console::read(units) {
+            Ok(Some(report)) => self.record(Kind::Console(report), |_| Ok(())),
+            Ok(None) => {}
+            Err(cause) => tracing::warn!(operation = "read_console_call", %cause,
+                "A console call of the page could not be read"),
+        }
+    }
     /// Copy a completion's fixed metadata into preclaimed slots without allocating in callbacks.
     pub(crate) fn record_command(
         &self,
@@ -236,18 +242,6 @@ impl Events {
         }
         let result = (|| {
             let mut storage = self.storage.borrow_mut();
-            let mut copy = Some(copy);
-            if kind == Kind::Console {
-                storage.console_payload.clear();
-                copy.take()
-                    .ok_or_else(|| DesktopError::message("copy_main_event", "missing copier"))?(
-                    &mut storage.console_payload,
-                )?;
-                validate_payload(&storage.console_payload)?;
-                if !crate::main_console::retain(&storage.console_payload) {
-                    return Ok(false);
-                }
-            }
             if kind == Kind::PanelBinding
                 && (storage.count == SLOTS
                     || storage
@@ -262,25 +256,16 @@ impl Events {
             }
             if storage.count == SLOTS {
                 tracing::error!(operation="main_event_overflow", incoming=?kind,
-                    queued_console=storage.slots.iter().filter(|slot| slot.kind==Some(Kind::Console)).count(),
-                    "Lifecycle callback queue exhausted after console admission filtering");
+                    "Lifecycle callback queue exhausted");
                 return Err(DesktopError::message(
                     "main_event_overflow",
                     "bounded receiver queue exhausted",
                 ));
             }
             let index = (storage.first + storage.count) % SLOTS;
-            if kind == Kind::Console {
-                let Storage { slots, console_payload, .. } = &mut *storage;
-                std::mem::swap(&mut slots[index].payload, console_payload);
-            } else {
-                storage.slots[index].payload.clear();
-                copy.take()
-                    .ok_or_else(|| DesktopError::message("copy_main_event", "missing copier"))?(
-                    &mut storage.slots[index].payload,
-                )?;
-            }
             let slot = &mut storage.slots[index];
+            slot.payload.clear();
+            copy(&mut slot.payload)?;
             validate_payload(&slot.payload)?;
             slot.kind = Some(kind);
             slot.command = command;
@@ -289,6 +274,11 @@ impl Events {
         })();
         match result {
             Err(cause) if kind == Kind::PanelBinding => self.reject_panel(Some(&cause)),
+            // The page only asked for a window; that it gets none ends nothing.
+            Err(cause) if kind == Kind::OpenLink => tracing::warn!(
+                operation = "open_link_refused", %cause,
+                "A link from the page could not be taken over"
+            ),
             Err(cause) => self.fail(cause),
             Ok(true) => {
                 if kind == Kind::PanelBinding {

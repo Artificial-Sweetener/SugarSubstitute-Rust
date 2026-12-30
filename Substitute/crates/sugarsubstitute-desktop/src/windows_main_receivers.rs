@@ -11,6 +11,7 @@ mod completion;
 mod downloads;
 mod navigation;
 mod page_requests;
+mod processes;
 pub(crate) mod session_media;
 use crate::{
     DesktopError,
@@ -28,14 +29,42 @@ use windows::{
     core::{HSTRING, Interface, PWSTR},
 };
 
-const SOURCES: [(&str, Kind); 7] = [
-    ("Page.frameNavigated", Kind::Frame),
-    ("Page.frameDetached", Kind::FrameDetached),
-    ("Runtime.executionContextCreated", Kind::Context),
-    ("Runtime.executionContextDestroyed", Kind::ContextDestroyed),
-    ("Runtime.executionContextsCleared", Kind::ContextsCleared),
-    ("Runtime.bindingCalled", Kind::PanelBinding),
-    ("Runtime.consoleAPICalled", Kind::Console),
+/// How one of the browser's reports about the page is taken in.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Source {
+    /// A report whose texts may be cut: only its identifiers and origins count.
+    Report(Kind),
+    /// A message of the application's own page part, taken exactly or refused.
+    Binding,
+    /// A console call, kept only when ComfyUI says that the required extension did not start.
+    Console,
+}
+impl Source {
+    /// Queue one report from its native text.
+    fn record(self, events: &Events, text: &NativeString) {
+        match self {
+            Self::Report(kind) => {
+                events.record(kind, |target| crate::main_page_report::copy(target, text.units()))
+            }
+            Self::Binding => events.record(Kind::PanelBinding, |target| {
+                crate::main_events::copy_utf16(target, |index| {
+                    // SAFETY: Successful native getter supplies valid NUL-terminated storage.
+                    unsafe { text.0.as_ptr().add(index).read() }
+                })
+            }),
+            Self::Console => events.record_console(text.units()),
+        }
+    }
+}
+
+const SOURCES: [(&str, Source); 7] = [
+    ("Page.frameNavigated", Source::Report(Kind::Frame)),
+    ("Page.frameDetached", Source::Report(Kind::FrameDetached)),
+    ("Runtime.executionContextCreated", Source::Report(Kind::Context)),
+    ("Runtime.executionContextDestroyed", Source::Report(Kind::ContextDestroyed)),
+    ("Runtime.executionContextsCleared", Source::Report(Kind::ContextsCleared)),
+    ("Runtime.bindingCalled", Source::Binding),
+    ("Runtime.consoleAPICalled", Source::Console),
 ];
 
 struct Subscription {
@@ -50,6 +79,15 @@ mod source_tests;
 
 /// Own a returned CoTaskMem string immediately, including failed native getters.
 pub(crate) struct NativeString(pub(crate) PWSTR);
+impl NativeString {
+    /// The units of a text a successful getter returned, without its terminator.
+    fn units(&self) -> impl Iterator<Item = u16> {
+        let start = self.0;
+        // SAFETY: A successful native getter supplies NUL-terminated storage, which this owner
+        // keeps; reading stops at the terminator.
+        (0..).map(move |index| unsafe { start.0.add(index).read() }).take_while(|unit| *unit != 0)
+    }
+}
 impl Drop for NativeString {
     fn drop(&mut self) {
         // SAFETY: The getter transfers CoTaskMem ownership, including a partial failure output.
@@ -114,7 +152,7 @@ impl Receivers {
             }
             return self.bulk.install(&self.core, &self.events);
         }
-        let (name, kind) = SOURCES[self.subscriptions.len()];
+        let (name, source) = SOURCES[self.subscriptions.len()];
         let name = HSTRING::from(name);
         let mut raw = std::ptr::null_mut();
         // SAFETY: Valid bounded name and writable COM output; capture actual output before HRESULT.
@@ -159,12 +197,7 @@ impl Receivers {
                         windows::core::Error::from(E_POINTER),
                     ));
                 } else {
-                    events.record(kind, |target| {
-                        crate::main_events::copy_utf16(target, |index| {
-                            // SAFETY: Successful native getter supplies valid NUL-terminated storage.
-                            unsafe { returned.0.as_ptr().add(index).read() }
-                        })
-                    });
+                    source.record(&events, &returned);
                 }
                 Ok(())
             }));

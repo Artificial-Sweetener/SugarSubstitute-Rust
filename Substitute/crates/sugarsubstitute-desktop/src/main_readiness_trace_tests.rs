@@ -2,7 +2,10 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Check bounded accepted-transition receipts from the real current-document owner.
 use super::*;
-use std::sync::{Mutex, atomic::AtomicBool};
+use std::sync::{
+    Arc, Mutex,
+    atomic::{AtomicBool, Ordering},
+};
 use sugarsubstitute_execution::qualification_time::anchor;
 use tracing::{
     Event, Metadata, Subscriber,

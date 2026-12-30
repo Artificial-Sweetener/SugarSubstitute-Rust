@@ -156,12 +156,8 @@ impl MainActor {
                     "Native main actor wake failed");
             }
         })?;
-        let readiness = MainReadiness::new(
-            request.identity(),
-            request.origin(),
-            request.versions(),
-            request.storage_lease(),
-        )?;
+        let readiness =
+            MainReadiness::new(request.identity(), request.origin(), request.versions())?;
         let panel_transport = panel::admission::Admission::new(request.storage_lease())?;
         let bulk_partition = request
             .storage_lease()

@@ -132,7 +132,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/lib.rs"
-source_sha256 = "sha256:d3adc0a3caeff6dd993c86a32e72bcaef9e034d60f2227b57cfcd0a939985986"
+source_sha256 = "sha256:5a98fd3d08180c525534cc0cdd545c5804a05a9ee22f67a5a0b55e298a310558"
 kind = "native"
 rationale = "Native boundary: Own native window lifetime and CPU frame presentation independently of UI content.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -150,7 +150,7 @@ rationale = "Native boundary: Adopt every window, presenter, controller and nati
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/render_preview/capture_tests.rs"
-source_sha256 = "sha256:7e2b439ec42af4d4052afb35f4f5831c97a977a39725536f27fa9ba1a5696751"
+source_sha256 = "sha256:1a2bb0cf0e8591ae4b2d513580b3a8929b8324b785ae09fdec57a1445ee62a4a"
 kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. Exercise actual COM callback obligations with a fake external completion boundary."
 

@@ -32,10 +32,42 @@ struct State {
     #[cfg(feature = "k1-native-qualification")]
     content_failure: Cell<Option<i32>>,
 }
+/// What the browser does with one top navigation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum Passage {
+    Proceed,
+    Stay,
+    /// The page stays and the application is asked to load it again.
+    Reload,
+    /// The page stays and its link goes to the person's browser.
+    OpenLink,
+}
 impl State {
-    /// Apply one top navigation's decision: whether it proceeds, and whether it asks for a
-    /// reload now. A reload asked for before the page is shown waits for the reveal.
-    fn decide(&self, url: &str, id: u64) -> Result<(bool, bool), DesktopError> {
+    /// Read and decide one top navigation. An address too long to be ComfyUI's leads elsewhere,
+    /// and no browser is asked to open it.
+    fn admit(
+        &self,
+        text: &mut String,
+        address: &NativeString,
+        id: u64,
+    ) -> Result<Passage, DesktopError> {
+        let read = crate::main_events::copy_utf16(text, |index| {
+            // SAFETY: Successful native getter supplies valid NUL-terminated storage.
+            unsafe { address.0.as_ptr().add(index).read() }
+        });
+        match read {
+            Ok(()) => self.decide(text, id),
+            Err(cause) if self.revealed.get() => {
+                tracing::warn!(operation = "native_navigation_input", %cause,
+                    "The page tried to leave for an address that cannot be read");
+                Ok(Passage::Stay)
+            }
+            Err(cause) => Err(cause),
+        }
+    }
+    /// Apply one top navigation's decision. A reload asked for before the page is shown waits
+    /// for the reveal.
+    fn decide(&self, url: &str, id: u64) -> Result<Passage, DesktopError> {
         let (active, current) = (self.active.get(), self.navigation.get());
         match crate::main_navigation::top_navigation(
             self.origin,
@@ -49,19 +81,30 @@ impl State {
                 if active {
                     self.navigation.set(Some(id));
                 }
-                Ok((true, false))
+                Ok(Passage::Proceed)
             }
-            TopNavigation::Reload => Ok((false, !self.reload_requested.replace(true))),
+            TopNavigation::Reload if self.reload_requested.replace(true) => Ok(Passage::Stay),
+            TopNavigation::Reload => Ok(Passage::Reload),
             TopNavigation::ReloadAfterReveal => {
                 self.reload_after_reveal.set(true);
-                Ok((false, false))
+                Ok(Passage::Stay)
             }
+            TopNavigation::Leave => Ok(Passage::OpenLink),
             TopNavigation::Refuse => Err(DesktopError::message(
                 "native_navigation_input",
                 "unadmitted native navigation",
             )),
         }
     }
+}
+/// Queue one link of the page for the person's browser.
+fn record_link(events: &Events, link: &NativeString) {
+    events.record(Kind::OpenLink, |text| {
+        crate::main_events::copy_utf16(text, |index| {
+            // SAFETY: Successful native getter supplies valid NUL-terminated storage.
+            unsafe { link.0.as_ptr().add(index).read() }
+        })
+    });
 }
 pub(super) struct Navigation {
     tokens: [Option<i64>; EVENT_COUNT],
@@ -133,8 +176,7 @@ impl Navigation {
                         let _callback = captured.callback();
                         let mut pointer = PWSTR::null();
                         let mut id = 0;
-                        let mut admitted = false;
-                        let mut request_reload = false;
+                        let mut passage = Passage::Stay;
                         if let Some(args) = args {
                             let status = args.Uri(&mut pointer);
                             let returned = NativeString(pointer);
@@ -148,18 +190,19 @@ impl Navigation {
                                 ));
                             } else {
                                 captured.record(Kind::NavigationStarting, |text| {
-                                    crate::main_events::copy_utf16(text, |index| {
-                                        returned.0.as_ptr().add(index).read()
-                                    })?;
-                                    (admitted, request_reload) = state.decide(text, id)?;
+                                    passage = state.admit(text, &returned, id)?;
                                     text.clear();
                                     Ok(())
                                 });
+                                match passage {
+                                    Passage::Proceed | Passage::Stay => {}
+                                    Passage::Reload => {
+                                        captured.record(Kind::ReloadRequested, |_| Ok(()));
+                                    }
+                                    Passage::OpenLink => record_link(&captured, &returned),
+                                }
                             }
-                            if request_reload {
-                                captured.record(Kind::ReloadRequested, |_| Ok(()));
-                            }
-                            if let Err(cause) = args.SetCancel(!admitted) {
+                            if let Err(cause) = args.SetCancel(passage != Passage::Proceed) {
                                 captured.fail(DesktopError::new("cancel_native_navigation", cause));
                             }
                         } else {
@@ -205,25 +248,8 @@ impl Navigation {
                 2 => core.add_ProcessFailed(
                     &ProcessFailedEventHandler::create(Box::new(move |_, args| {
                         let _callback = captured.callback();
-                        if let Some(args) = args {
-                            let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
-                            match args.ProcessFailedKind(&mut kind) {
-                                Ok(()) => captured.record(
-                                    Kind::ProcessFailed {
-                                        kind: kind.0,
-                                        browser_exited: kind
-                                            == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED,
-                                    },
-                                    |_| Ok(()),
-                                ),
-                                Err(cause) => captured
-                                    .fail(DesktopError::new("native_browser_failure", cause)),
-                            }
-                        } else {
-                            captured.fail(DesktopError::new(
-                                "native_browser_failure",
-                                windows::core::Error::from(E_POINTER),
-                            ));
+                        if let Err(cause) = super::processes::observe(&captured, args.as_ref()) {
+                            captured.fail(DesktopError::new("native_browser_failure", cause));
                         }
                         Ok(())
                     })),
@@ -291,13 +317,7 @@ impl Navigation {
                         let status = args.Uri(&mut pointer);
                         let returned = NativeString(pointer);
                         match status {
-                            Ok(()) if !returned.0.is_null() => {
-                                captured.record(Kind::OpenLink, |text| {
-                                    crate::main_events::copy_utf16(text, |index| {
-                                        returned.0.as_ptr().add(index).read()
-                                    })
-                                });
-                            }
+                            Ok(()) if !returned.0.is_null() => record_link(&captured, &returned),
                             Ok(()) => tracing::warn!(
                                 operation = "native_new_window_input",
                                 "A new-window request named no link"

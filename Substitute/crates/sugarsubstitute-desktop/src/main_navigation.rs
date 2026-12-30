@@ -65,7 +65,10 @@ pub(crate) enum TopNavigation {
     /// The same before the page is shown: it is cancelled and the reload follows the reveal, so
     /// a reload asked for while the page loads never fails the start.
     ReloadAfterReveal,
-    /// Any other address, or a navigation without an identity, fails the start.
+    /// The shown page leads to another address: the page stays, and a web link opens in the
+    /// person's browser like a link that asks for a new window.
+    Leave,
+    /// Any other address before the page is shown, or a navigation without an identity, fails.
     Refuse,
 }
 
@@ -84,8 +87,11 @@ pub(crate) fn top_navigation(
     if !active {
         return if url == "about:blank" { TopNavigation::Admit } else { TopNavigation::Refuse };
     }
-    if id == 0 || !admits_url(origin, url) {
+    if id == 0 {
         return TopNavigation::Refuse;
+    }
+    if !admits_url(origin, url) {
+        return if revealed { TopNavigation::Leave } else { TopNavigation::Refuse };
     }
     if current.is_none_or(|admitted| admitted == id) {
         TopNavigation::Admit
@@ -219,10 +225,31 @@ mod top_navigation_tests {
         );
         assert_eq!(top_navigation(origin, page, 1, None, false, false), TopNavigation::Refuse);
         assert_eq!(top_navigation(origin, page, 0, Some(7), true, true), TopNavigation::Refuse);
-        for revealed in [false, true] {
+        assert_eq!(
+            top_navigation(origin, "https://example.com/", 8, Some(7), true, false),
+            TopNavigation::Refuse
+        );
+        Ok(())
+    }
+
+    /// A link in a node's help, or a file dropped where nothing takes it, leads the page away.
+    #[test]
+    fn a_shown_page_that_would_leave_stays_and_its_link_goes_to_the_browser()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let origin = LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?;
+        let long = format!("https://example.com/?q={}", "x".repeat(MAX_URL_BYTES));
+        for address in [
+            "https://example.com/",
+            "http://127.0.0.1:8189/",
+            "file:///D:/picture.png",
+            "blob:http://127.0.0.1:8188/id",
+            "about:blank",
+            &long,
+        ] {
             assert_eq!(
-                top_navigation(origin, "https://example.com/", 8, Some(7), true, revealed),
-                TopNavigation::Refuse
+                top_navigation(origin, address, 8, Some(7), true, true),
+                TopNavigation::Leave,
+                "{address}"
             );
         }
         Ok(())

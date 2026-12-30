@@ -485,7 +485,7 @@ rationale = "Isolated behavioral or native qualification captures test output to
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_readiness_trace_tests.rs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:3d99a11ae6319fb9ecf1225be53ce2dd62ac04f0f69458ce647c00c8498bc192"
+source_sha256 = "sha256:00a91e89c71f631b59bfd5661b18916653423ffaa705d01738120915232eaf12"
 disposition = "fixture"
 rationale = "Isolated behavioral or native qualification captures test output to assert the owning boundary; runtime construction is unchanged."
 

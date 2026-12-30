@@ -9,13 +9,11 @@ use crate::{
     DesktopError,
     host_contract::{MainIdentity, ServedFrontendVersions},
     main_navigation::admits_url,
-    main_readiness_storage::{ContextRecord, DocumentTables, FrameRecord},
-    main_readiness_types::{ConsoleArgument, ConsoleKind, DocumentId, ProbeTarget, ReadinessFault},
+    main_readiness_types::{ConsoleReport, DocumentId, ProbeTarget, ReadinessFault, StartFailure},
 };
 use std::time::{Duration, Instant};
 use sugarsubstitute_contracts::{
     configuration::LoopbackOrigin,
-    execution::MemoryLease,
     startup::{ReadinessOutcome, ReadinessReceipt},
 };
 
@@ -39,13 +37,32 @@ struct PendingProbe {
     configuring_frame: bool,
 }
 
+/// The page's own document. Frames embedded in it are no evidence and are not kept.
+#[derive(Clone, Copy)]
+struct TopFrame {
+    id: DocumentId,
+    loader: DocumentId,
+}
+
+/// A frame's own script world, which is evidence only once its frame is known to be the page.
+#[derive(Clone, Copy)]
+struct PageContext {
+    id: i64,
+    frame: DocumentId,
+    origin_matches: bool,
+}
+
+/// Script worlds the browser may name before it names the page's frame. The page runs no script
+/// before that, so no page can fill this list.
+const UNPLACED_CONTEXTS: usize = 16;
+
 /// Keep bounded native observation state for exactly one admitted main navigation.
 pub(crate) struct MainReadiness {
     identity: MainIdentity,
     origin: LoopbackOrigin,
     versions: [DocumentId; 2],
-    tables: DocumentTables,
-    root: Option<FrameRecord>,
+    unplaced_contexts: [Option<PageContext>; UNPLACED_CONTEXTS],
+    root: Option<TopFrame>,
     default_context: Option<i64>,
     started: bool,
     loaded: bool,
@@ -84,12 +101,10 @@ impl MainReadiness {
             loader: root.loader,
         })
     }
-    /// Claim exact known table capacities before allocation; opaque engine storage is separate.
     pub(crate) fn new(
         identity: MainIdentity,
         origin: LoopbackOrigin,
         versions: &ServedFrontendVersions,
-        lease: &MemoryLease,
     ) -> Result<Self, DesktopError> {
         let frontend = DocumentId::new(versions.frontend())
             .map_err(|cause| DesktopError::new("validate_readiness_versions", cause))?;
@@ -99,7 +114,7 @@ impl MainReadiness {
             identity,
             origin,
             versions: [frontend, sugarcubes],
-            tables: DocumentTables::new(lease)?,
+            unplaced_contexts: [None; UNPLACED_CONTEXTS],
             root: None,
             default_context: None,
             started: false,
@@ -124,7 +139,8 @@ impl MainReadiness {
         Ok(())
     }
 
-    /// Observe a native root/child frame without trusting a page-supplied root claim.
+    /// Observe the native page frame without trusting a page-supplied root claim. A page may
+    /// embed any number of other frames; they are no evidence about it.
     pub(crate) fn frame(
         &mut self,
         id: &str,
@@ -133,33 +149,25 @@ impl MainReadiness {
         url: &str,
     ) -> Result<(), ReadinessFault> {
         self.check_health()?;
-        if !self.started {
+        if !self.started || parent.is_some() {
             return Ok(());
         }
-        let record = FrameRecord {
-            id: self.id(id)?,
-            loader: self.id(loader)?,
-            root: parent.is_none(),
-            origin_matches: admits_url(self.origin, url),
-        };
-        if record.root {
-            if !record.origin_matches {
-                return self.reject(ReadinessFault::WrongOrigin);
-            }
-            if self.root.is_some_and(|old| old.id != record.id || old.loader != record.loader) {
-                return self.reject(ReadinessFault::ContextLost);
-            }
-            self.root = Some(record);
-        } else if let Some(parent) = parent {
-            self.id(parent)?;
+        let root = TopFrame { id: self.id(id)?, loader: self.id(loader)? };
+        if !admits_url(self.origin, url) {
+            return self.reject(ReadinessFault::WrongOrigin);
         }
-        if let Err(fault) = self.tables.insert_frame(record) {
-            return self.reject(fault);
+        if self.root.is_some_and(|old| old.id != root.id || old.loader != root.loader) {
+            return self.reject(ReadinessFault::ContextLost);
         }
-        self.bind_default_context()
+        self.root = Some(root);
+        for context in std::mem::take(&mut self.unplaced_contexts).into_iter().flatten() {
+            self.bind_context(root, context)?;
+        }
+        Ok(())
     }
 
-    /// Retain native execution-context attribution; subframe/isolated contexts are not top evidence.
+    /// Bind the page's own script world. Those of embedded frames and isolated worlds come and go
+    /// in any number and are no evidence about the page.
     pub(crate) fn context(
         &mut self,
         id: i64,
@@ -168,22 +176,29 @@ impl MainReadiness {
         default: bool,
     ) -> Result<(), ReadinessFault> {
         self.check_health()?;
-        if !self.started {
+        if !self.started || !default {
             return Ok(());
         }
         if !(1..=i64::from(i32::MAX)).contains(&id) || origin.len() > 4096 {
             return self.reject(ReadinessFault::MalformedObservation);
         }
-        let record = ContextRecord {
+        let context = PageContext {
             id,
             frame: self.id(frame)?,
-            default,
-            origin: LoopbackOrigin::parse(origin, self.origin.port().get()).ok(),
+            origin_matches: LoopbackOrigin::parse(origin, self.origin.port().get())
+                .is_ok_and(|observed| observed == self.origin),
         };
-        if let Err(fault) = self.tables.insert_context(record) {
-            return self.reject(fault);
+        if let Some(root) = self.root {
+            return self.bind_context(root, context);
         }
-        self.bind_default_context()
+        if self.unplaced(id) {
+            return self.reject(ReadinessFault::MalformedObservation);
+        }
+        match self.unplaced_contexts.iter_mut().find(|slot| slot.is_none()) {
+            Some(slot) => *slot = Some(context),
+            None => return self.reject(ReadinessFault::ObservationOverflow),
+        }
+        Ok(())
     }
 
     /// Invalidate current evidence on actual context loss, including while a barrier is pending.
@@ -192,18 +207,12 @@ impl MainReadiness {
         if !self.started {
             return Ok(());
         }
-        if self.tables.context(context).is_none() {
-            // The initial navigation also destroys about:blank contexts whose
-            // creation preceded admission. They never supplied current evidence.
-            if self.default_context.is_none() && self.pending.is_none() && !self.loaded {
-                return Ok(());
-            }
-            return self.reject(ReadinessFault::ContextLost);
-        }
         if self.default_context == Some(context) {
             return self.reject(ReadinessFault::ContextLost);
         }
-        self.tables.contexts.retain(|record| record.id != context);
+        for slot in &mut self.unplaced_contexts {
+            slot.take_if(|unplaced| unplaced.id == context);
+        }
         Ok(())
     }
 
@@ -213,11 +222,11 @@ impl MainReadiness {
         if self.default_context.is_some() || self.pending.is_some() || self.loaded {
             return self.reject(ReadinessFault::ContextLost);
         }
-        self.tables.contexts.clear();
+        self.unplaced_contexts = [None; UNPLACED_CONTEXTS];
         Ok(())
     }
 
-    /// Native root detachment invalidates evidence; child contexts retain attribution until destroyed.
+    /// Native root detachment invalidates evidence; an embedded frame may leave at any time.
     pub(crate) fn frame_detached(&mut self, frame: &str) -> Result<(), ReadinessFault> {
         self.check_health()?;
         if !self.started {
@@ -227,10 +236,6 @@ impl MainReadiness {
         if self.root.is_some_and(|root| root.id == id) {
             return self.reject(ReadinessFault::ContextLost);
         }
-        if self.tables.frame(id).is_none() && (self.default_context.is_some() || self.loaded) {
-            return self.reject(ReadinessFault::ContextLost);
-        }
-        self.tables.frames.retain(|record| record.id != id);
         Ok(())
     }
 
@@ -251,40 +256,23 @@ impl MainReadiness {
         self.retry_probe = None;
     }
 
-    /// Retain the two exact primitive diagnostics emitted by the inspected frontend dispatcher.
-    /// The native adapter admits the console envelope; unrelated text carries no readiness state.
-    pub(crate) fn console(
-        &mut self,
-        context: i64,
-        kind: ConsoleKind,
-        argument: ConsoleArgument<'_>,
-    ) -> Result<(), ReadinessFault> {
+    /// Apply ComfyUI's own word that the required extension did not start. The same words from an
+    /// embedded frame or an isolated world say nothing about the page.
+    pub(crate) fn console(&mut self, report: ConsoleReport) -> Result<(), ReadinessFault> {
         self.check_health()?;
         if !self.started {
             return Ok(());
         }
-        let Some(record) = self.tables.context(context) else {
+        if self.unplaced(report.context) {
             return self.reject(ReadinessFault::ContextLost);
-        };
-        let Some(root) = self.root else {
-            return self.reject(ReadinessFault::ContextLost);
-        };
-        if !record.default || record.frame != root.id {
+        }
+        if self.default_context != Some(report.context) {
             return Ok(());
         }
-        if record.origin != Some(self.origin) || self.default_context != Some(context) {
-            return self.reject(ReadinessFault::WrongOrigin);
-        }
-        let ConsoleArgument::PrimitiveString(message) = argument else {
-            return Ok(());
-        };
-        if kind == ConsoleKind::Error && message == crate::main_readiness_types::SETUP_FAILED {
-            return self.reject(ReadinessFault::SetupFailed);
-        }
-        if kind == ConsoleKind::Warning && message == crate::main_readiness_types::DISABLED {
-            return self.reject(ReadinessFault::DisabledExtension);
-        }
-        Ok(())
+        self.reject(match report.failure {
+            StartFailure::SetupFailed => ReadinessFault::SetupFailed,
+            StartFailure::Disabled => ReadinessFault::DisabledExtension,
+        })
     }
 
     /// Record actual successful native navigation completion before scheduling a DOM probe.
@@ -495,29 +483,25 @@ impl MainReadiness {
                 .is_some_and(|root| root.id == target.frame && root.loader == target.loader);
         if current { Ok(()) } else { Err(ReadinessFault::StaleProbe) }
     }
-    fn bind_default_context(&mut self) -> Result<(), ReadinessFault> {
-        let Some(root) = self.root else { return Ok(()) };
-        let mut found = None;
-        let mut failure = None;
-        for context in self
-            .tables
-            .contexts
-            .iter()
-            .filter(|context| context.default && context.frame == root.id)
-        {
-            if context.origin != Some(self.origin) {
-                failure = Some(ReadinessFault::WrongOrigin);
-                break;
-            }
-            if found.replace(context.id).is_some() {
-                failure = Some(ReadinessFault::ContextLost);
-                break;
-            }
+    /// Whether the browser named this script world but not yet the page's frame.
+    fn unplaced(&self, context: i64) -> bool {
+        self.unplaced_contexts.iter().flatten().any(|unplaced| unplaced.id == context)
+    }
+    /// The page has exactly one script world of its own, on ComfyUI's origin.
+    fn bind_context(&mut self, root: TopFrame, context: PageContext) -> Result<(), ReadinessFault> {
+        if context.frame != root.id {
+            return Ok(());
         }
-        if let Some(failure) = failure {
-            return self.reject(failure);
+        if self.default_context == Some(context.id) {
+            return self.reject(ReadinessFault::MalformedObservation);
         }
-        self.default_context = found;
+        if !context.origin_matches {
+            return self.reject(ReadinessFault::WrongOrigin);
+        }
+        if self.default_context.is_some() {
+            return self.reject(ReadinessFault::ContextLost);
+        }
+        self.default_context = Some(context.id);
         Ok(())
     }
 }

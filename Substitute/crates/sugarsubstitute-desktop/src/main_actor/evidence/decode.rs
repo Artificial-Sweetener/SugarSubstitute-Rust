@@ -102,7 +102,7 @@ pub(super) fn consume(
             owner.contexts_cleared()
         }
         Kind::PanelBinding => Err(ReadinessFault::MalformedObservation),
-        Kind::Console => return console::consume(owner, payload).map(|()| Effect::None),
+        Kind::Console(report) => owner.console(report),
         Kind::ProcessFailed { .. } => {
             owner.invalidate(ReadinessFault::SetupFailed);
             Err(ReadinessFault::SetupFailed)

@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Decode bounded native observations outside callbacks and perform effects after queue borrowing ends.
 
-mod console;
 mod decode;
 mod probe;
 use super::*;
@@ -279,7 +278,7 @@ fn observation_kind(kind: Kind, command: Option<Command>) -> &'static str {
         Kind::ContextDestroyed => "ContextDestroyed",
         Kind::ContextsCleared => "ContextsCleared",
         Kind::PanelBinding => "PanelBinding",
-        Kind::Console => "Console",
+        Kind::Console(_) => "Console",
         Kind::NavigationStarting => "NavigationStarting",
         Kind::ReloadRequested => "NavigationStarting",
         Kind::Navigation { .. } => "Navigation",

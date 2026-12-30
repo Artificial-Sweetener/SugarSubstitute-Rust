@@ -8,18 +8,17 @@ use sugarsubstitute_execution::qualification_time::anchor;
 mod console;
 #[path = "exception_tests.rs"]
 mod exceptions;
-use crate::{MainIdentity, ServedFrontendVersions, main_readiness_types::ReadinessFault};
+use crate::{
+    MainIdentity, ServedFrontendVersions,
+    main_readiness_types::{ConsoleReport, ReadinessFault, StartFailure},
+};
 use std::error::Error;
 use sugarsubstitute_contracts::{
     configuration::LoopbackOrigin,
-    execution::{Generation, MemoryLease, MemoryRelease},
+    execution::Generation,
     lifecycle::{CoordinatorEpoch, CoordinatorKey, InstanceId, NamespaceId, RunGeneration, RunKey},
     startup::LaunchId,
 };
-struct Release;
-impl MemoryRelease for Release {
-    fn release(&self, _: u64) {}
-}
 fn owner() -> Result<MainReadiness, Box<dyn Error>> {
     let identity = MainIdentity {
         run: RunKey {
@@ -37,11 +36,15 @@ fn owner() -> Result<MainReadiness, Box<dyn Error>> {
         identity,
         LoopbackOrigin::parse("http://127.0.0.1:8188/", 8188)?,
         &ServedFrontendVersions::new("1.47.11".into(), "0.15.0".into())?,
-        &MemoryLease::new(4 * 1024 * 1024, Box::new(Release)),
     )?)
 }
 fn consume(owner: &mut MainReadiness, kind: Kind, payload: &str) -> Result<Effect, DesktopError> {
     decode::consume(owner, Observation { kind, command: None, payload }, anchor())
+}
+
+/// ComfyUI's word about the required extension, written by the loaded page's own context.
+fn console(failure: StartFailure) -> Kind {
+    Kind::Console(ConsoleReport { context: 7, failure })
 }
 
 /// Admit actual decoded root/context/navigation facts for all evidence owner regressions.
@@ -95,8 +98,7 @@ fn actual_decoded_setup_failure_remains_sticky_through_later_positive_inputs()
         r#"{"context":{"id":7,"origin":"http://127.0.0.1:8188","auxData":{"frameId":"root","isDefault":true}}}"#,
     )?;
     consume(&mut owner, Kind::Navigation { succeeded: true }, "")?;
-    assert!(consume(&mut owner, Kind::Console,
-        r#"{"type":"error","executionContextId":7,"args":[{"type":"string","value":"Error calling extension 'SugarCubes.UI' method 'setup'"}]}"#).is_err());
+    assert!(consume(&mut owner, console(StartFailure::SetupFailed), "").is_err());
     assert!(owner.poll_probe(now).is_err());
     assert!(!owner.ready());
     Ok(())
@@ -135,14 +137,12 @@ fn only_a_navigation_or_start_that_failed_is_a_failed_page() -> Result<(), Box<d
         Some(PageFailure::Observed(ReadinessFault::NativeNavigationFailed))
     );
 
-    let setup = r#"{"type":"error","executionContextId":7,"args":[{"type":"string","value":"Error calling extension 'SugarCubes.UI' method 'setup'"}]}"#;
     assert_eq!(
-        page_fault(&mut loaded()?, Kind::Console, setup),
+        page_fault(&mut loaded()?, console(StartFailure::SetupFailed), ""),
         Some(PageFailure::Observed(ReadinessFault::SetupFailed))
     );
     // Loading the page again cannot bring back an extension that is switched off.
-    let disabled = r#"{"type":"warning","executionContextId":7,"args":[{"type":"string","value":"Extension SugarCubes.UI is disabled."}]}"#;
-    assert_eq!(page_fault(&mut loaded()?, Kind::Console, disabled), None);
+    assert_eq!(page_fault(&mut loaded()?, console(StartFailure::Disabled), ""), None);
     assert_eq!(page_fault(&mut loaded()?, Kind::ContextsCleared, "{}"), None);
     Ok(())
 }
