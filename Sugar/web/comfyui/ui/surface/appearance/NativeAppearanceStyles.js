@@ -126,7 +126,8 @@ export function nativeAppearanceCss(palette, dark) {
     [data-sc-style-node] ${COMFY_NODE_HEADER}[data-sc-titlebar-collapsed="true"] {
       border-radius:var(--sc-node-card-radius);
     }
-    [data-sc-style-node] ${COMFY_NODE_HEADER} ${COMFY_CARD_ACTIONS.collapse} {
+    /* The arrow itself: a style may give every button its text color. */
+    [data-sc-style-node] ${COMFY_NODE_HEADER} ${COMFY_CARD_ACTIONS.collapse} > * {
       color:var(${comfyStyleProperty.nodeComponentHeaderIcon},var(${comfyStyleProperty.mutedForeground}));
     }
     [data-sc-style-node] ${COMFY_NODE_HEADER} > :first-child { width:100%; }

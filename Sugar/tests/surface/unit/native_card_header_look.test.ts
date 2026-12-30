@@ -69,9 +69,10 @@ test('the title, its chevron and the footer button carry their own colours on ev
   expect(styled(root.querySelector('.lg-node-header')!, 'color:var(--sc-text-secondary)')).toBe(
     true,
   );
+  // The arrow itself, not only its button: PhotoPro gives every button the text color.
   expect(
     styled(
-      root.querySelector('[data-testid="node-collapse-button"]')!,
+      root.querySelector('[data-testid="node-collapse-button"] > i')!,
       'color:var(--node-component-header-icon,var(--muted-foreground))',
     ),
   ).toBe(true);
