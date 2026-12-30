@@ -22,6 +22,7 @@ import inspect
 
 from ...comfy.node_registry import preview_node_classes
 from ...comfy.node_schema import legacy_input_factory, legacy_node_outputs
+from .comfy_upload_field import field_choices, field_metadata, takes_picture_upload
 from .input_preview_settings import InputPreviewSettings, Primitive
 
 
@@ -58,13 +59,17 @@ def load_native_mask(file: str, settings: InputPreviewSettings) -> object:
             fields[name] = definition
             if section == "required":
                 required.add(name)
-    uploads = [name for name, definition in fields.items() if _upload(definition)]
+    uploads = [
+        name
+        for name, definition in fields.items()
+        if takes_picture_upload(definition, ("input",))
+    ]
     if uploads != [settings.field]:
         raise ValueError("The mask loader must have one unambiguous input-file source.")
     kwargs: dict[str, object] = {}
     for name, definition in fields.items():
         if name == settings.field:
-            metadata = _metadata(definition)
+            metadata = field_metadata(definition)
             kwargs[name] = (
                 [file]
                 if metadata.get("allow_batch") is True
@@ -114,40 +119,14 @@ async def _await_result(value: object) -> object:
     return await value
 
 
-def _metadata(definition: object) -> dict[str, object]:
-    """Narrow only host-declared widget metadata."""
-    if (
-        isinstance(definition, (tuple, list))
-        and len(definition) > 1
-        and isinstance(definition[1], dict)
-    ):
-        return {
-            key: value for key, value in definition[1].items() if isinstance(key, str)
-        }
-    return {}
-
-
-def _upload(definition: object) -> bool:
-    """Recognize input uploads using the same public host contract as frontend discovery."""
-    metadata = _metadata(definition)
-    return metadata.get("image_upload") is True and metadata.get("image_folder") in (
-        None,
-        "input",
-    )
-
-
 def _setting(value: Primitive, definition: object) -> Primitive:
     """Validate primitive settings against native types, choices and numeric bounds."""
     if not isinstance(definition, (tuple, list)) or not definition:
         raise ValueError("Invalid native mask setting schema.")
     kind: object = definition[0]
-    metadata = _metadata(definition)
-    choices: object = (
-        kind
-        if isinstance(kind, (tuple, list))
-        else metadata.get("options") if kind == "COMBO" else None
-    )
-    if isinstance(choices, (tuple, list)):
+    metadata = field_metadata(definition)
+    choices = field_choices(definition)
+    if choices is not None:
         if value not in choices:
             raise ValueError("The mask setting is not a native choice.")
     elif kind == "BOOLEAN" and type(value) is bool:

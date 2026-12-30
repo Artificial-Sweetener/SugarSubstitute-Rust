@@ -47,7 +47,7 @@ export class ComfyInputLoaders {
                     const metadata = Array.isArray(field) && isRecord(field[1]) ? field[1] : {};
                     return {
                         name,
-                        upload: metadata.image_upload === true,
+                        upload: metadata.image_upload === true && isChoice(field),
                         folder: typeof metadata.image_folder === 'string' ? metadata.image_folder : null,
                         ordered: metadata.allow_batch === true ||
                             metadata.multiselect === true ||
@@ -83,6 +83,10 @@ export class ComfyInputLoaders {
                 : null
             : (loaders.find((loader) => loader.field === field) ?? null);
     }
+}
+/** Whether a field offers choices: ComfyUI uploads files only into such a field. */
+function isChoice(field) {
+    return Array.isArray(field) && (Array.isArray(field[0]) || field[0] === 'COMBO');
 }
 /** Normalize spatial types while leaving unrelated Comfy sockets opaque. */
 function assetKind(value) {

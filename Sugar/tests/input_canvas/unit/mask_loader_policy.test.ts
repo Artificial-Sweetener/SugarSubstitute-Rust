@@ -80,6 +80,35 @@ test('decodes explicit batch metadata without guessing from class names', () => 
   expect(catalog.read('Other')).toMatchObject({ ordered: true, field: 'image' });
 });
 
+test('takes only a choice of files for an image source, as ComfyUI does', () => {
+  const catalog = new ComfyInputLoaders();
+  const outputs = ['IMAGE', 'MASK'];
+  catalog.define({
+    // ComfyUI's Painter keeps its own drawing in an uploading text field.
+    Painter: {
+      input: {
+        required: {
+          mask: ['STRING', { widgetType: 'PAINTER', image_upload: true, socketless: true }],
+          bg_color: ['COLOR', { default: '#000000' }],
+        },
+        optional: { image: ['IMAGE', {}] },
+      },
+      output: outputs,
+    },
+    Listed: {
+      input: { required: { image: [['a.png'], { image_upload: true }] } },
+      output: outputs,
+    },
+    Named: {
+      input: { required: { image: ['COMBO', { image_upload: true, options: ['a.png'] }] } },
+      output: outputs,
+    },
+  });
+  expect(catalog.all('Painter')).toEqual([]);
+  expect(catalog.read('Listed')).toMatchObject({ kind: 'image', field: 'image' });
+  expect(catalog.read('Named')).toMatchObject({ kind: 'image', field: 'image' });
+});
+
 test('keeps region identity and selection during reorder', () => {
   const binding: InputBinding = {
     version: 2,

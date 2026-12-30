@@ -22,6 +22,7 @@ import numpy as np
 from PIL import Image
 from .native_preview_tensor import NativePreviewTensor
 from .comfy_media_path import validate_input_file
+from .comfy_upload_field import takes_picture_upload
 from ...comfy.node_registry import preview_node_classes
 from ...comfy.node_schema import legacy_input_factory
 from .input_preview_settings import InputPreviewSettings
@@ -53,16 +54,7 @@ def native_image_preview(
             fields: object = schema.get(section, {})
             if isinstance(fields, dict) and settings.field in fields:
                 definition = fields[settings.field]
-    metadata: object = (
-        definition[1]
-        if isinstance(definition, (tuple, list)) and len(definition) > 1
-        else None
-    )
-    if (
-        not isinstance(metadata, dict)
-        or metadata.get("image_upload") is not True
-        or metadata.get("image_folder") not in (None, "input", "output", "temp")
-    ):
+    if not takes_picture_upload(definition, ("input", "output", "temp")):
         raise ValueError("The selected field is not a registered image upload source.")
     core: object = mapping.get("LoadImage") if mapping is not None else None
     loader: object = core() if callable(core) else None
