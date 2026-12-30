@@ -47,6 +47,9 @@ export interface ComfyDesktopDocumentAdoptionOptions {
  * desktop checkpoint is written durably within moments of every edit, so it is the newer copy
  * unless Comfy's own copy is known to be later: a draft or a saved file written after the
  * checkpoint was captured. Comfy still owns the tabs; only a matched tab's document is replaced.
+ *
+ * What a tab was last saved as is not in Comfy's draft. A tab that keeps its draft therefore still
+ * takes that from the checkpoint, or an edited tab without a file would count as unchanged.
  */
 export class ComfyDesktopDocumentAdoption {
   readonly #app: UnknownRecord;
@@ -83,19 +86,22 @@ export class ComfyDesktopDocumentAdoption {
       await invoke(workflow, 'load');
       assertCurrent(owned);
     }
-    const draft = this.options.draftTimes(text(workflow.path) ?? '');
-    if (draft === 'unreadable' && !pythonImport) return false;
     const saved = workflow.isTemporary === true ? null : time(workflow.lastModified);
     // Imported project files acquire their destination modification time after Python saved the draft.
-    if (
-      !pythonImport &&
-      typeof draft !== 'string' &&
-      capturedAt <= Math.max(draft ?? -Infinity, saved ?? -Infinity)
-    )
+    if (!pythonImport && saved !== null && capturedAt <= saved) return false;
+    const draft = this.options.draftTimes(text(workflow.path) ?? '');
+    const sameGraph = this.options.documents.capture(context, 0).graphJson === document.graphJson;
+    if (!pythonImport && (draft === 'unreadable' || (draft !== null && capturedAt <= draft))) {
+      if (document.baselineGraphJson !== null)
+        restoreComfyWorkflowBaseline(
+          workflow,
+          parseGraph(document.baselineGraphJson),
+          document.dirty || !sameGraph,
+        );
       return false;
+    }
     const graph = parseGraph(document.graphJson);
     const view = { scale: document.view.scale, offset: [document.view.x, document.view.y] };
-    const sameGraph = this.options.documents.capture(context, 0).graphJson === document.graphJson;
     if (active) {
       if (!sameGraph) await this.#load(graph, workflow, owned);
       assertCurrent(owned);

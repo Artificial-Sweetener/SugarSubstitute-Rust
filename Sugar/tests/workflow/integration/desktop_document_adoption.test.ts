@@ -114,6 +114,54 @@ test('a draft Comfy kept after the checkpoint was captured stays, and so does a 
   f.dispose();
 });
 
+test.each(['later draft', 'unreadable drafts'] as const)(
+  'a tab that keeps what Comfy reopened still knows what it was saved as (%s)',
+  async (why) => {
+    const { f, tabs } = await reopenedOlder();
+    f.setDraftTimes(() => (why === 'later draft' ? f.checkpoint.capturedAt + 1 : 'unreadable'));
+    const saved = { nodes: [], extra: { title: 'As saved' } };
+    // Comfy builds a tab without a file from its draft alone, and finds nothing changed in it.
+    for (const tab of tabs) tab.isModified = false;
+    const entries = f.checkpoint.entries.map((entry, index) => ({
+      ...entry,
+      document: {
+        ...entry.document,
+        dirty: index === 0,
+        baselineGraphJson: JSON.stringify(saved),
+      },
+    }));
+    await f.runtime.materialize({ ...f.checkpoint, entries }, new DesktopSessionCancellation());
+    expect(f.host.app.rootGraph.serialize()).toEqual(older);
+    expect(tabs[0]?.changeTracker?.initialState).toEqual(saved);
+    expect(tabs[0]?.isModified).toBe(true);
+    expect(f.errors).toEqual([]);
+    f.dispose();
+  },
+);
+
+test('a tab with no unsaved edits stays without them, and one edited after its checkpoint has them', async () => {
+  for (const edited of [false, true]) {
+    const f = await desktopRuntimeFixture();
+    const entries = f.checkpoint.entries.map((entry) => ({
+      ...entry,
+      document: { ...entry.document, dirty: false, baselineGraphJson: entry.document.graphJson },
+    }));
+    const [tab] = await f.host.reopen(
+      entries.map((entry) => ({
+        ...entry.document,
+        graphJson: edited ? JSON.stringify(older) : entry.document.graphJson,
+      })),
+      0,
+    );
+    f.host.committed();
+    f.setDraftTimes(() => f.checkpoint.capturedAt + 1);
+    await f.runtime.materialize({ ...f.checkpoint, entries }, new DesktopSessionCancellation());
+    expect(tab?.isModified).toBe(edited);
+    expect(f.errors).toEqual([]);
+    f.dispose();
+  }
+});
+
 test('a freshly copied Python project reopens with its unsaved edits and original baseline', async () => {
   const { f, tabs, saved } = await reopenedOlder(1);
   const [named] = tabs;
