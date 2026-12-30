@@ -4317,3 +4317,11 @@ test = "the font of SugarCubes’ icons is there before an icon is shown"
 owners = ["frontend/comfyui/ui/surface/ComfyPrimeIcons.ts"]
 assumption = "S199. ComfyUI ships the PrimeIcons font as one face of its stylesheets and loads it only at its first use. SugarCubes loads it once its own stylesheets are in, so an icon first shown while ComfyUI is away is no empty box."
 repair = "List document.fonts. Without a primeicons face ComfyUI no longer ships the font and every icon of ComfyPrimeIcons needs another source. A face that stays unloaded was reset by a stylesheet with a font that came after the load."
+
+[[contract]]
+id = "workflow-history-keys"
+evidence = { kind = "measured", states = [{ claimed = "number", undone = "number", redone = "number" }] }
+test = "the undo and redo keys walk the workflow unless a surface claimed the key"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts", "frontend/comfyui/ui/core/ClaimedKeys.ts"]
+assumption = "S200. ComfyUI hears undo and redo on its window before any surface of the page and hands the key to its change tracker's undoRedo a frame later. From frontend 1.61 it prevents the key's default itself, so only a claim of the surface that took the key keeps the workflow from being walked."
+repair = "Press Ctrl+Z on a workflow with one step. If nothing is undone, read undoRedo and the keydown listener of changeTracker.ts and see what ComfyWorkflowChangeTracker's guard answers for that key. If a claimed key still walks the workflow, ComfyUI no longer calls undoRedo with the key's own event."

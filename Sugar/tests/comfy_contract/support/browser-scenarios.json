@@ -251,6 +251,7 @@
   "the second installed gallery image retains its reveal identity from the native button and context menu",
   "the selected generation queue row applies its exact native seed beyond the JavaScript integer range",
   "the stored native run-progress preference defaults off and an explicit queue-menu choice survives reloading",
+  "the undo and redo keys walk the workflow unless a surface claimed the key",
   "travelling wire paint stays below the native card layer throughout masonry travel",
   "two mounted projections share the native loader controls until the last projection releases",
   "two native loader pickers with the same local ID apply only to their own Cube",

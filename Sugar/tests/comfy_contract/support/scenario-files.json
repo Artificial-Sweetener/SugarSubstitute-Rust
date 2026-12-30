@@ -707,6 +707,9 @@
   "widget-select.live.ts": [
     "fluent-native-sampler-search"
   ],
+  "workflow-history-keys.live.ts": [
+    "workflow-history-keys"
+  ],
   "workflow-initial-view.live.ts": [
     "reopened-document-initial-view"
   ],

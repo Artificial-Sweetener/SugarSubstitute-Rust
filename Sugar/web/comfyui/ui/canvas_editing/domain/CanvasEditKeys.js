@@ -15,7 +15,7 @@ const NUDGES = {
  * a canvas panel is open.
  */
 export function canvasEditKeyIntent(key, state, surface) {
-    const history = (key.ctrl || key.meta) && !key.alt ? historyCommand(key) : null;
+    const history = canvasHistoryCommand(key);
     if (surface.kind === 'coverage') {
         if (key.phase === 'down' && key.key === 'Escape')
             return { kind: 'close-coverage' };
@@ -35,10 +35,13 @@ export function canvasEditKeyIntent(key, state, surface) {
     }
     if (key.phase !== 'down')
         return null;
-    const command = (key.ctrl || key.meta) && !key.alt ? history : plainCommand(key, state);
+    const command = history ?? plainCommand(key, state);
     return command ? { kind: 'command', command } : null;
 }
-function historyCommand(key) {
+/** Resolve the undo and redo shortcuts, which walk the document's history. */
+export function canvasHistoryCommand(key) {
+    if (!(key.ctrl || key.meta) || key.alt)
+        return null;
     const letter = key.key.toLowerCase();
     if (letter === 'z')
         return { type: 'history', action: key.shift ? 'redo' : 'undo' };

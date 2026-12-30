@@ -1,6 +1,6 @@
 import {
   CanvasEditKeyboard
-} from "../../chunk-6PAZAR2W.js";
+} from "../../chunk-AXR3MEXU.js";
 export {
   CanvasEditKeyboard
 };

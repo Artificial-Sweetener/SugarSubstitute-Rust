@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own every SugarCubes contact with Comfy's workflow change tracker. */
 import { COMFY_GRAPH_EXTRA, comfyGraphExtra, setComfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
+import { keyClaimed } from '../../core/ClaimedKeys.js';
 import { comfyStepRecorder, prepareHistoryHook } from '../../core/ComfyHistoryHook.js';
 import { comfyTrackedGraph, parseComfyWorkflowDocument, setComfyTrackedBaseline, setComfyTrackedGraph, } from '../../core/ComfyTrackedDocument.js';
 import { checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
@@ -26,16 +27,16 @@ import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWor
 import { isRecord } from '../../types/common.js';
 import { WORKFLOW_VIEW_EXTRA } from './ComfyWorkflowViewDocument.js';
 /**
- * Own SugarCubes' contact with Comfy's workflow change tracker: shortcuts another surface consumed
+ * Own SugarCubes' contact with Comfy's workflow change tracker: shortcuts another surface claimed
  * stay out of workflow history, and the view a workflow records is written without becoming a
  * step in that history.
  *
  * Comfy listens for keys on the window in the capture phase, before any surface inside the
  * document, and walks workflow history a frame later whatever that surface did with the key. A
- * surface with its own history, such as the editing canvas, consumes the shortcut by preventing
- * its default; without this adapter the workflow would then be rolled back as well, reloading the
- * graph underneath the surface. The adapter wraps the history owner's shortcut entry point once
- * per tracker class so a consumed shortcut is reported as handled and changes nothing.
+ * surface with its own history, such as the editing canvas, claims the key; without this adapter
+ * the workflow would then be rolled back as well, reloading the graph underneath the surface. The
+ * adapter wraps the history owner's shortcut entry point once per tracker class so a claimed
+ * shortcut is reported as handled and changes nothing.
  */
 export class ComfyWorkflowChangeTracker {
     app;
@@ -95,8 +96,7 @@ export class ComfyWorkflowChangeTracker {
             }
             let installed = true;
             const release = hook.install(function guarded(...args) {
-                const event = args[0];
-                if (installed && event instanceof Event && event.defaultPrevented)
+                if (installed && keyClaimed(args[0]))
                     return Promise.resolve(true);
                 return original.apply(this, args);
             });

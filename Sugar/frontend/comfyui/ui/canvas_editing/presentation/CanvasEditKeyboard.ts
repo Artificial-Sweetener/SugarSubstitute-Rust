@@ -14,7 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Route document keyboard shortcuts to the editing canvas while it owns keyboard focus. */
-import type { CanvasEditKey } from '../domain/CanvasEditKeys.js';
+import { claimKey, keyClaimed } from '../../core/ClaimedKeys.js';
+import { canvasHistoryCommand, type CanvasEditKey } from '../domain/CanvasEditKeys.js';
 
 /** Receive one shortcut; returns whether it was consumed. */
 export interface CanvasEditKeyTarget {
@@ -36,6 +37,9 @@ const TEXT_ENTRY =
  * Ctrl shortcuts, so undo pressed right after choosing a tool walks the document's history and
  * never the workflow's. Releasing Space, or the window losing focus, always ends temporary
  * navigation.
+ *
+ * A key an earlier surface acted on stays its own. For undo and redo only a claim shows that,
+ * because Comfy itself prevents their default before any surface sees them.
  */
 export class CanvasEditKeyboard {
   readonly #window: Window | null;
@@ -71,22 +75,22 @@ export class CanvasEditKeyboard {
 
   #route(event: KeyboardEvent, phase: 'down' | 'up'): void {
     const target = this.target();
-    if (!target || event.defaultPrevented || event.isComposing) return;
-    const space = event.key === ' ';
-    const releasing = phase === 'up' && space && this.#holding;
-    if (!releasing && !(this.#focused() && this.#admits(event))) return;
-    const consumed = target.key({
+    if (!target || event.isComposing || keyClaimed(event)) return;
+    const key: CanvasEditKey = {
       phase,
       key: event.key,
       ctrl: event.ctrlKey,
       meta: event.metaKey,
       shift: event.shiftKey,
       alt: event.altKey,
-    });
+    };
+    if (event.defaultPrevented && !canvasHistoryCommand(key)) return;
+    const space = event.key === ' ';
+    const releasing = phase === 'up' && space && this.#holding;
+    if (!releasing && !(this.#focused() && this.#admits(event))) return;
+    const consumed = target.key(key);
     if (space) this.#holding = phase === 'down' && consumed;
-    if (!consumed) return;
-    event.preventDefault();
-    event.stopPropagation();
+    if (consumed) claimKey(event);
   }
 
   /** Report whether keyboard focus rests in the canvas attachment or on no element. */

@@ -17,6 +17,7 @@
 import path from 'node:path';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import os from 'node:os';
+import { fileURLToPath } from 'node:url';
 import type { OutputFile } from 'esbuild';
 import {
   publishBrowserBundle,
@@ -100,4 +101,21 @@ test('the shipped prompt and picker bundles import the same model state owners',
     .filter((name) => name.endsWith('.js'))
     .map((name) => readFileSync(new URL(name, pickerRoot), 'utf8'));
   expect(pickerModules.join('\n')).toContain('from "../ModelImagePresentation.js"');
+});
+
+test('the shipped editing canvas claims its keys where workflow history asks for them', () => {
+  const webRoot = fileURLToPath(new URL('../../../web/comfyui/ui/', import.meta.url));
+  const modules = readdirSync(webRoot, { recursive: true, encoding: 'utf8' })
+    .filter((name) => name.endsWith('.js'))
+    .map((name) => readFileSync(path.join(webRoot, name), 'utf8'));
+  // A bundle with a claim list of its own would leave the workflow to undo as well.
+  const copies = modules.filter((text) =>
+    text.includes('// frontend/comfyui/ui/core/ClaimedKeys.ts'),
+  );
+  expect(copies).toHaveLength(0);
+  const keyboards = modules.filter((text) =>
+    text.includes('// frontend/comfyui/ui/canvas_editing/presentation/CanvasEditKeyboard.ts'),
+  );
+  expect(keyboards).toHaveLength(1);
+  expect(keyboards[0]).toMatch(/from "[./]+\/core\/ClaimedKeys\.js"/);
 });

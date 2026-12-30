@@ -6015,6 +6015,9 @@
     "workflow-composition-round-trip": [
       "read-and-replace-the-workflow-composition-on"
     ],
+    "workflow-history-keys": [
+      "install-and-release-native-history-callbacks"
+    ],
     "workflow-input-restore": [
       "register-the-sugarcubes-ui-lifecycle"
     ],
@@ -15502,7 +15505,8 @@
       "operation": "subscribe",
       "outcomes": {
         "required": [
-          "native-mixed-workflow-history"
+          "native-mixed-workflow-history",
+          "workflow-history-keys"
         ]
       },
       "safety": "read-only",
@@ -15521,7 +15525,8 @@
           "tests/comfy_contract/integration/native-canvas-replacement.live.ts::overlapping native history notifications record one undoable edit and finish on the workflow that began it"
         ],
         "contracts": [
-          "native-mixed-workflow-history"
+          "native-mixed-workflow-history",
+          "workflow-history-keys"
         ]
       },
       "aliases": []

@@ -60,7 +60,7 @@ export function canvasEditKeyIntent(
   state: CanvasEditState,
   surface: CanvasEditSurface,
 ): CanvasEditKeyIntent | null {
-  const history = (key.ctrl || key.meta) && !key.alt ? historyCommand(key) : null;
+  const history = canvasHistoryCommand(key);
   if (surface.kind === 'coverage') {
     if (key.phase === 'down' && key.key === 'Escape') return { kind: 'close-coverage' };
     return history ? { kind: 'withheld' } : null;
@@ -75,11 +75,13 @@ export function canvasEditKeyIntent(
     return key.key === 'Enter' ? { kind: 'apply-modify' } : null;
   }
   if (key.phase !== 'down') return null;
-  const command = (key.ctrl || key.meta) && !key.alt ? history : plainCommand(key, state);
+  const command = history ?? plainCommand(key, state);
   return command ? { kind: 'command', command } : null;
 }
 
-function historyCommand(key: CanvasEditKey): CanvasEditCommand | null {
+/** Resolve the undo and redo shortcuts, which walk the document's history. */
+export function canvasHistoryCommand(key: CanvasEditKey): CanvasEditCommand | null {
+  if (!(key.ctrl || key.meta) || key.alt) return null;
   const letter = key.key.toLowerCase();
   if (letter === 'z') return { type: 'history', action: key.shift ? 'redo' : 'undo' };
   if (letter === 'y' && !key.shift) return { type: 'history', action: 'redo' };

@@ -70,6 +70,7 @@
   "frontend/comfyui/ui/controls/CubeDestinationControl.ts",
   "frontend/comfyui/ui/controls/CubeModelSelection.ts",
   "frontend/comfyui/ui/core/BackendFailure.ts",
+  "frontend/comfyui/ui/core/ClaimedKeys.ts",
   "frontend/comfyui/ui/core/ComfyAdapter.ts",
   "frontend/comfyui/ui/core/ComfyApiEvents.ts",
   "frontend/comfyui/ui/core/ComfyApiRequests.ts",

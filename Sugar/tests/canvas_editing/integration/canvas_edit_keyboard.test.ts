@@ -113,6 +113,24 @@ describe('canvas editing keyboard', () => {
     ]);
   });
 
+  test('walks document history on a key Comfy already kept from the browser, and leaves Esc to its taker', async () => {
+    const f = await mountEditing();
+    const earlier = (event: Event): void => event.preventDefault();
+    window.addEventListener('keydown', earlier, true);
+    try {
+      press(document.body, 'z', { ctrlKey: true });
+      press(document.body, 'y', { ctrlKey: true });
+      press(document.body, 'Escape');
+    } finally {
+      window.removeEventListener('keydown', earlier, true);
+    }
+    await flush();
+    expect(f.host.sent()).toEqual([
+      { type: 'history', action: 'undo' },
+      { type: 'history', action: 'redo' },
+    ]);
+  });
+
   test('keeps undo from the workflow while the coverage editor is open', async () => {
     const f = await mountEditing(editState({ mode: 'coverage', activeMask: 'layer-2' }));
     expect(press(document.body, 'z', { ctrlKey: true })).toBe(true);

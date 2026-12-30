@@ -116,6 +116,7 @@ async function bundleVueSurface(
 ): Promise<void> {
   const sharedOwners = [
     ...sharedModules,
+    'core/ClaimedKeys.js',
     'menus/MenuDispatcher.js',
     'surface/appearance/ThemeService.js',
     'surface/appearance/ControlFactory.js',

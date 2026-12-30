@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove native graph transactions capture once across current and legacy Comfy history hooks. */
 import { expect, jest, test } from '@jest/globals';
+import { claimKey } from '../../../frontend/comfyui/ui/core/ClaimedKeys.js';
+import { CanvasEditKeyboard } from '../../../frontend/comfyui/ui/canvas_editing/presentation/CanvasEditKeyboard.js';
 import { ComfyCanvasHistoryAdapter } from '../../../frontend/comfyui/ui/surface/ComfyCanvasHistoryAdapter.js';
 import { ComfyWorkflowChangeTracker } from '../../../frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.js';
 
@@ -169,59 +171,78 @@ test.each(['before', 'after'])(
   },
 );
 
-test('a shortcut another surface consumed never walks workflow history', async () => {
-  const undo = jest.fn();
-  /** Stand in for Comfy's tracker class: its shortcut entry point reports whether it acted. */
-  class Tracker {
-    _restoringState = false;
-    beforeChange(): void {}
-    afterChange(): void {}
-    async undoRedo(event: KeyboardEvent): Promise<boolean | undefined> {
-      if (!event.ctrlKey || event.key.toLowerCase() !== 'z') return undefined;
-      undo();
-      return true;
+test.each([
+  ['only defers its walk', false],
+  ['keeps the key from the browser before its walk', true],
+])(
+  'a shortcut the editing canvas took never walks workflow history when Comfy %s',
+  async (_, prevents) => {
+    const undo = jest.fn();
+    /** Stand in for Comfy's tracker class: its shortcut entry point reports whether it acted. */
+    class Tracker {
+      _restoringState = false;
+      beforeChange(): void {}
+      afterChange(): void {}
+      async undoRedo(event: KeyboardEvent): Promise<boolean | undefined> {
+        if (!event.ctrlKey || event.key.toLowerCase() !== 'z') return undefined;
+        undo();
+        return true;
+      }
     }
-  }
-  const tracker = new Tracker();
-  const canvas = { emitBeforeChange: jest.fn(), emitAfterChange: jest.fn() };
-  const app = {
-    canvas,
-    extensionManager: { workflow: { activeWorkflow: { changeTracker: tracker } } },
-  };
-  const report = jest.fn();
-  const adapter = new ComfyCanvasHistoryAdapter(
-    app,
-    document,
-    jest.fn(),
-    new ComfyWorkflowChangeTracker(app, window, report),
-  );
-  adapter.install();
-  /** Deliver one Ctrl+Z as Comfy does: its capture listener walks history after surfaces ran. */
-  const press = async (consume: boolean): Promise<unknown> => {
-    const event = new KeyboardEvent('keydown', {
-      key: 'z',
-      ctrlKey: true,
-      bubbles: true,
-      cancelable: true,
-    });
-    const surface = (received: Event): void => {
-      if (consume) received.preventDefault();
+    const tracker = new Tracker();
+    /** Comfy hears the key on the window before any surface inside the document. */
+    const comfy = (event: Event): void => {
+      if (prevents) event.preventDefault();
     };
-    document.addEventListener('keydown', surface, true);
-    document.body.dispatchEvent(event);
-    document.removeEventListener('keydown', surface, true);
-    return tracker.undoRedo(event);
-  };
-  await expect(press(true)).resolves.toBe(true);
-  expect(undo).not.toHaveBeenCalled();
-  await expect(press(false)).resolves.toBe(true);
-  expect(undo).toHaveBeenCalledTimes(1);
-  adapter.dispose();
-  // Disposal restores the host's own entry point.
-  await expect(press(true)).resolves.toBe(true);
-  expect(undo).toHaveBeenCalledTimes(2);
-  expect(report).not.toHaveBeenCalled();
-});
+    window.addEventListener('keydown', comfy, true);
+    const canvas = { emitBeforeChange: jest.fn(), emitAfterChange: jest.fn() };
+    const app = {
+      canvas,
+      extensionManager: { workflow: { activeWorkflow: { changeTracker: tracker } } },
+    };
+    const report = jest.fn();
+    const adapter = new ComfyCanvasHistoryAdapter(
+      app,
+      document,
+      jest.fn(),
+      new ComfyWorkflowChangeTracker(app, window, report),
+    );
+    adapter.install();
+    const edits = jest.fn(() => true);
+    let editing = true;
+    const keyboard = new CanvasEditKeyboard(document, document.body, document.body, () =>
+      editing ? { key: edits, releaseNavigation: jest.fn() } : null,
+    );
+    /** Deliver one Ctrl+Z as Comfy does: it walks history a frame after the surfaces ran. */
+    const press = async (): Promise<unknown> => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'z',
+        ctrlKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      document.body.dispatchEvent(event);
+      return tracker.undoRedo(event);
+    };
+    try {
+      await expect(press()).resolves.toBe(true);
+      expect(edits).toHaveBeenCalledTimes(1);
+      expect(undo).not.toHaveBeenCalled();
+      editing = false;
+      await expect(press()).resolves.toBe(true);
+      expect(undo).toHaveBeenCalledTimes(1);
+      editing = true;
+      adapter.dispose();
+      // Disposal restores the host's own entry point.
+      await expect(press()).resolves.toBe(true);
+      expect(undo).toHaveBeenCalledTimes(2);
+      expect(report).not.toHaveBeenCalled();
+    } finally {
+      keyboard.dispose();
+      window.removeEventListener('keydown', comfy, true);
+    }
+  },
+);
 
 test('a late canvas completion balances its own tracker without capturing the replacement document', () => {
   const f = fixture(false);
@@ -392,7 +413,7 @@ test('the shortcut guard releases its own behavior without removing a later exte
   };
   History.prototype.undoRedo = peer;
   expect(await history.undoRedo(key, 7)).toEqual({ owner: history, args: [7] });
-  key.preventDefault();
+  claimKey(key);
   expect(await history.undoRedo(key)).toBe(true);
   f.adapter.dispose();
   expect(History.prototype.undoRedo).toBe(peer);

@@ -1,6 +1,7 @@
 import {
-  CanvasEditKeyboard
-} from "../../chunk-6PAZAR2W.js";
+  CanvasEditKeyboard,
+  canvasEditKeyIntent
+} from "../../chunk-AXR3MEXU.js";
 import {
   CanvasEditOverlay,
   canvasEditSurface
@@ -37,51 +38,6 @@ import {
   h,
   shallowRef
 } from "../../chunk-ZMBAFDHL.js";
-
-// frontend/comfyui/ui/canvas_editing/domain/CanvasEditKeys.ts
-var NUDGES = {
-  ArrowLeft: [-1, 0],
-  ArrowRight: [1, 0],
-  ArrowUp: [0, -1],
-  ArrowDown: [0, 1]
-};
-function canvasEditKeyIntent(key, state, surface) {
-  const history = (key.ctrl || key.meta) && !key.alt ? historyCommand(key) : null;
-  if (surface.kind === "coverage") {
-    if (key.phase === "down" && key.key === "Escape") return { kind: "close-coverage" };
-    return history ? { kind: "withheld" } : null;
-  }
-  if (key.key === " " && !key.ctrl && !key.meta && !key.alt)
-    return { kind: "command", command: { type: "navigation", held: key.phase === "down" } };
-  if (surface.kind === "modify") {
-    if (history) return { kind: "withheld" };
-    if (key.phase !== "down") return null;
-    if (key.key === "Escape") return { kind: "cancel-modify" };
-    return key.key === "Enter" ? { kind: "apply-modify" } : null;
-  }
-  if (key.phase !== "down") return null;
-  const command = (key.ctrl || key.meta) && !key.alt ? history : plainCommand(key, state);
-  return command ? { kind: "command", command } : null;
-}
-function historyCommand(key) {
-  const letter = key.key.toLowerCase();
-  if (letter === "z") return { type: "history", action: key.shift ? "redo" : "undo" };
-  if (letter === "y" && !key.shift) return { type: "history", action: "redo" };
-  return null;
-}
-function plainCommand(key, state) {
-  if (key.ctrl || key.meta || key.alt) return null;
-  if (key.key === "Enter") return { type: "commit" };
-  if (key.key === "Escape") return { type: "cancel" };
-  if (key.key === "Delete") return state.selection ? { type: "selection", action: "clear" } : null;
-  const nudge = NUDGES[key.key];
-  if (!nudge || !nudges(state)) return null;
-  const step = key.shift ? 10 : 1;
-  return { type: "nudge", dx: nudge[0] * step, dy: nudge[1] * step };
-}
-function nudges(state) {
-  return state.tool === "move" || state.session?.kind === "move" || state.session?.kind === "transform";
-}
 
 // frontend/comfyui/ui/canvas_editing/application/CanvasEditCommandQueue.ts
 var CanvasEditCommandQueue = class {
