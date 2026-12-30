@@ -36,6 +36,11 @@ fn exchange(filename: &str, response: Vec<u8>, complete: bool) -> Exchange {
     scripted(format!("/api/view?filename={filename}&subfolder=&type=output"), response, complete)
 }
 
+/// A picture whose connection ends halfway through it.
+fn truncated(png: &[u8]) -> Exchange {
+    exchange("truncated.png", response("image/png", png.len(), &png[..png.len() / 2]), false)
+}
+
 /// One scripted request for `path`.
 fn scripted(path: String, response: Vec<u8>, complete: bool) -> Exchange {
     Exchange { path, range: None, response, await_client_close: complete, cancel_client: None }
@@ -68,8 +73,11 @@ fn script() -> Result<Vec<Exchange>, Box<dyn Error>> {
             b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n".to_vec(),
             true,
         ),
-        // The connection ends partway through the declared body.
-        exchange("truncated.png", response("image/png", red.len(), &red[..red.len() / 2]), false),
+        // Each connection ends partway through the declared body; a picture is asked for on up to
+        // three of them.
+        truncated(&red),
+        truncated(&red),
+        truncated(&red),
         exchange("mislabeled.png", response("text/html", red.len(), &red), true),
         exchange("corrupt.png", response("image/png", corrupt.len(), &corrupt), true),
         exchange("blue.png", response("image/png", blue.len(), &blue), true),
