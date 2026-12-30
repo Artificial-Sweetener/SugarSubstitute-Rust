@@ -4,6 +4,7 @@ import { NativeSavePrefixFields } from './NativeSavePrefixFields.js';
 export class NativeSourceSavingHost {
     feature;
     options;
+    reads;
     report;
     surfaces;
     #capabilities = new Map();
@@ -13,9 +14,10 @@ export class NativeSourceSavingHost {
     #fields = null;
     #stops = [];
     /** Bind the presentation feature and existing active-workflow adapters. */
-    constructor(feature, options, report, surfaces) {
+    constructor(feature, options, reads, report, surfaces) {
         this.feature = feature;
         this.options = options;
+        this.reads = reads;
         this.report = report;
         this.surfaces = surfaces;
     }
@@ -41,16 +43,14 @@ export class NativeSourceSavingHost {
             capabilities: () => this.#capabilities,
         });
         const epoch = ++this.#epoch;
-        void this.feature.capabilities
-            .load()
-            .then((capabilities) => {
-            if (epoch === this.#epoch) {
-                this.#capabilities = capabilities;
-                this.#stop = this.feature.controls?.bind(document) ?? null;
-                refresh();
-            }
-        })
-            .catch(this.report);
+        void this.reads.start('output saving capabilities', async () => {
+            const capabilities = await this.feature.capabilities.load();
+            if (epoch !== this.#epoch)
+                return;
+            this.#capabilities = capabilities;
+            this.#stop = this.feature.controls?.bind(document) ?? null;
+            refresh();
+        }, this.report);
     }
     /** Release access without retiring workflow results, settings or other windows. */
     dispose() {

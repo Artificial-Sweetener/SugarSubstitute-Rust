@@ -17,6 +17,7 @@
  * The Generation page's "Notify me about updates to models I use" row: the server-held consent
  * as a switch, and a check on demand.
  */
+import type { ComfyBackgroundReads } from '../core/ComfyBackgroundReads.js';
 import { settingsCatalogFor } from '../settings/workspace/SettingsCatalog.js';
 import { SettingsState } from '../settings/workspace/SettingsModel.js';
 import type { ModelUpdatePort } from './ModelUpdates.js';
@@ -28,6 +29,7 @@ export class ModelUpdateSettings {
 
   constructor(
     private readonly updates: ModelUpdatePort,
+    private readonly reads: Pick<ComfyBackgroundReads, 'start'>,
     private readonly report: (error: unknown) => void,
   ) {}
 
@@ -67,9 +69,13 @@ export class ModelUpdateSettings {
       ],
       enabled: { read: () => this.#loaded.read(), subscribe },
     });
-    void this.updates
-      .load()
-      .then(() => this.#loaded.set(true))
-      .catch(this.report);
+    void this.reads.start(
+      'model updates',
+      async () => {
+        await this.updates.load();
+        this.#loaded.set(true);
+      },
+      this.report,
+    );
   }
 }

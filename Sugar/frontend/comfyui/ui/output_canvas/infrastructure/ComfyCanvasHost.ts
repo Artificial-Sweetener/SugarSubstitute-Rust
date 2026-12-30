@@ -15,6 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the workflow-owned browser canvas without extending Comfy's execution or rendering authorities. */
 
+import type { ComfyBackgroundReads } from '../../core/ComfyBackgroundReads.js';
+import { askComfy } from '../../core/ComfyConnectionLoss.js';
 import { graphFromComfyApplicationRecord } from '../../core/ComfyApplicationGraph.js';
 import type { ComfyWorkflowExecutionRuntime } from '../../execution/infrastructure/ComfyWorkflowExecutionRuntime.js';
 import { resolveComfyRendererMode } from '../../core/ComfyRendererMode.js';
@@ -62,6 +64,7 @@ import type { CanvasRoutePort } from '../domain/CanvasRoute.js';
 
 export interface ComfyCanvasHostOptions {
   readonly saving: OutputSavingFeature | null;
+  readonly reads: Pick<ComfyBackgroundReads, 'start'>;
   readonly presentation: WorkflowViewSource;
   /** Editor width beside the canvas for workflows without a stored width, in CSS pixels. */
   readonly defaultEditorWidth: number;
@@ -107,7 +110,7 @@ export class ComfyCanvasHost {
     if (!window) throw new Error('Output canvas window is unavailable.');
     const transfers = (this.#transfers = new BrowserOutputTransfer(
       document.location.origin,
-      (input, init) => window.fetch(input, init),
+      (input, init) => askComfy(init, () => window.fetch(input, init)),
       new BrowserImageClipboard(document),
       new BrowserImageDownload(document),
       new BrowserImageRendition(document),
@@ -151,6 +154,7 @@ export class ComfyCanvasHost {
             scope: () => execution.sessions.read().active,
             sources: () => this.#sources.savingSources(),
           },
+          options.reads,
           report,
           { document, subscribe: (listener) => this.#sources.subscribe(listener) },
         )
@@ -341,13 +345,15 @@ export class ComfyCanvasHost {
       this.#stops.push(this.options.execution.canvases.register(this.#adapter.adapter));
       this.#coordinator.install();
       this.#started = true;
-      void this.#transfers.refresh().catch(this.#report);
-      if (this.options.saving)
-        this.#stops.push(
-          this.options.saving.configuration.subscribe(() => {
-            void this.#transfers.refresh().catch(this.#report);
-          }),
+      const readProfile = () =>
+        void this.options.reads.start(
+          'the output image actions',
+          () => this.#transfers.refresh(),
+          this.#report,
         );
+      readProfile();
+      if (this.options.saving)
+        this.#stops.push(this.options.saving.configuration.subscribe(readProfile));
       ensureCanvasWorkspaceStyles(this.options.document);
       this.#primary.setup();
       this.#workspace.setup();

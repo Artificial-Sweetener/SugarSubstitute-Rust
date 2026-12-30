@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose independent repository and output-saving settings owners for the host lifecycle. */
+import type { ComfyBackgroundReads } from '../core/ComfyBackgroundReads.js';
 import {
   createHostSettingsController,
   type HostSettingsController,
@@ -33,6 +34,7 @@ export interface HostSettingsComposition extends HostSettingsController {
 /** Preserve the host-facing settings lifecycle while delegating each feature to its authoritative controller. */
 export function createHostSettingsComposition(
   dependencies: Parameters<typeof createHostSettingsController>[0],
+  reads: Pick<ComfyBackgroundReads, 'start'>,
 ): HostSettingsComposition {
   const repository = createHostSettingsController(dependencies);
   const document = dependencies.adapter.getDocument();
@@ -53,6 +55,7 @@ export function createHostSettingsComposition(
     ? new OutputSavingSettings(
         document,
         configuration,
+        reads,
         (error) => {
           dependencies.logger.warn('SugarCubes output settings failed', { error });
           dependencies.pushToast(

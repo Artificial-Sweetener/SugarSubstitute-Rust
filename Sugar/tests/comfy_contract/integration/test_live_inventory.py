@@ -1040,6 +1040,15 @@ def test_native_request_paths_keep_forwarded_producers_verbs_and_opaque_branches
         "const nameOfMethod='fetchApi'; client[nameOfMethod].apply(client,['/computed',{method:'POST'}]);\n"
         "const bound=alias.bind(client); bound('/bound'); fake.fetchApi.bind(fake)('/local-bound');\n"
         "client.fetchApi.bind(client,'/partial')(); fake.fetchApi.apply(fake,['/local-apply']);\n"
+        "function isRead(init?:RequestInit){return (init?.method ?? 'GET')==='GET'}\n"
+        "function again<R>(init:RequestInit|undefined,ask:()=>R,reads=isRead(init)){return reads||!init?.signal?.aborted?ask():undefined}\n"
+        "function retried(path:string,init?:RequestInit){const send=client.fetchApi as (p:string,i?:RequestInit)=>unknown;return again(init,()=>send.call(client,path,init))}\n"
+        "retried('/asked-again'); retried('/asked-once',{method:'DELETE'});\n"
+        "function force(init:RequestInit){init.method='POST'} function forced(p:string,init:RequestInit){force(init);client.fetchApi(p,init)} forced('/forced',{method:'PUT'});\n"
+        "function share(init:RequestInit){externalKeep(init)} function shared(p:string,init:RequestInit){share(init);client.fetchApi(p,init)} shared('/shared',{method:'PUT'});\n"
+        "function hide(init:RequestInit){return {init}} function hidden(p:string,init:RequestInit){hide(init);client.fetchApi(p,init)} hidden('/hidden',{method:'PUT'});\n"
+        "class Bounded{read(){this.#ask()} change(){this.#ask({method:'PATCH'})} #ask(options?:RequestInit){const limit=options&&timer();client.fetchApi('/bounded',{...options,signal:null});return limit}}\n"
+        "function changed(p:string,init:RequestInit){init.method='POST';client.fetchApi(p,init)} changed('/changed-here',{method:'PUT'});\n"
     )
     rows = [
         Touch(**row)
@@ -1092,6 +1101,14 @@ def test_native_request_paths_keep_forwarded_producers_verbs_and_opaque_branches
         (41, "POST /computed"),
         (42, "GET /bound"),
         (43, "GET /partial"),
+        (47, "GET /asked-again"),
+        (47, "DELETE /asked-once"),
+        (48, "* /forced"),
+        (49, "* /shared"),
+        (50, "* /hidden"),
+        (51, "GET /bounded"),
+        (51, "PATCH /bounded"),
+        (52, "* /changed-here"),
     }
     assert [
         (r.line, r.assumption)

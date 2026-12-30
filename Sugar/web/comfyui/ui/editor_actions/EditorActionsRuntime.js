@@ -1,19 +1,3 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Compose editor-action collaborators and their renderer lifecycle at the host boundary. */
 import { createComfyRendererModeChangeSource, resolveComfyRendererMode, } from '../core/ComfyRendererMode.js';
 import { UserPresetLibrary } from './application/UserPresetLibrary.js';
 import { editorModelScopes } from './infrastructure/EditorModelScopeAdapter.js';
@@ -30,7 +14,6 @@ export class EditorActionsRuntime {
     #library;
     #host;
     #release = null;
-    #generation = 0;
     #dimensionTasks = new Set();
     /** Prepare explicit collaborators without loading or changing user libraries during construction. */
     constructor(options) {
@@ -64,23 +47,14 @@ export class EditorActionsRuntime {
         });
     }
     /** Warm library state outside menu opening and subscribe through the existing renderer owner. */
-    async setup() {
-        const generation = ++this.#generation;
-        try {
-            await this.#library.prepare();
-        }
-        catch (error) {
-            this.#options.reportError(error);
-        }
-        if (generation !== this.#generation)
-            return;
+    setup() {
+        void this.#options.reads.start('the preset library', () => this.#library.prepare(), this.#options.reportError);
         this.#host.setup();
         this.#release ??= createComfyRendererModeChangeSource(this.#options.app).subscribe(() => this.#host.refresh());
         this.#options.document.defaultView?.addEventListener('pagehide', this.#pagehide);
     }
     /** Release editor accessories before the host graph and Vue application disappear. */
     dispose() {
-        this.#generation += 1;
         for (const cancellation of this.#dimensionTasks)
             cancellation.cancel();
         this.#dimensionTasks.clear();

@@ -39,14 +39,14 @@ export class OutputSavingClient {
     importSubstitute(value) {
         return this.#request('import', value);
     }
-    /** Bound network lifetime and preserve actionable literal server errors for SugarCubes feedback. */
+    /** Wait as long as ComfyUI needs for a read, bound every change, and keep the server's own words. */
     async #request(action, value, signal) {
         const controller = new AbortController();
         const abort = () => controller.abort();
         if (signal?.aborted)
             abort();
         signal?.addEventListener('abort', abort, { once: true });
-        const timeout = setTimeout(abort, 20000);
+        const timeout = value === undefined ? undefined : setTimeout(abort, 20000);
         try {
             const options = { signal: controller.signal };
             if (value !== undefined) {

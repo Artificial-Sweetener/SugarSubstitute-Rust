@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove the Output files rows: Python's rows, each change saved at once, dependents live. */
+import { backgroundReads } from '../../frontend_core/support/BackgroundReadsFixture.js';
 import { beforeEach, jest } from '@jest/globals';
 import type { CubeLibraryApi } from '../../../frontend/comfyui/ui/core/CubeLibraryApi.js';
 import { OutputSavingClient } from '../../../frontend/comfyui/ui/output_saving/OutputSavingClient.js';
@@ -42,9 +43,13 @@ beforeEach(() => {
 function mount(fetchJson: CubeLibraryApi['fetchJson']) {
   const report = jest.fn<(error: unknown) => void>();
   const app = {};
-  new OutputSavingSettings(document, new OutputSavingClient({ fetchJson }), report, null).register(
-    app,
-  );
+  new OutputSavingSettings(
+    document,
+    new OutputSavingClient({ fetchJson }),
+    backgroundReads().reads,
+    report,
+    null,
+  ).register(app);
   return { rows: drawRows(app, ROWS, report), report };
 }
 

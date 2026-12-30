@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Present model-library configuration as rows of the SugarCubes settings workspace. */
+import type { ComfyBackgroundReads } from '../core/ComfyBackgroundReads.js';
 import { settingsCatalogFor } from '../settings/workspace/SettingsCatalog.js';
 import { SettingsState } from '../settings/workspace/SettingsModel.js';
 import type { ModelCatalogClient } from './ModelCatalogClient.js';
@@ -23,6 +24,7 @@ export interface ModelLibrarySettingsOptions {
   readonly app: unknown;
   readonly roots: ModelRootClient;
   readonly catalog: ModelCatalogClient;
+  readonly reads: Pick<ComfyBackgroundReads, 'start'>;
   reportError(error: unknown): void;
 }
 
@@ -85,11 +87,13 @@ export class ModelLibrarySettings {
         },
       ],
     });
-    void this.#loadFolder().catch(this.#options.reportError);
-    void this.#options.catalog
-      .downloadPattern()
-      .then((value) => pattern.set(value))
-      .catch(this.#options.reportError);
+    const { reads, reportError } = this.#options;
+    void reads.start('the model folder', () => this.#loadFolder(), reportError);
+    void reads.start(
+      'the download folder pattern',
+      async () => pattern.set(await this.#options.catalog.downloadPattern()),
+      reportError,
+    );
   }
 
   readonly #folderStatus = new SettingsState('');

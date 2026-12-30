@@ -6022,12 +6022,14 @@
     "frontend/comfyui/ui.ts": [
       "acquire-and-replace-the-native-litegraph-node",
       "acquire-the-application-root-workflow-graph",
+      "attach-and-detach-sugarcubes-listeners-on-the-native-api-client",
       "contribute-command-definitions-and-menu-placement",
       "invalidate-foreground-and-background-on-the-live",
       "invalidate-foreground-and-background-on-the-live-2",
       "notify-comfy-after-clearing-a-cube-root",
       "resolve-the-current-comfy-canvas-and-its",
-      "select-the-displayed-canvas-graph-before-a"
+      "select-the-displayed-canvas-graph-before-a",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "frontend/comfyui/ui/SugarCubesUI.ts": [
       "access-the-live-node-property-record-for",
@@ -6224,6 +6226,9 @@
       "retain-workflow-occurrences-through-native-rename-and",
       "select-the-active-native-workflow",
       "subscribe-to-comfy-store-changes-with-the"
+    ],
+    "frontend/comfyui/ui/core/ComfyBackgroundReads.ts": [
+      "learn-that-the-page-is-connected-again"
     ],
     "frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts": [
       "clip-the-native-dom-widget-layer-at",
@@ -11695,6 +11700,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui.ts",
         "frontend/comfyui/ui/console/ComfyLogFeed.ts",
         "frontend/comfyui/ui/core/ComfyRecordedChanges.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
@@ -15959,6 +15965,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui/core/ComfyBackgroundReads.ts",
         "frontend/comfyui/ui/console/ComfyLogFeed.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
@@ -26215,6 +26222,7 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
         "frontend/comfyui/ui/core/CubeLibraryApi.ts",
         "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",

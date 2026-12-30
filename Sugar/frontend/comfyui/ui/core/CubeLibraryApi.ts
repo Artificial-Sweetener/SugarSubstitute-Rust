@@ -52,12 +52,16 @@ export class CubeLibraryApi {
     this.adapter = adapter;
   }
 
-  async fetchJson(url: string, options: RequestInit = {}): Promise<ApiJsonResult> {
+  async fetchJson(
+    url: string,
+    options: RequestInit = {},
+    readsOnly?: boolean,
+  ): Promise<ApiJsonResult> {
     const requests = new ComfyApiRequests(this.adapter?.getApi?.());
     if (!requests.available) {
       throw new Error('ComfyUI API unavailable');
     }
-    const response = await requests.fetchApi(url, options);
+    const response = await requests.fetchApi(url, options, readsOnly);
     const decoded: unknown = await response.json().catch(() => ({}));
     const data = isRecord(decoded) ? decoded : {};
     return { response, data };
@@ -216,8 +220,9 @@ export class CubeLibraryApi {
     return this.fetchJson(url);
   }
 
+  /** Read one Cube, named by a request body. */
   async load(payload: BodyInit | null, options: RequestInit = {}): Promise<ApiJsonResult> {
-    return this.fetchJson('/sugarcubes/load', { method: 'POST', body: payload, ...options });
+    return this.fetchJson('/sugarcubes/load', { method: 'POST', body: payload, ...options }, true);
   }
 
   /** Classify workflow-embedded Cube definitions without changing graph content. */

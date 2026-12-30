@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the workflow-owned browser canvas without extending Comfy's execution or rendering authorities. */
+import { askComfy } from '../../core/ComfyConnectionLoss.js';
 import { graphFromComfyApplicationRecord } from '../../core/ComfyApplicationGraph.js';
 import { resolveComfyRendererMode } from '../../core/ComfyRendererMode.js';
 import { HOST_CAPABILITIES } from '../../core/embedded/PanelRuntime.js';
@@ -75,7 +76,7 @@ export class ComfyCanvasHost {
         const window = document.defaultView;
         if (!window)
             throw new Error('Output canvas window is unavailable.');
-        const transfers = (this.#transfers = new BrowserOutputTransfer(document.location.origin, (input, init) => window.fetch(input, init), new BrowserImageClipboard(document), new BrowserImageDownload(document), new BrowserImageRendition(document)));
+        const transfers = (this.#transfers = new BrowserOutputTransfer(document.location.origin, (input, init) => askComfy(init, () => window.fetch(input, init)), new BrowserImageClipboard(document), new BrowserImageDownload(document), new BrowserImageRendition(document)));
         const nextKey = () => [...window.crypto.getRandomValues(new Uint32Array(4))]
             .map((word) => word.toString(16).padStart(8, '0'))
             .join('');
@@ -106,7 +107,7 @@ export class ComfyCanvasHost {
                 canvas: () => (isRecord(app) ? app.canvas : null),
                 scope: () => execution.sessions.read().active,
                 sources: () => this.#sources.savingSources(),
-            }, report, { document, subscribe: (listener) => this.#sources.subscribe(listener) })
+            }, options.reads, report, { document, subscribe: (listener) => this.#sources.subscribe(listener) })
             : null;
         this.#adapter = new WebCanvasAdapter({
             wants: (frame) => this.#primary.wants(frame.source),
@@ -254,11 +255,10 @@ export class ComfyCanvasHost {
             this.#stops.push(this.options.execution.canvases.register(this.#adapter.adapter));
             this.#coordinator.install();
             this.#started = true;
-            void this.#transfers.refresh().catch(this.#report);
+            const readProfile = () => void this.options.reads.start('the output image actions', () => this.#transfers.refresh(), this.#report);
+            readProfile();
             if (this.options.saving)
-                this.#stops.push(this.options.saving.configuration.subscribe(() => {
-                    void this.#transfers.refresh().catch(this.#report);
-                }));
+                this.#stops.push(this.options.saving.configuration.subscribe(readProfile));
             ensureCanvasWorkspaceStyles(this.options.document);
             this.#primary.setup();
             this.#workspace.setup();

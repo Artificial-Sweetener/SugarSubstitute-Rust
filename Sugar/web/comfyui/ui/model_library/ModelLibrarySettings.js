@@ -1,19 +1,3 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Present model-library configuration as rows of the SugarCubes settings workspace. */
 import { settingsCatalogFor } from '../settings/workspace/SettingsCatalog.js';
 import { SettingsState } from '../settings/workspace/SettingsModel.js';
 /** Keep library actions out of the picker renderer and the workflow state owner. */
@@ -70,11 +54,9 @@ export class ModelLibrarySettings {
                 },
             ],
         });
-        void this.#loadFolder().catch(this.#options.reportError);
-        void this.#options.catalog
-            .downloadPattern()
-            .then((value) => pattern.set(value))
-            .catch(this.#options.reportError);
+        const { reads, reportError } = this.#options;
+        void reads.start('the model folder', () => this.#loadFolder(), reportError);
+        void reads.start('the download folder pattern', async () => pattern.set(await this.#options.catalog.downloadPattern()), reportError);
     }
     #folderStatus = new SettingsState('');
     #folder = null;

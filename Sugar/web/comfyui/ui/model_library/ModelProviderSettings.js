@@ -1,35 +1,17 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/**
- * The CivitAI provider policy's settings rows: missing-model lookup and downloads on the
- * Generation page; local metadata lookup, thumbnail downloads and thumbnail safety on the Model
- * Sources page. The server keeps the policy; the rows show it and send each change.
- */
 import { settingsCatalogFor } from '../settings/workspace/SettingsCatalog.js';
 import { modelThumbnailSafetyChoices, } from './ModelProviderPreferences.js';
 /** Show provider policy without manufacturing defaults or persisting browser-local choices. */
 export class ModelProviderSettings {
     client;
+    reads;
     report;
     #listeners = new Set();
     #value = null;
     #busy = false;
     #registered = false;
-    constructor(client, report) {
+    constructor(client, reads, report) {
         this.client = client;
+        this.reads = reads;
         this.report = report;
     }
     /** Contribute the rows and read the current policy. */
@@ -106,13 +88,10 @@ export class ModelProviderSettings {
         });
     }
     #load() {
-        void this.client
-            .load()
-            .then((value) => {
-            this.#value = value;
+        void this.reads.start('model provider settings', async () => {
+            this.#value = await this.client.load();
             this.#changed();
-        })
-            .catch(this.report);
+        }, this.report);
     }
     #subscribe(listener) {
         this.#listeners.add(listener);

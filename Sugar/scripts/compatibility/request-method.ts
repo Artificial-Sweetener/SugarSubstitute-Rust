@@ -30,6 +30,69 @@ function unwrap(value: ts.Expression): ts.Expression {
   return value;
 }
 
+/** Whether a call hands its argument to an authored function that only reads fields of it. */
+function handedToReader(
+  checker: ts.TypeChecker,
+  argument: ts.Identifier,
+  seen: ReadonlySet<ts.Node> = new Set(),
+): boolean {
+  const call = argument.parent;
+  if (!ts.isCallExpression(call) || call.expression === argument) return false;
+  const fn = checker.getResolvedSignature(call)?.declaration;
+  const index = call.arguments.indexOf(argument);
+  if (!fn || !('body' in fn) || !fn.body || call.arguments.slice(0, index).some(ts.isSpreadElement))
+    return false;
+  const param = fn.parameters[index];
+  if (!param || param.dotDotDotToken || !ts.isIdentifier(param.name) || seen.has(param))
+    return false;
+  const received = param.name;
+  const symbol = checker.getSymbolAtLocation(received);
+  const next = new Set(seen).add(param);
+  const escapes = (node: ts.Node): boolean | undefined => {
+    if (ts.isShorthandPropertyAssignment(node) && node.name.text === received.text) return true;
+    if (
+      ts.isIdentifier(node) &&
+      node !== received &&
+      node.text === received.text &&
+      checker.getSymbolAtLocation(node) === symbol &&
+      !onlyInspected(node) &&
+      !handedToReader(checker, node, next)
+    )
+      return true;
+    return ts.forEachChild(node, escapes);
+  };
+  return !escapes(fn);
+}
+
+/** Whether a name is only asked for its presence or for one of its fields, never written or passed on. */
+function onlyInspected(name: ts.Identifier): boolean {
+  const site = name.parent;
+  if (ts.isPrefixUnaryExpression(site)) return site.operator === ts.SyntaxKind.ExclamationToken;
+  if (ts.isIfStatement(site)) return true;
+  if (ts.isConditionalExpression(site)) return site.condition === name;
+  if (ts.isBinaryExpression(site))
+    return (
+      (site.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && site.left === name) ||
+      site.operatorToken.kind === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+      site.operatorToken.kind === ts.SyntaxKind.ExclamationEqualsEqualsToken
+    );
+  if (!ts.isPropertyAccessExpression(site) || site.expression !== name) return false;
+  const use = site.parent;
+  if (ts.isBinaryExpression(use) && use.left === site)
+    return (
+      use.operatorToken.kind < ts.SyntaxKind.FirstAssignment ||
+      use.operatorToken.kind > ts.SyntaxKind.LastAssignment
+    );
+  return (
+    ts.isPropertyAccessExpression(use) ||
+    ts.isParenthesizedExpression(use) ||
+    ts.isBinaryExpression(use) ||
+    ts.isIfStatement(use) ||
+    ts.isConditionalExpression(use) ||
+    ts.isReturnStatement(use)
+  );
+}
+
 /** Keep mutable option bags opaque if any other code can observe or modify the local binding. */
 function stableReference(
   checker: ts.TypeChecker,
@@ -57,7 +120,8 @@ function stableReference(
               ts.SyntaxKind.EqualsEqualsEqualsToken,
               ts.SyntaxKind.ExclamationEqualsEqualsToken,
             ].includes(site.operatorToken.kind));
-        if (!scalar || !read) return true;
+        if (!(scalar && read) && !onlyInspected(node) && !handedToReader(checker, node))
+          return true;
       }
     }
     return ts.forEachChild(node, another);

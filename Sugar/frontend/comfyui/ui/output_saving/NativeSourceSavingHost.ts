@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Bind workflow source controls to cached topology and server-qualified saver capabilities. */
+import type { ComfyBackgroundReads } from '../core/ComfyBackgroundReads.js';
 import type { OutputSavingFeature } from './OutputSavingFeature.js';
 import type { SavingNodeCapability } from './OutputSavingCapabilitiesClient.js';
 import {
@@ -34,6 +35,7 @@ export class NativeSourceSavingHost {
   constructor(
     private readonly feature: OutputSavingFeature,
     private readonly options: Omit<SourceSavingDocumentOptions, 'capabilities'>,
+    private readonly reads: Pick<ComfyBackgroundReads, 'start'>,
     private readonly report: (error: unknown) => void,
     private readonly surfaces: {
       readonly document: Document;
@@ -67,16 +69,17 @@ export class NativeSourceSavingHost {
       capabilities: () => this.#capabilities,
     });
     const epoch = ++this.#epoch;
-    void this.feature.capabilities
-      .load()
-      .then((capabilities) => {
-        if (epoch === this.#epoch) {
-          this.#capabilities = capabilities;
-          this.#stop = this.feature.controls?.bind(document) ?? null;
-          refresh();
-        }
-      })
-      .catch(this.report);
+    void this.reads.start(
+      'output saving capabilities',
+      async () => {
+        const capabilities = await this.feature.capabilities.load();
+        if (epoch !== this.#epoch) return;
+        this.#capabilities = capabilities;
+        this.#stop = this.feature.controls?.bind(document) ?? null;
+        refresh();
+      },
+      this.report,
+    );
   }
 
   /** Release access without retiring workflow results, settings or other windows. */

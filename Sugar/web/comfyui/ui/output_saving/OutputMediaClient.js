@@ -48,26 +48,27 @@ export class OutputMediaClient {
         this.origin = origin;
         this.fetch = fetch;
     }
-    /** Trust reveal only when both the browser origin and server's guarded capability are local. */
+    /**
+     * Trust reveal only when both the browser origin and server's guarded capability are local.
+     * The page reads this for itself, so a busy ComfyUI answers when it can.
+     */
     async profile() {
-        return this.#request('/api/sugarcubes/output-saving/media-profile', async (response) => {
-            const value = await response.json();
-            if (!response.ok ||
-                !isRecord(value) ||
-                value.success !== true ||
-                !isRecord(value.data) ||
-                (value.data.preferred_copy_format !== 'png' &&
-                    value.data.preferred_copy_format !== 'jpeg') ||
-                typeof value.data.reveal !== 'boolean' ||
-                typeof value.data.photoshop !== 'boolean')
-                throw new Error('The output image action capabilities are unavailable.');
-            const hostname = new URL(this.origin).hostname;
-            const local = hostname === 'localhost' || hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(hostname);
-            return Object.freeze({
-                preferredCopyFormat: value.data.preferred_copy_format,
-                fileAction: local && value.data.reveal ? 'reveal' : 'download',
-                photoshop: local && value.data.photoshop,
-            });
+        const response = await this.fetch('/api/sugarcubes/output-saving/media-profile');
+        const value = await response.json();
+        if (!response.ok ||
+            !isRecord(value) ||
+            value.success !== true ||
+            !isRecord(value.data) ||
+            (value.data.preferred_copy_format !== 'png' && value.data.preferred_copy_format !== 'jpeg') ||
+            typeof value.data.reveal !== 'boolean' ||
+            typeof value.data.photoshop !== 'boolean')
+            throw new Error('The output image action capabilities are unavailable.');
+        const hostname = new URL(this.origin).hostname;
+        const local = hostname === 'localhost' || hostname === '[::1]' || /^127(?:\.\d{1,3}){3}$/.test(hostname);
+        return Object.freeze({
+            preferredCopyFormat: value.data.preferred_copy_format,
+            fileAction: local && value.data.reveal ? 'reveal' : 'download',
+            photoshop: local && value.data.photoshop,
         });
     }
     /** Read one authoritative copy-policy snapshot for browser-encoded retained image renditions. */

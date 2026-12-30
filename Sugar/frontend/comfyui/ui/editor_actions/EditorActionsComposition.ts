@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate the established Comfy adapter into explicit editor-action collaborators. */
+import type { ComfyBackgroundReads } from '../core/ComfyBackgroundReads.js';
 import { ComfyPresetRepository } from './infrastructure/ComfyPresetRepository.js';
 import { ComfyApiRequests } from '../core/ComfyApiRequests.js';
 import { ComfyUserFiles } from '../core/user_files/ComfyUserFileTransport.js';
@@ -44,6 +45,7 @@ export function createEditorActionsRuntime(
     readonly contributions?: EditorActionsRuntimeOptions['dimensionContributions'];
   },
   preparePrompt: (payload: unknown) => Promise<unknown>,
+  reads: Pick<ComfyBackgroundReads, 'start'>,
 ): EditorActionsRuntime {
   const document = adapter.getDocument(),
     requests = new ComfyApiRequests(adapter.getApi());
@@ -66,6 +68,7 @@ export function createEditorActionsRuntime(
     workflowContext: () => dimension.sessions.read().active,
     ...(dimension.contributions ? { dimensionContributions: dimension.contributions } : {}),
     modelContributions: (root) => models.contextContributions(root),
+    reads,
     presets: new ComfyPresetRepository((path, init) => account.fetch(path, init)),
     ...editorActionFeedback(logger, feedback),
   });

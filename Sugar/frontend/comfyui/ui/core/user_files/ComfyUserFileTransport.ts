@@ -16,6 +16,7 @@
 /** Build Comfy user-file URLs and bound the configured transport at each caller's historical deadline. */
 
 import { isRecord } from '../../types/common.js';
+import { askComfy } from '../ComfyConnectionLoss.js';
 
 /** Bind a project command or a resident file library to its current Comfy user. */
 export class ComfyUserFiles<Reply> {
@@ -42,9 +43,8 @@ export class ComfyUserFiles<Reply> {
     const api = this.#api;
     if (!isRecord(api) || typeof api.fetchApi !== 'function')
       throw new Error('The Comfy user file API is unavailable.');
-    const response = await (
-      api.fetchApi as (path: string, init?: RequestInit) => Promise<Reply>
-    ).call(api, path, init);
+    const fetchApi = api.fetchApi as (path: string, init?: RequestInit) => Promise<Reply>;
+    const response = await askComfy(init, () => fetchApi.call(api, path, init));
     this.requireCurrent();
     return response;
   }
@@ -93,9 +93,21 @@ export class ComfyUserFileTransport<
     );
   }
 
-  /** Read current bytes even when a browser would reuse its heuristic cache for the same path. */
-  protected readFile<T>(name: string, consume: (reply: Reply) => Promise<T>): Promise<T> {
-    return this.consume(comfyUserFilePath(this.folder, name), { cache: 'no-store' }, consume);
+  /**
+   * Read current bytes even when a browser would reuse its heuristic cache for the same path.
+   * A read nobody waits for passes no deadline and lets a busy ComfyUI answer when it can.
+   */
+  protected readFile<T>(
+    name: string,
+    consume: (reply: Reply) => Promise<T>,
+    timeoutMs?: null,
+  ): Promise<T> {
+    return this.consume(
+      comfyUserFilePath(this.folder, name),
+      { cache: 'no-store' },
+      consume,
+      timeoutMs,
+    );
   }
 
   /** Delete one file from this user's folder. */
@@ -188,9 +200,10 @@ export class ComfyUserFileTransport<
     path: string,
     options: RequestInit,
     consume: (reply: Reply) => Promise<T>,
+    timeoutMs: number | null = this.timeoutMs,
   ): Promise<T> {
     return completeFileRequest(
-      this.timeoutMs,
+      timeoutMs,
       (signal) => this.fetchApi(path, { ...options, signal }),
       consume,
       this.signal,
@@ -198,9 +211,9 @@ export class ComfyUserFileTransport<
   }
 }
 
-/** A single deadline covers headers and body, even for readers that ignore abort. */
+/** A single deadline, if there is one, covers headers and body, even for readers that ignore abort. */
 export async function completeFileRequest<Reply, T>(
-  timeoutMs: number,
+  timeoutMs: number | null,
   send: (signal: AbortSignal) => Promise<Reply>,
   consume: (reply: Reply) => Promise<T>,
   parent?: AbortSignal,
@@ -214,6 +227,7 @@ export async function completeFileRequest<Reply, T>(
       reject(new Error('The file request was aborted.'));
     };
     parent?.addEventListener('abort', cancel, { once: true });
+    if (timeoutMs === null) return;
     timeout = setTimeout(() => {
       controller.abort();
       reject(new Error('The file request timed out.'));

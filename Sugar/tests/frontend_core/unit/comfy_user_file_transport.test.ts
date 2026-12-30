@@ -38,8 +38,9 @@ test('every user-file consumer retains its own callback receiver and abort deadl
     const presets = new ComfyPresetRepository(fetchFile);
     const project = new ComfyProjectFiles(fetchFile, () => undefined);
     const wildcard = new ComfyUserFolder(fetchFile, 'sugar/wildcards', 'wildcard file');
-    const checks = [presets.load(), project.read('nested/a%雪'), wildcard.read('nested/a%雪')].map(
-      (promise) => expect(promise).rejects.toBe(sentinel),
+    void presets.load();
+    const checks = [project.read('nested/a%雪'), wildcard.read('nested/a%雪')].map((promise) =>
+      expect(promise).rejects.toBe(sentinel),
     );
     [presets, project, wildcard].forEach((repository, index) =>
       expect(active[index]?.receiver).toBe(repository),
@@ -49,13 +50,11 @@ test('every user-file consumer retains its own callback receiver and abort deadl
       '/userdata/projects%2Fnested%2Fa%25%E9%9B%AA',
       '/userdata/sugar%2Fwildcards%2Fnested%2Fa%25%E9%9B%AA',
     ]);
-    jest.advanceTimersByTime(9999);
+    jest.advanceTimersByTime(29_999);
     expect(active.map((request) => request.signal.aborted)).toEqual([false, false, false]);
     jest.advanceTimersByTime(1);
-    expect(active.map((request) => request.signal.aborted)).toEqual([true, false, false]);
-    jest.advanceTimersByTime(19999);
-    expect(active.map((request) => request.signal.aborted)).toEqual([true, false, false]);
-    jest.advanceTimersByTime(1);
+    // The page reads the presets for itself, so a busy ComfyUI answers that read when it can.
+    expect(active.map((request) => request.signal.aborted)).toEqual([false, true, true]);
     await Promise.all(checks);
     expect(jest.getTimerCount()).toBe(0);
     const failed = new ComfyProjectFiles(
@@ -149,17 +148,14 @@ test('JSON, binary and folder error bodies share their request deadline', async 
       status: 500,
     }));
     const checks = Promise.all(
-      [
-        new ComfyPresetRepository(fetchFile).load(),
-        projects.list(),
-        projects.readBytes('mask'),
-        wildcards.openFolder(),
-      ].map((request) => expect(request).rejects.toThrow(/timed out/)),
+      [projects.list(), projects.readBytes('mask'), wildcards.openFolder()].map((request) =>
+        expect(request).rejects.toThrow(/timed out/),
+      ),
     );
-    await jest.advanceTimersByTimeAsync(10_000);
-    expect(stalled).toHaveBeenCalledTimes(4);
+    await jest.advanceTimersByTimeAsync(29_999);
+    expect(stalled).toHaveBeenCalledTimes(3);
     expect(jest.getTimerCount()).toBe(3);
-    await jest.advanceTimersByTimeAsync(20_000);
+    await jest.advanceTimersByTimeAsync(1);
     await checks;
     expect(jest.getTimerCount()).toBe(0);
   } finally {

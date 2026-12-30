@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose editor-action collaborators and their renderer lifecycle at the host boundary. */
+import type { ComfyBackgroundReads } from '../core/ComfyBackgroundReads.js';
 import {
   createComfyRendererModeChangeSource,
   resolveComfyRendererMode,
@@ -41,6 +42,7 @@ export interface EditorActionsRuntimeOptions {
   readonly app: unknown;
   readonly presets: UserPresetRepository;
   readonly catalog: ModelCatalogClient;
+  readonly reads: Pick<ComfyBackgroundReads, 'start'>;
   readonly reportError: (error: unknown) => void;
   readonly skipped: (names: readonly string[]) => void;
   readonly modelContributions: (root: HTMLElement) => readonly ModelContextContribution[];
@@ -58,7 +60,6 @@ export class EditorActionsRuntime {
   readonly #library: UserPresetLibrary;
   readonly #host: EditorContextMenuHost;
   #release: (() => void) | null = null;
-  #generation = 0;
   readonly #dimensionTasks = new Set<CanvasCancellation>();
   /** Prepare explicit collaborators without loading or changing user libraries during construction. */
   constructor(options: EditorActionsRuntimeOptions) {
@@ -98,14 +99,12 @@ export class EditorActionsRuntime {
     });
   }
   /** Warm library state outside menu opening and subscribe through the existing renderer owner. */
-  async setup(): Promise<void> {
-    const generation = ++this.#generation;
-    try {
-      await this.#library.prepare();
-    } catch (error: unknown) {
-      this.#options.reportError(error);
-    }
-    if (generation !== this.#generation) return;
+  setup(): void {
+    void this.#options.reads.start(
+      'the preset library',
+      () => this.#library.prepare(),
+      this.#options.reportError,
+    );
     this.#host.setup();
     this.#release ??= createComfyRendererModeChangeSource(this.#options.app).subscribe(() =>
       this.#host.refresh(),
@@ -114,7 +113,6 @@ export class EditorActionsRuntime {
   }
   /** Release editor accessories before the host graph and Vue application disappear. */
   dispose(): void {
-    this.#generation += 1;
     for (const cancellation of this.#dimensionTasks) cancellation.cancel();
     this.#dimensionTasks.clear();
     this.#release?.();

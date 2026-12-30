@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Send SugarCubes requests through the fetch ComfyUI's API client carries at that moment. */
 import { isRecord } from '../types/common.js';
+import { askComfy } from './ComfyConnectionLoss.js';
 const READ_DEADLINE_MS = 15000;
 /**
  * Own every SugarCubes use of the API client's fetch.
@@ -32,12 +33,12 @@ export class ComfyApiRequests {
     get available() {
         return typeof this.#client?.fetchApi === 'function';
     }
-    /** Send one request with the API client as the fetch's receiver. */
-    async fetchApi(path, options) {
+    /** Send one request with the API client as the fetch's receiver; see `askComfy` for a lost one. */
+    async fetchApi(path, options, readsOnly) {
         const fetchApi = this.#client?.fetchApi;
         if (typeof fetchApi !== 'function')
             throw new TypeError('Comfy fetchApi is unavailable.');
-        return await fetchApi.call(this.#client, path, options);
+        return await askComfy(options, () => fetchApi.call(this.#client, path, options), readsOnly);
     }
     /** Read the JSON body of a successful reply; any other reply is a failure. */
     async json(path, signal) {

@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove the server-owned provider policy rows: live, never writing defaults, one change each. */
+import { backgroundReads } from '../../frontend_core/support/BackgroundReadsFixture.js';
 import { jest } from '@jest/globals';
 import { ModelProviderSettings } from '../../../frontend/comfyui/ui/model_library/ModelProviderSettings.js';
 import {
@@ -48,7 +49,11 @@ function response(payload: unknown, ok = true): Response {
 function mount(fetchApi: ModelApiFetch) {
   const report = jest.fn<(error: unknown) => void>();
   const app = {};
-  const settings = new ModelProviderSettings(new ModelProviderPreferenceClient(fetchApi), report);
+  const settings = new ModelProviderSettings(
+    new ModelProviderPreferenceClient(fetchApi),
+    backgroundReads().reads,
+    report,
+  );
   settings.setup(app);
   settings.setup(app);
   return { rows: drawRows(app, ROWS, report), report };

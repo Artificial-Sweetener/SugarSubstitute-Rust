@@ -16,7 +16,6 @@
     "typed host member ComfyApp.registerExtension"
   ],
   "frontend/comfyui/ui.ts": [
-    "documented frontend call api.fetchApi",
     "host member app.registerExtension",
     "host member appRef?.clean",
     "host member workflowWorkspace.canvas.diagnostics",
@@ -27,6 +26,8 @@
     "module, endpoint or setting /scripts/app.js",
     "owner import frontend/comfyui/ui/SugarCubesCommands.ts",
     "owner import frontend/comfyui/ui/affordance/ComfyGraphClearNotifier.ts",
+    "owner import frontend/comfyui/ui/core/ComfyApiEvents.ts",
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
     "owner import frontend/comfyui/ui/core/ComfyApplicationCanvas.ts",
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
     "owner import frontend/comfyui/ui/graph/ComfyActiveGraph.ts",
@@ -362,6 +363,9 @@
     "host member app.rootGraph",
     "host member app?.graph",
     "typed host member ComfyApplication.graph"
+  ],
+  "frontend/comfyui/ui/core/ComfyBackgroundReads.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyReconnection.ts"
   ],
   "frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts": [
     "DOM lookup \".p-breadcrumb-item-label\"",

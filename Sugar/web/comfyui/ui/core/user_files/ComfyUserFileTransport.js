@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Build Comfy user-file URLs and bound the configured transport at each caller's historical deadline. */
 import { isRecord } from '../../types/common.js';
+import { askComfy } from '../ComfyConnectionLoss.js';
 /** Bind a project command or a resident file library to its current Comfy user. */
 export class ComfyUserFiles {
     readApi;
@@ -38,7 +39,8 @@ export class ComfyUserFiles {
         const api = this.#api;
         if (!isRecord(api) || typeof api.fetchApi !== 'function')
             throw new Error('The Comfy user file API is unavailable.');
-        const response = await api.fetchApi.call(api, path, init);
+        const fetchApi = api.fetchApi;
+        const response = await askComfy(init, () => fetchApi.call(api, path, init));
         this.requireCurrent();
         return response;
     }
@@ -77,9 +79,12 @@ export class ComfyUserFileTransport {
         return this.consume('/userdata?' +
             new URLSearchParams({ dir: this.folder, recurse: 'true', full_info: 'true' }).toString(), {}, consume);
     }
-    /** Read current bytes even when a browser would reuse its heuristic cache for the same path. */
-    readFile(name, consume) {
-        return this.consume(comfyUserFilePath(this.folder, name), { cache: 'no-store' }, consume);
+    /**
+     * Read current bytes even when a browser would reuse its heuristic cache for the same path.
+     * A read nobody waits for passes no deadline and lets a busy ComfyUI answer when it can.
+     */
+    readFile(name, consume, timeoutMs) {
+        return this.consume(comfyUserFilePath(this.folder, name), { cache: 'no-store' }, consume, timeoutMs);
     }
     /** Delete one file from this user's folder. */
     deleteFile(name) {
@@ -141,11 +146,11 @@ export class ComfyUserFileTransport {
             });
         }
     }
-    consume(path, options, consume) {
-        return completeFileRequest(this.timeoutMs, (signal) => this.fetchApi(path, { ...options, signal }), consume, this.signal);
+    consume(path, options, consume, timeoutMs = this.timeoutMs) {
+        return completeFileRequest(timeoutMs, (signal) => this.fetchApi(path, { ...options, signal }), consume, this.signal);
     }
 }
-/** A single deadline covers headers and body, even for readers that ignore abort. */
+/** A single deadline, if there is one, covers headers and body, even for readers that ignore abort. */
 export async function completeFileRequest(timeoutMs, send, consume, parent) {
     const controller = new AbortController();
     let timeout;
@@ -156,6 +161,8 @@ export async function completeFileRequest(timeoutMs, send, consume, parent) {
             reject(new Error('The file request was aborted.'));
         };
         parent?.addEventListener('abort', cancel, { once: true });
+        if (timeoutMs === null)
+            return;
         timeout = setTimeout(() => {
             controller.abort();
             reject(new Error('The file request timed out.'));

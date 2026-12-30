@@ -18,6 +18,7 @@
  * Generation page; local metadata lookup, thumbnail downloads and thumbnail safety on the Model
  * Sources page. The server keeps the policy; the rows show it and send each change.
  */
+import type { ComfyBackgroundReads } from '../core/ComfyBackgroundReads.js';
 import { settingsCatalogFor } from '../settings/workspace/SettingsCatalog.js';
 import type { SettingsFact, SettingsValue } from '../settings/workspace/SettingsModel.js';
 import {
@@ -37,6 +38,7 @@ export class ModelProviderSettings {
 
   constructor(
     private readonly client: ModelProviderPreferenceClient,
+    private readonly reads: Pick<ComfyBackgroundReads, 'start'>,
     private readonly report: (error: unknown) => void,
   ) {}
 
@@ -121,13 +123,14 @@ export class ModelProviderSettings {
   }
 
   #load(): void {
-    void this.client
-      .load()
-      .then((value) => {
-        this.#value = value;
+    void this.reads.start(
+      'model provider settings',
+      async () => {
+        this.#value = await this.client.load();
         this.#changed();
-      })
-      .catch(this.report);
+      },
+      this.report,
+    );
   }
 
   #subscribe(listener: () => void): () => void {

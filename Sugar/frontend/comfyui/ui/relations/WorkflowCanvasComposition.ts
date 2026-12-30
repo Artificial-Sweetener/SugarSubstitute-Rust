@@ -85,7 +85,7 @@ export function createWorkflowCanvasComposition(
   canvasInputs: ReturnType<typeof createCanvasInputs>;
   /** Compose presentation from these same execution, route, settings and page owners. */
   workspace(
-    canvas: Pick<ComfyCanvasHostOptions, 'saving' | 'report'> & {
+    canvas: Pick<ComfyCanvasHostOptions, 'saving' | 'reads' | 'report'> & {
       readonly reportSession: (error: unknown, operation: DesktopSessionFailedOperation) => void;
       readonly reportConsole: (error: unknown) => void;
     },

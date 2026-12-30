@@ -53,6 +53,9 @@ import { CubeCatalogInvalidationCoordinator } from './ui/core/CubeCatalogInvalid
 import { CubeGraphInventory } from './ui/cube/node/CubeGraphInventory.js';
 import { CubeGraphConfigurationLifecycle } from './ui/cube/CubeGraphConfigurationLifecycle.js';
 import { CubeExtensionSetupLifecycle } from './ui/cube/CubeExtensionSetupLifecycle.js';
+import { ComfyApiEvents } from './ui/core/ComfyApiEvents.js';
+import { ComfyApiRequests } from './ui/core/ComfyApiRequests.js';
+import { ComfyBackgroundReads } from './ui/core/ComfyBackgroundReads.js';
 import { CubeHostFeedback } from './ui/core/CubeHostFeedback.js';
 import { createSugarCubesDebugApi } from './ui/debug/SugarCubesDebugApi.js';
 import { createCubeStackCommands } from './ui/surface/stack/CubeStackCommands.js';
@@ -62,20 +65,15 @@ import { ComfyOutputThumbnailSource } from './ui/model_library/ComfyOutputThumbn
 import { modelBackgroundReporter } from './ui/model_library/ModelBackgroundDiagnostics.js';
 import { ModelUpdateClient } from './ui/model_library/ModelUpdateClient.js';
 import { ModelUpdateLifecycle } from './ui/model_library/ModelUpdateLifecycle.js';
-import { ModelUpdateSettings } from './ui/model_library/ModelUpdateSettings.js';
-import { ModelProviderSettings } from './ui/model_library/ModelProviderSettings.js';
-import { ModelProviderCacheSettings } from './ui/model_library/ModelProviderCacheSettings.js';
-import { ModelProviderCacheClient } from './ui/model_library/ModelProviderCacheClient.js';
-import { ModelProviderPreferenceClient } from './ui/model_library/ModelProviderPreferences.js';
 import { createModelCatalogServices } from './ui/model_library/ModelCatalogComposition.js';
 import { CubePromptEditorHost } from './ui/prompt_editor/CubePromptEditorHost.js';
 import { setupPromptEditing } from './ui/prompt_editor/PromptEditingSetup.js';
 import { OwnedSurfaceAppearance } from './ui/surface/appearance/OwnedSurfaceAppearance.js';
+import { createModelSettings } from './ui/model_library/ModelSettingsComposition.js';
 import { ModelDetectorClient } from './ui/model_library/ModelDetectorClient.js';
 import { refreshNativeNodeCards } from './ui/surface/NativeNodeCardRefresh.js';
 import { CivitaiCredentialClient } from './ui/model_library/CivitaiCredentialClient.js';
-import { ModelRootClient } from './ui/model_library/ModelRootClient.js';
-import { ModelLibrarySettings } from './ui/model_library/ModelLibrarySettings.js';
+import type { ModelApiFetch } from './ui/model_library/ModelApiTransport.js';
 import { desktopSessionFailureReporter } from './ui/workflow/application/DesktopSessionFailureNotice.js';
 
 export type { SugarCubesExtension } from './ui/types/extension.js';
@@ -104,6 +102,9 @@ const windowRef = adapter.getWindow();
 const documentRef = adapter.getDocument();
 const logger = adapter.getConsole() ?? console;
 const hostFeedback = new CubeHostFeedback({ toast: ui.toast, logger });
+const requests = new ComfyApiRequests(api);
+const askModels: ModelApiFetch = (path, options) => requests.fetchApi<Response>(path, options);
+const backgroundReads = new ComfyBackgroundReads(new ComfyApiEvents(api), logger);
 
 const cubeRuntimeLifecycle = new ComfyCubeRuntimeLifecycle(createCubeRuntime);
 const {
@@ -277,16 +278,19 @@ const readErrorMessage = (error: unknown): string => hostFeedback.readErrorMessa
 
 const pushToastMessage = hostFeedback.pushToast.bind(hostFeedback);
 
-const hostSettingsController = createHostSettingsComposition({
-  adapter,
-  appRef,
-  cubeApi: ui.api,
-  ui,
-  logger,
-  pushToast: pushToastMessage,
-  readErrorMessage,
-  invalidateDependentCatalogs: () => void cubeCatalogInvalidation.invalidate(),
-});
+const hostSettingsController = createHostSettingsComposition(
+  {
+    adapter,
+    appRef,
+    cubeApi: ui.api,
+    ui,
+    logger,
+    pushToast: pushToastMessage,
+    readErrorMessage,
+    invalidateDependentCatalogs: () => void cubeCatalogInvalidation.invalidate(),
+  },
+  backgroundReads,
+);
 
 const importHostCoordinator = new CubeImportHostCoordinator({
   ui,
@@ -313,6 +317,7 @@ const extensionSetupLifecycle = new CubeExtensionSetupLifecycle({
 const workflowWorkspace = createWorkflowWorkspace(
   {
     saving: hostSettingsController.outputSaving,
+    reads: backgroundReads,
     report: hostFeedback.failure('SugarCubes output canvas failed', 'Output canvas unavailable'),
     reportSession: desktopSessionFailureReporter(logger, pushToastMessage, readErrorMessage),
     reportConsole: hostFeedback.failure('SugarCubes console failed', 'Console unavailable'),
@@ -357,10 +362,8 @@ const workflowHistory = new ComfyCanvasHistoryAdapter(
 const scrollSurfaceInput = new ScrollSurfaceWheelHost(documentRef ?? document);
 
 /** Compose shared model presentation while preserving the native widget owner. */
-const { modelCatalog, modelDiscovery } = createModelCatalogServices(
-  appRef,
-  (path, options) => api.fetchApi(path, options),
-  (message) => pushToastMessage('error', 'Model library', message),
+const { modelCatalog, modelDiscovery } = createModelCatalogServices(appRef, askModels, (message) =>
+  pushToastMessage('error', 'Model library', message),
 );
 /** Bind prompt editing to the same catalog used by native model controls. */
 const promptEditors = new CubePromptEditorHost(
@@ -381,25 +384,20 @@ const graphConfigurationLifecycle = new CubeGraphConfigurationLifecycle({
   promptEditors,
   logger,
 });
-const modelUpdates = new ModelUpdateClient((path, options) => api.fetchApi(path, options));
-const modelDetectors = new ModelDetectorClient((path, options) => api.fetchApi(path, options));
+const modelUpdates = new ModelUpdateClient(askModels);
+const modelDetectors = new ModelDetectorClient(askModels);
 const modelUpdateLifecycle = new ModelUpdateLifecycle(
   window,
   modelUpdates,
   modelBackgroundReporter(logger, 'model update lifecycle'),
 );
-const modelUpdateSettings = new ModelUpdateSettings(
-  modelUpdates,
-  hostFeedback.failure('SugarCubes model update failed', 'Model updates unavailable'),
-);
-const modelProviderSettings = new ModelProviderSettings(
-  new ModelProviderPreferenceClient((path, options) => api.fetchApi(path, options)),
-  hostFeedback.failure('SugarCubes model provider settings failed', 'Model provider settings'),
-);
-const modelProviderCacheSettings = new ModelProviderCacheSettings(
-  new ModelProviderCacheClient((path, options) => api.fetchApi(path, options)),
-  hostFeedback.failure('SugarCubes model cache settings failed', 'Model cache'),
-);
+const modelSettings = createModelSettings(askModels, {
+  app: appRef,
+  catalog: modelCatalog,
+  updates: modelUpdates,
+  reads: backgroundReads,
+  feedback: hostFeedback,
+});
 const modelPickers = new ModelPickerHost({
   app: appRef,
   document: documentRef ?? document,
@@ -413,7 +411,7 @@ const modelPickers = new ModelPickerHost({
   reportError: modelBackgroundReporter(logger, 'model picker'),
   discovery: {
     discovery: modelDiscovery,
-    credentials: new CivitaiCredentialClient((path, options) => api.fetchApi(path, options)),
+    credentials: new CivitaiCredentialClient(askModels),
     cubes: () => cubeRuntimeLifecycle.current()?.nodes.list() ?? [],
   },
 });
@@ -426,18 +424,8 @@ const editorActions = createEditorActionsRuntime(
   modelPickers,
   editorDimensions,
   prepareAnalysisPrompt,
+  backgroundReads,
 );
-
-/** Compose shared model-root settings without duplicating persistence or dialog policy. */
-const modelLibrarySettings = new ModelLibrarySettings({
-  app: appRef,
-  catalog: modelCatalog,
-  roots: new ModelRootClient((path, options) => api.fetchApi(path, options)),
-  reportError: hostFeedback.failure(
-    'SugarCubes model library settings failed',
-    'Model library unavailable',
-  ),
-});
 
 const projects = createProjects({
   app: appRef,
@@ -512,11 +500,8 @@ export const sugarCubesExtension: SugarCubesExtension = {
     setupPresentation();
     modelPickers.setup();
     canvasInputs.setup();
-    await editorActions.setup();
-    modelLibrarySettings.setup();
-    modelUpdateSettings.setup(appRef);
-    modelProviderSettings.setup(appRef);
-    modelProviderCacheSettings.setup(appRef);
+    editorActions.setup();
+    modelSettings.setup();
     modelUpdateLifecycle.start();
   }),
   beforeConfigureGraph: graphConfiguration.begin,

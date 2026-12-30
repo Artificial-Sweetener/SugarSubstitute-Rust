@@ -20,6 +20,7 @@
  * settings import. Every change is saved at once; the server keeps the settings and renders the
  * example path.
  */
+import type { ComfyBackgroundReads } from '../core/ComfyBackgroundReads.js';
 import { settingsCatalogFor } from '../settings/workspace/SettingsCatalog.js';
 import {
   fixed,
@@ -40,6 +41,7 @@ export class OutputSavingSettings {
   constructor(
     private readonly document: Document,
     private readonly client: OutputSavingCommands,
+    private readonly reads: Pick<ComfyBackgroundReads, 'start'>,
     private readonly reportError: (error: unknown) => void,
     private readonly manageSources: (() => Promise<void>) | null,
   ) {}
@@ -269,10 +271,11 @@ export class OutputSavingSettings {
   /** Read the settings again, as when another window changed them. */
   refresh(): Promise<void> {
     if (this.#busy.read()) return Promise.resolve();
-    return this.client
-      .load()
-      .then((value) => this.#snapshot.set(value))
-      .catch(this.reportError);
+    return this.reads.start(
+      'output settings',
+      async () => this.#snapshot.set(await this.client.load()),
+      this.reportError,
+    );
   }
 
   /** A fact read from the current settings, following saves and reloads. */

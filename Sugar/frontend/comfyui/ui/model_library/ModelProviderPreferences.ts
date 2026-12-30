@@ -85,10 +85,10 @@ export class ModelProviderPreferenceClient {
       body: JSON.stringify(patch),
     });
   }
-  /** Bound settings transport and retain literal server feedback for the existing toast owner. */
+  /** Wait as long as ComfyUI needs for a read, bound every change, and keep the server's own words. */
   async #request(options?: RequestInit): Promise<ModelProviderPreferences> {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 20000);
+    const timeout = options && window.setTimeout(() => controller.abort(), 20000);
     try {
       const response = await this.#fetch('/sugarcubes/v1/models/preferences', {
         ...options,

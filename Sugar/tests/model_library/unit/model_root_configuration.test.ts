@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Safeguard model-folder configuration and reversible SugarCubes settings actions. */
+import { backgroundReads } from '../../frontend_core/support/BackgroundReadsFixture.js';
 import {
   decodeModelRootStatus,
   ModelRootClient,
@@ -71,6 +72,7 @@ test('an abandoned model folder edit never persists; Enter saves it once', async
     catalog: new ModelCatalogClient(async () =>
       response({ schemaVersion: 1, pattern: '{architecture}/{file_name}' }),
     ),
+    reads: backgroundReads().reads,
     reportError: (error) => errors.push(error),
   });
   settings.setup();

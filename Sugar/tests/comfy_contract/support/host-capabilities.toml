@@ -3867,7 +3867,7 @@ applicability = [
 ]
 safety = "read-only"
 outcomes.required = ["console-after-reconnect"]
-consumers = ["frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
+consumers = ["frontend/comfyui/ui/core/ComfyBackgroundReads.ts", "frontend/comfyui/ui/console/ComfyLogFeed.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"]
 
 [[capability]]
 id = "read-and-subscribe-to-the-native-terminal"
@@ -8718,6 +8718,7 @@ applicability = [
 safety = "read-only"
 outcomes.required = ["native-console-log-feed", "installed-workflow-owned-events", "installed-workflow-event-owner-replacement", "native-queue-events"]
 consumers = [
+  "frontend/comfyui/ui.ts",
   "frontend/comfyui/ui/console/ComfyLogFeed.ts",
   "frontend/comfyui/ui/core/ComfyRecordedChanges.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts",
@@ -8754,7 +8755,7 @@ applicability = [
 ]
 safety = "persistent"
 outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply", "installed-workflow-exact-history"]
-consumers = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts", "frontend/comfyui/ui/core/CubeLibraryApi.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
+consumers = ["frontend/comfyui/ui.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts", "frontend/comfyui/ui/core/CubeLibraryApi.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
 
 [[capability]]
 id = "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"

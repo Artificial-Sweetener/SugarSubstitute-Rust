@@ -89,7 +89,7 @@ export class CubePickerCatalogRegistry {
     }
     /** Reuse unchanged artifacts and publish validated changes as one snapshot. */
     async #refresh(force) {
-        const catalogResult = await withPickerRequestTimeout((signal) => this.#api.listPickerCatalog({ cache: 'no-store', signal }));
+        const catalogResult = await this.#api.listPickerCatalog({ cache: 'no-store' });
         requireSuccessfulResponse(catalogResult, 'Cube picker catalog request failed');
         const catalog = readCubePickerCatalog(catalogResult.data);
         if (!catalog)
@@ -153,11 +153,11 @@ export class CubePickerCatalogRegistry {
     }
     /** Fetch and validate one placement payload before its definition becomes visible. */
     async #loadEntry(descriptor) {
-        const result = await withPickerRequestTimeout((signal) => this.#api.load(JSON.stringify({
+        const result = await this.#api.load(JSON.stringify({
             cube_id: descriptor.cubeId,
             version_pin: descriptor.version,
             origin: { x: 0, y: 0 },
-        }), { headers: { 'Content-Type': 'application/json' }, signal }));
+        }), { headers: { 'Content-Type': 'application/json' } });
         requireSuccessfulResponse(result, `Cube '${descriptor.cubeId}' could not be loaded`);
         const payload = readImportPayload(result.data);
         if (!payload || !isRecord(payload.cube)) {
@@ -195,17 +195,6 @@ function freezeJsonValue(value) {
     for (const child of Object.values(value))
         freezeJsonValue(child);
     Object.freeze(value);
-}
-/** Bound external catalog requests and release each deadline after settlement. */
-async function withPickerRequestTimeout(request) {
-    const controller = new AbortController();
-    const deadline = setTimeout(() => controller.abort(), 15_000);
-    try {
-        return await request(controller.signal);
-    }
-    finally {
-        clearTimeout(deadline);
-    }
 }
 /** Reject unsuccessful HTTP responses and backend error envelopes. */
 function requireSuccessfulResponse(result, fallback) {

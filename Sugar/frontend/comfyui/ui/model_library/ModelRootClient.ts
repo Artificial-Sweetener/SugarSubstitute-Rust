@@ -71,10 +71,10 @@ export class ModelRootClient {
     });
   }
 
-  /** Bound transport and preserve useful server validation errors as literal UI text. */
+  /** Wait as long as ComfyUI needs for a read, bound every change, and keep the server's own words. */
   async #request(options?: RequestInit): Promise<ModelRootStatus> {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 20000);
+    const timeout = options && window.setTimeout(() => controller.abort(), 20000);
     try {
       const response = await this.#fetch('/sugarcubes/v1/models/root', {
         ...options,
