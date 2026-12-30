@@ -81,8 +81,8 @@ impl StartupSession {
     pub const fn failure(&self) -> Option<&SessionFailure> {
         self.failure.as_ref()
     }
-    /// Whether a replacement frontend whose browser failed before its page was shown can be
-    /// replaced again on the same ready connection, instead of failing the attempt.
+    /// Whether a replacement frontend that failed before its page was shown can be replaced
+    /// again on the same ready connection, instead of failing the attempt.
     pub const fn admits_unshown_replacement(&self) -> bool {
         self.reloading
             && !self.replacing
@@ -284,7 +284,7 @@ impl StartupSession {
     /// Begin a replacement frontend only after the composer checked old native retirement.
     /// The connection is retained; its fresh authenticated grant must match the original origin.
     /// The frontend replaced is the running one, or a replacement that announced
-    /// `FrontendReplacing` because its browser failed before its page was shown.
+    /// `FrontendReplacing` because its browser or page failed before it was shown.
     /// # Errors
     /// Rejects nonrunning, closed or nonincreasing identities without changing the session.
     pub fn reload_frontend(

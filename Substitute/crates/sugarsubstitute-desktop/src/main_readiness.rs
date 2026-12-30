@@ -234,6 +234,14 @@ impl MainReadiness {
         Ok(())
     }
 
+    /// The fault of a page that could not be loaded or started, as opposed to a page that is not
+    /// ComfyUI's or evidence that cannot be trusted. Loading the page again may succeed.
+    pub(crate) fn page_fault(&self) -> Option<ReadinessFault> {
+        self.fault.filter(|fault| {
+            matches!(fault, ReadinessFault::NativeNavigationFailed | ReadinessFault::SetupFailed)
+        })
+    }
+
     /// Sticky malformed/overflow/receiver failure cannot be repaired by a later positive DOM sample.
     pub(crate) fn invalidate(&mut self, fault: ReadinessFault) {
         if self.fault.is_none() {

@@ -81,9 +81,9 @@ rationale = "Diagnostic scrubbing matches the profile folder /users/ in file pat
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/evidence/probe.rs"
 owner = "sugarsubstitute-desktop"
-routes = ["/extensions"]
+routes = ["/api", "/extensions"]
 boundary = "comfy_client"
-rationale = "The readiness probe the host evaluates in the page imports the SugarCubes UI module from the server's extensions route."
+rationale = "The readiness probe the host evaluates in the page imports the SugarCubes UI module from the server's extensions route. It requests nothing from the API: it reads in the page's own request record whether ComfyUI's request for its user list ended without an answer."
 
 [[records]]
 path = "crates/sugarsubstitute-supervision/src/installed_frontend/boundary_fixture.rs"

@@ -9,7 +9,7 @@ use super::*;
 use crate::main_events::{Kind, Observation};
 use crate::main_readiness_types::ProbeTarget;
 pub(super) use probe::probe_parameters;
-use sugarsubstitute_contracts::startup::ReadinessReceipt;
+use sugarsubstitute_contracts::startup::{ReadinessFailure, ReadinessOutcome, ReadinessReceipt};
 use wry::WebViewExtWindows;
 
 enum Effect {
@@ -22,6 +22,13 @@ enum Effect {
     Receipt(ReadinessReceipt),
     Reload(crate::MainReloadReason),
     Ingress(super::panel::ingress::Ingress),
+}
+
+/// What a page that could not be loaded said about itself, or what the browser said about it.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum PageFailure {
+    Reported(ReadinessFailure),
+    Observed(crate::main_readiness_types::ReadinessFault),
 }
 
 /// Distinguish an empty queue from one consumed evidence item that produced no observation.
@@ -40,6 +47,7 @@ impl MainActor {
         let mut completed_delivery = None;
         let mut completed_transport = None;
         let mut link = None;
+        let mut failed_page = None;
         // The pure decoder/readiness owner performs no native calls while queue storage is borrowed.
         let consumed = events.consume(|observation| {
             if observation.kind == Kind::PanelBinding {
@@ -87,7 +95,19 @@ impl MainActor {
                 }
                 return Ok(());
             }
-            match decode_observation(self.readiness()?, observation, std::time::Instant::now()) {
+            let decoded =
+                decode_observation(self.readiness()?, observation, std::time::Instant::now());
+            let reason = crate::MainReloadReason::PageFailed;
+            if let Some(failure) = page_failure(self.readiness()?, &decoded)
+                && crate::main_reload::replaceable(self.revealed, self.replacement, reason)
+            {
+                if let Some(reason) = self.reload.request(true, reason) {
+                    failed_page = Some(failure);
+                    effect = Effect::Reload(reason);
+                }
+                return Ok(());
+            }
+            match decoded {
                 Ok(decoded) => effect = decoded,
                 Err((cause, kind)) => {
                     self.failure_observation = kind;
@@ -100,6 +120,10 @@ impl MainActor {
             }
             Ok(())
         })?;
+        if let Some(failure) = failed_page {
+            tracing::warn!(operation="main_page_failed", identity=?self.identity(), ?failure,
+                "The page could not be loaded; the application is asked to load it again");
+        }
         // The shell is asked only after the queue borrow ends, between native callbacks.
         if let Some(link) = link {
             crate::windows_open_link::hand_to_browser(&link, crate::windows_open_link::open);
@@ -221,6 +245,18 @@ impl MainActor {
             self.identity(),
         );
         Ok(Some(DesktopStartupObservation::NavigationStarted(self.identity())))
+    }
+}
+
+/// Why the page itself could not be loaded or started, when this evidence says so.
+fn page_failure<E>(owner: &MainReadiness, decoded: &Result<Effect, E>) -> Option<PageFailure> {
+    match decoded {
+        Ok(Effect::Receipt(receipt)) => match receipt.outcome() {
+            ReadinessOutcome::Failed { failure } => Some(PageFailure::Reported(failure.code)),
+            ReadinessOutcome::Ready { .. } => None,
+        },
+        Ok(_) => None,
+        Err(_) => owner.page_fault().map(PageFailure::Observed),
     }
 }
 

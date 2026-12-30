@@ -97,7 +97,7 @@ pub enum StartupObservation {
     /// Before emitting this, the composing owner also settles other resources
     /// of this attempt. Cancellation requests or a dropped future are insufficient.
     ConnectionSettled,
-    /// The browser of a replacement frontend failed before its page was shown, and the
+    /// The browser or page of a replacement frontend failed before it was shown, and the
     /// composing owner is replacing that frontend again on the same ready connection.
     FrontendReplacing,
     /// A startup adapter failed, retaining its original owned cause.

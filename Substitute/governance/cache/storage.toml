@@ -118,7 +118,7 @@ role = "fixture"
 [[script_boundaries]]
 path = "crates/sugarsubstitute-desktop/tests/frontend_startup_probe.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:432f1de65a51048c44aacf37e054e51f4e7e31d982fc88239ca25863550f965a"
+source_sha256 = "sha256:fb5d6a15571dcb0e4a3d8ced923e4db22481da5e30dde93e33170082eee8e46b"
 rationale = "Read the actual Rust frontend readiness sample into an isolated JavaScript VM and exercise it with external document and owner-export fixtures."
 role = "fixture"
 

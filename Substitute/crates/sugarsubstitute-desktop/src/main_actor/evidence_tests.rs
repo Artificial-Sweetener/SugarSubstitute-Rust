@@ -8,7 +8,7 @@ use sugarsubstitute_execution::qualification_time::anchor;
 mod console;
 #[path = "exception_tests.rs"]
 mod exceptions;
-use crate::{MainIdentity, ServedFrontendVersions};
+use crate::{MainIdentity, ServedFrontendVersions, main_readiness_types::ReadinessFault};
 use std::error::Error;
 use sugarsubstitute_contracts::{
     configuration::LoopbackOrigin,
@@ -99,6 +99,76 @@ fn actual_decoded_setup_failure_remains_sticky_through_later_positive_inputs()
         r#"{"type":"error","executionContextId":7,"args":[{"type":"string","value":"Error calling extension 'SugarCubes.UI' method 'setup'"}]}"#).is_err());
     assert!(owner.poll_probe(now).is_err());
     assert!(!owner.ready());
+    Ok(())
+}
+/// Decode one native observation and say why the page itself could not be loaded, if so.
+fn page_fault(owner: &mut MainReadiness, kind: Kind, payload: &str) -> Option<PageFailure> {
+    let decoded = consume(owner, kind, payload);
+    page_failure(owner, &decoded)
+}
+/// The browser shows its own error page when the document's connection fails, and says so
+/// before it reports the navigation as completed.
+#[test]
+fn a_document_that_could_not_be_reached_is_a_failed_page_not_a_foreign_one()
+-> Result<(), Box<dyn Error>> {
+    let mut refused = owner()?;
+    refused.navigation_started()?;
+    let unreachable = r#"{"frame":{"id":"root","loaderId":"loader","url":"chrome-error://chromewebdata/","unreachableUrl":"http://127.0.0.1:8188/?a=1"}}"#;
+    let unreached = Some(PageFailure::Observed(ReadinessFault::NativeNavigationFailed));
+    assert_eq!(page_fault(&mut refused, Kind::Frame, unreachable), unreached);
+    // Whatever that page still reports changes nothing.
+    let completed = Kind::Navigation { succeeded: false };
+    assert_eq!(page_fault(&mut refused, completed, ""), unreached);
+
+    let mut foreign = owner()?;
+    foreign.navigation_started()?;
+    let elsewhere = r#"{"frame":{"id":"root","loaderId":"loader","url":"https://example.com/"}}"#;
+    assert_eq!(page_fault(&mut foreign, Kind::Frame, elsewhere), None);
+    Ok(())
+}
+#[test]
+fn only_a_navigation_or_start_that_failed_is_a_failed_page() -> Result<(), Box<dyn Error>> {
+    let mut aborted = owner()?;
+    aborted.navigation_started()?;
+    assert_eq!(
+        page_fault(&mut aborted, Kind::Navigation { succeeded: false }, ""),
+        Some(PageFailure::Observed(ReadinessFault::NativeNavigationFailed))
+    );
+
+    let setup = r#"{"type":"error","executionContextId":7,"args":[{"type":"string","value":"Error calling extension 'SugarCubes.UI' method 'setup'"}]}"#;
+    assert_eq!(
+        page_fault(&mut loaded()?, Kind::Console, setup),
+        Some(PageFailure::Observed(ReadinessFault::SetupFailed))
+    );
+    // Loading the page again cannot bring back an extension that is switched off.
+    let disabled = r#"{"type":"warning","executionContextId":7,"args":[{"type":"string","value":"Extension SugarCubes.UI is disabled."}]}"#;
+    assert_eq!(page_fault(&mut loaded()?, Kind::Console, disabled), None);
+    assert_eq!(page_fault(&mut loaded()?, Kind::ContextsCleared, "{}"), None);
+    Ok(())
+}
+#[test]
+fn a_receipt_tells_whether_and_how_the_page_failed() -> Result<(), Box<dyn Error>> {
+    let owner = loaded()?;
+    let receipt = |outcome: &str| {
+        ReadinessReceipt::parse(
+            format!(
+                r#"{{"schema_version":1,"launch_id":1,"navigation_generation":1,"outcome":{outcome}}}"#
+            )
+            .as_bytes(),
+        )
+    };
+    let failed = receipt(
+        r#"{"status":"failed","failure":{"code":"frontend_unavailable","detail":"unfinished"}}"#,
+    )?;
+    assert_eq!(
+        page_failure::<DesktopError>(&owner, &Ok(Effect::Receipt(failed))),
+        Some(PageFailure::Reported(ReadinessFailure::FrontendUnavailable))
+    );
+    let ready = receipt(
+        r#"{"status":"ready","evidence":{"frontend_version":"1.47.11","sugarcubes_version":"0.15.0","app_graph_ready":true,"canvas_connected":true,"loading_finished":true,"sugarcubes_registered":true,"sugarcubes_ready":true}}"#,
+    )?;
+    assert_eq!(page_failure::<DesktopError>(&owner, &Ok(Effect::Receipt(ready))), None);
+    assert_eq!(page_failure::<DesktopError>(&owner, &Ok(Effect::None)), None);
     Ok(())
 }
 #[test]

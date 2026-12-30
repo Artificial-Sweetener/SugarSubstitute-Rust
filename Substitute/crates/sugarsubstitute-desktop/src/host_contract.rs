@@ -447,6 +447,9 @@ pub enum MainReloadReason {
     Navigation,
     /// An actual WebView process failure; the platform adapter retains the numeric kind separately.
     ProcessFailed,
+    /// The page of a replacement window could not be loaded: its document or a file it needs got
+    /// no answer, or ComfyUI's or SugarCubes' own start in it failed.
+    PageFailed,
 }
 
 /// Transfer native facts to the authoritative application StartupSession.

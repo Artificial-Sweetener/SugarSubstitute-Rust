@@ -18,6 +18,8 @@ struct Frame {
     loader_id: String,
     parent_id: Option<String>,
     url: String,
+    /// The address the browser could not reach, when it shows its own error page instead.
+    unreachable_url: Option<String>,
 }
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -69,6 +71,12 @@ pub(super) fn consume(
     let result = match observation.kind {
         Kind::Frame => {
             let event: FrameEvent = parse(payload)?;
+            if event.frame.parent_id.is_none() && event.frame.unreachable_url.is_some() {
+                return owner
+                    .navigation_completed(false)
+                    .map(|()| Effect::None)
+                    .map_err(readiness_error);
+            }
             owner.frame(
                 &event.frame.id,
                 &event.frame.loader_id,

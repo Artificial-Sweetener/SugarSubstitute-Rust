@@ -2,15 +2,19 @@
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Coalesce native replacement intent only after an actual Main reveal.
 use crate::MainReloadReason;
-/// Whether a window may be replaced for `reason`. A revealed page is replaced for either
-/// reason. A replacement window that loses its browser before its page is shown is replaced
-/// too: its browser is gone, so that page can never be revealed.
+/// Whether a window may be replaced for `reason`. A revealed page is replaced when it asks for a
+/// reload or loses its browser. A replacement window whose browser died or whose page could not
+/// be loaded is replaced too: that page can never be revealed, and ComfyUI is still running.
 pub(crate) const fn replaceable(
     revealed: bool,
     replacement: bool,
     reason: MainReloadReason,
 ) -> bool {
-    revealed || replacement && matches!(reason, MainReloadReason::ProcessFailed)
+    match reason {
+        MainReloadReason::Navigation => revealed,
+        MainReloadReason::ProcessFailed => revealed || replacement,
+        MainReloadReason::PageFailed => replacement && !revealed,
+    }
 }
 /// One current actor's fixed pending intent; no page or native capability is stored here.
 #[derive(Default)]
@@ -58,7 +62,7 @@ mod tests {
         assert!(admission.pending());
     }
     #[test]
-    fn a_replacement_window_is_replaceable_by_process_failure_before_its_reveal() {
+    fn a_replacement_window_is_replaceable_by_its_own_failure_before_its_reveal() {
         for (revealed, replacement, reason, expected) in [
             (true, false, MainReloadReason::Navigation, true),
             (true, false, MainReloadReason::ProcessFailed, true),
@@ -66,6 +70,11 @@ mod tests {
             // A first start that loses its browser fails its start; nothing is shown to keep.
             (false, false, MainReloadReason::ProcessFailed, false),
             (false, true, MainReloadReason::Navigation, false),
+            (false, true, MainReloadReason::PageFailed, true),
+            (false, false, MainReloadReason::PageFailed, false),
+            // A shown page finished loading; nothing it does later is a failed load.
+            (true, false, MainReloadReason::PageFailed, false),
+            (true, true, MainReloadReason::PageFailed, false),
         ] {
             assert_eq!(replaceable(revealed, replacement, reason), expected);
         }

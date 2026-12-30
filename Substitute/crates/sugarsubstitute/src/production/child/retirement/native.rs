@@ -43,10 +43,10 @@ impl ProductionChild {
             Some(DesktopStartupObservation::MainRevealed(identity)) => {
                 self.report_main_revealed(*identity, prepared)?;
             }
-            Some(DesktopStartupObservation::MainReloadRequested { identity, .. }) => {
+            Some(DesktopStartupObservation::MainReloadRequested { identity, reason }) => {
                 self.panel = None;
                 self.panel_deliveries.clear();
-                self.request_reload(*identity, prepared)?;
+                self.request_reload(*identity, *reason, prepared)?;
             }
             Some(DesktopStartupObservation::BackendRestartRequested { identity }) => {
                 if !self.shutdown.closing()

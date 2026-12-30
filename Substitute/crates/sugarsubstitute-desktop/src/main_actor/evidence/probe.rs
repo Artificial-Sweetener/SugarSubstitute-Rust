@@ -12,14 +12,27 @@ use super::*;
 /// absent failed to load, whatever its version, and a SugarCubes that recorded a failed setup on
 /// the document failed too; the sample reports either as a terminal SugarCubes failure instead of
 /// waiting for a page that cannot become ready.
+///
+/// ComfyUI's own start can end without that. Its graph view raises the workspace spinner when it
+/// mounts and lowers it when its start ends, however it ended: a lowered spinner without
+/// `positionConversion` is a start that failed. Before that view mounts, the page needs its script
+/// files, its list of users and, until its code runs, its style sheets. When the browser's last
+/// request for one of them ended without an answer, the page stays as it is for good.
 const SAMPLE: &str = r#"(async()=>{
 const app=window.comfyAPI?.app?.app;
 let missing=0;
 const check=(condition,bit)=>{if(!condition)missing|=bit;return !!condition;};
 const failed=(code,detail)=>JSON.stringify({schema_version:1,launch_id:LAUNCH,navigation_generation:NAV,
  outcome:{status:'failed',failure:{code,detail}}});
+const unloaded=()=>failed('frontend_unavailable',"ComfyUI's page could not finish loading.");
+const lostFile=()=>{
+ const last=new Map(performance.getEntriesByType('resource').map(entry=>[entry.name,entry.responseStatus]));
+ return [...last].some(([address,status])=>{const {origin,pathname}=new URL(address);
+  return status===0&&origin===location.origin&&(pathname==='/api/users'||/^\/assets\/.*\.js$/.test(pathname)||!app&&/^\/assets\/.*\.css$/.test(pathname));});
+};
 const graphReady=check(app?.isGraphReady,1);
 const vueReady=check(app?.vueAppReady===true,2);
+if(vueReady?app.extensionManager?.spinner===false&&!app.positionConversion:document.readyState==='complete'&&lostFile())return unloaded();
 let extensions;
 // The public extension getter uses Pinia, installed before GraphCanvas mounts.
 if(vueReady){extensions=app.extensions;check(Array.isArray(extensions),16);}

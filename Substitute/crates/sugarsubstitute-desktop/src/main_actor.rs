@@ -519,7 +519,8 @@ impl MainActor {
 
     /// Request one actual current document sample, preserving any pending sample's identity.
     pub(crate) fn probe(&mut self, identity: crate::MainIdentity) -> Result<(), DesktopError> {
-        if !self.admission.probe_admitted(identity)? {
+        // A page that is being replaced has nothing left to report.
+        if self.reload.pending() || !self.admission.probe_admitted(identity)? {
             return Ok(());
         }
         if let Some(target) =

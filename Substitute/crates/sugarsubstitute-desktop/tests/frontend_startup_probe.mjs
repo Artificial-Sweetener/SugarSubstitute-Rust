@@ -23,6 +23,20 @@ function element(selectors = [], id = '') {
   };
 }
 
+// What the browser reports about the files a page asked for: an address and how the server
+// answered, 0 when the connection ended or never opened. Later ones come last.
+function browserPage(answers = []) {
+  const origin = 'http://127.0.0.1:8188';
+  return {
+    URL,
+    location: { origin },
+    performance: {
+      getEntriesByType: (type) => (type === 'resource' ? answers.map(([address, responseStatus]) =>
+        ({ name: new URL(address, origin).href, responseStatus })) : []),
+    },
+  };
+}
+
 // Fake only the external document and imported owner exports; the real SAMPLE decides readiness.
 async function inspect({ splash = false, extra = [], graphReady = true, setupDone = true,
   vueReady = true, position = true, api = true, extensions = true, named = true,
@@ -30,7 +44,7 @@ async function inspect({ splash = false, extra = [], graphReady = true, setupDon
   complete = true, configuring = false, library = true, apiAfterImport = true,
   earlyExtensionGetter = false, forbidImport = false, appPresent = true,
   apiBucketPresent = true, forbidDerived = false, frameApi = true, frame = {},
-  setupOutcome = null } = {}) {
+  setupOutcome = null, spinner = undefined, answers = [] } = {}) {
   const extension = { name: named ? 'SugarCubes.UI' : 'Other' };
   const graph = {};
   const elements = [...extra];
@@ -46,8 +60,14 @@ async function inspect({ splash = false, extra = [], graphReady = true, setupDon
       getBoundingClientRect: () => ({ width, height: 480 }),
     } },
     configuringGraph: configuring,
+    // The workspace store's public surface; without a value the page is still starting.
+    get extensionManager() {
+      assert.ok(vueReady, 'Pinia-backed workspace store accessed before Vue mount');
+      return spinner === undefined ? undefined : { spinner };
+    },
   };
   const context = createContext({
+    ...browserPage(answers),
     window: { comfyAPI: apiBucketPresent ? { app: { app: appPresent ? app : undefined } } : undefined,
       SugarCubes: api ? {
         openLibrary: library ? () => {} : null,
@@ -214,6 +234,55 @@ test('a setup failure SugarCubes recorded on the document is a terminal failure'
   assert.deepEqual(await inspect({ setupDone: false, setupOutcome: 'loaded' }), { incomplete: 4096 });
 });
 
+const unloaded = failure('frontend_unavailable', "ComfyUI's page could not finish loading.");
+
+// ComfyUI asks for its nodes and extensions while it starts. When such a request gets no answer,
+// its start ends: the spinner it raised is lowered again and positionConversion never comes.
+test('a ComfyUI page whose own start ended without finishing is a terminal failure', async () => {
+  for (const graphReady of [true, false]) {
+    assert.deepEqual(await inspect({ graphReady, position: false, spinner: false,
+      api: false, forbidImport: true }), unloaded);
+  }
+});
+
+test('a ComfyUI page that is still starting stays an incomplete sample', async () => {
+  assert.deepEqual(await inspect({ position: false, spinner: true }), { incomplete: 4 });
+  assert.deepEqual(await inspect({ graphReady: false, spinner: true }), { incomplete: 1 });
+});
+
+test('a finished ComfyUI start is judged by SugarCubes alone', async () => {
+  assert.equal((await inspect({ spinner: false })).outcome.status, 'ready');
+  assert.deepEqual(await inspect({ spinner: false, api: false, forbidImport: true }), unavailable);
+});
+
+const answered = [['/assets/index-a.js', 200], ['/assets/main-b.css', 200], ['/api/users', 200]];
+
+test('a page that lost a file its code needs never starts, which is a terminal failure', async () => {
+  const waiting = { graphReady: false, vueReady: false, forbidImport: true };
+  for (const [lost, appPresent] of [['/assets/index-a.js', false], ['/assets/main-b.css', false],
+    ['/assets/GraphView-c.js', true], ['/api/users', true]]) {
+    const answers = [...answered, [lost, 0]];
+    assert.deepEqual(await inspect({ ...waiting, appPresent, answers }), unloaded, lost);
+    // The document is still loading its files: nothing is decided yet.
+    assert.deepEqual(await inspect({ ...waiting, appPresent, answers, complete: false }),
+      { incomplete: 1 | 2 }, lost);
+    // The same file asked for again and received.
+    assert.deepEqual(await inspect({ ...waiting, appPresent, answers: [...answers, [lost, 200]] }),
+      { incomplete: 1 | 2 }, lost);
+  }
+});
+
+test('files the start does not need decide nothing', async () => {
+  const waiting = { graphReady: false, vueReady: false, forbidImport: true };
+  for (const [lost, appPresent] of [['/user.css', false], ['/assets/GraphView-c.css', true],
+    ['/api/i18n', true], ['https://example.com/assets/x.js', true]]) {
+    assert.deepEqual(await inspect({ ...waiting, appPresent, answers: [...answered, [lost, 0]] }),
+      { incomplete: 1 | 2 }, lost);
+  }
+  assert.equal((await inspect({ answers: [...answered, ['/assets/late-d.js', 0]] })).outcome.status,
+    'ready');
+});
+
 // Load fixture extension modules the way ComfyUI 1.47's extension service does: import each
 // module, log and skip one that throws, run every registered setup, and only then assign
 // positionConversion. The real SAMPLE then inspects the page those modules produced.
@@ -233,6 +302,7 @@ async function inspectLoadedPage(sources) {
   const attributes = new Map();
   const window = { comfyAPI: { app: { app } } };
   const context = createContext({
+    ...browserPage(),
     window,
     document: {
       readyState: 'complete',

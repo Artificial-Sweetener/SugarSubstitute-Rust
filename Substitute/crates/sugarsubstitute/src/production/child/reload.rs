@@ -102,12 +102,13 @@ impl ProductionChild {
         })
     }
     /// Coalesce this exact native request without closing the backend/output/capture owners.
-    /// The Main replaced is the running one, or a replacement whose browser failed before its
-    /// page was shown. That second kind keeps the backend lease only while the application
+    /// The Main replaced is the running one, or a replacement whose browser died or whose page
+    /// could not be loaded before it was shown. That second kind keeps the backend lease only while the application
     /// admits another replacement; otherwise it fails the attempt like any failed page load.
     pub(super) fn request_reload(
         &mut self,
         identity: MainIdentity,
+        reason: MainReloadReason,
         prepared: Option<&PreparedChildStartup>,
     ) -> Result<()> {
         if self.shutdown.closing() {
@@ -144,8 +145,9 @@ impl ProductionChild {
             tracing::warn!(
                 operation = "frontend_unshown_replacement",
                 identity = ?identity,
+                ?reason,
                 admitted = lease.is_some(),
-                "A browser failed before its page was shown"
+                "A replacement window failed before its page was shown"
             );
             let Some(lease) = lease else {
                 // An attempt that is already failing or closing retires this Main itself.
@@ -154,9 +156,14 @@ impl ProductionChild {
                         identity.launch,
                         StartupObservation::Failed(StartupFailure::new(
                             StartupFailureCode::Presentation,
-                            Box::new(std::io::Error::other(
-                                "The browser failed before its page was shown",
-                            )),
+                            Box::new(std::io::Error::other(match reason {
+                                MainReloadReason::PageFailed => {
+                                    "The page could not be loaded before it was shown"
+                                }
+                                MainReloadReason::Navigation | MainReloadReason::ProcessFailed => {
+                                    "The browser failed before its page was shown"
+                                }
+                            })),
                         )),
                     ))?;
                 }
