@@ -26,6 +26,7 @@ from dataclasses import dataclass
 
 from ..cube_model import CubeDocument
 from ..cube_model.widget_values import WORKFLOW_WIDGET_VALUES_KEY
+from .boundary_lowering import boundary_marker
 from .errors import CubeLoweringError
 from .host_prompt import HostPrompt
 from .lowering_values import connection
@@ -130,16 +131,18 @@ def _bindings(
     """Map host names and stable document aliases to the same native endpoints."""
 
     result: list[BoundaryBinding] = []
-    active_prompt = prompt or {}
     document_inputs = (
         tuple(document.implementation.inputs) if document is not None else ()
     )
     for entry in _entries(instance, "inputs"):
-        targets = _marker_targets(active_prompt, entry.name)
-        if not targets:
-            targets = [
-                (execution_node_id(instance_id, f"@input:{entry.slot}"), entry.name)
-            ]
+        targets: Sequence[tuple[str, str | None]] = _marker_targets(
+            prompt or {}, entry.name
+        ) or [
+            (
+                execution_node_id(instance_id, f"@input:{entry.slot}"),
+                entry.name if prompt is None else None,
+            )
+        ]
         names = _aliases(entry.name, document_inputs, entry.slot)
         for binding_name in names:
             result.extend(
@@ -174,6 +177,7 @@ def _bindings(
                     node_id=node_id,
                     output_index=output_index,
                     value_type=entry.value_type,
+                    passed_input=boundary_marker(resolved),
                 )
             )
     return tuple(result)

@@ -109,6 +109,9 @@ class CubeOutputInstrumenter:
                         f"Cube '{instance_id}' output '{binding_name}' has no lowered source.",
                         instance_id=instance_id,
                     )
+                if binding.passed_input is not None:
+                    # Like a bypassed Cube, it made nothing of its own to show.
+                    continue
                 if binding.output_index is not None and binding.node_id not in result:
                     raise CubeInstrumentationError(
                         "execution.instrumentation.missing_output_node",

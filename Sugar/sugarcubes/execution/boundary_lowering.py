@@ -19,12 +19,56 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Mapping, MutableMapping
 
 from ..comfy.node_execution_mode import BYPASS_MODE, INACTIVE_MODES, NEVER_MODE
 from ..cube_model.runtime_references import BINDING_SENTINEL
 from .errors import CubeLoweringError
 from .models import BoundaryBinding, CubeBoundaryConnection, CubeTopology
+
+
+def follow_passed_inputs(
+    prompt: Mapping[str, Mapping[str, object]],
+    bindings: tuple[BoundaryBinding, ...],
+    topology: CubeTopology,
+) -> tuple[BoundaryBinding, ...]:
+    """Point each output that only hands on its Cube's input at what feeds that input.
+
+    The bindings are in topological order, so a chain of such Cubes ends at its first source. An
+    output stays unfed when the workflow alone does not tell what runs in front of the Cube.
+    """
+
+    output_index, input_index = _index_bindings(bindings)
+    edges = {
+        (edge.target_instance_id, edge.target_binding): edge for edge in topology.edges
+    }
+    followed: list[BoundaryBinding] = []
+    for binding in bindings:
+        if binding.passed_input is not None:
+            target = (binding.instance_id, binding.passed_input)
+            loose = topology.loose_sources.get(target)
+            source = (
+                _resolve_source(
+                    edges[target],
+                    prompt=prompt,
+                    output_index=output_index,
+                    input_index=input_index,
+                    topology=topology,
+                    seen=set(),
+                )
+                if target in edges
+                else None
+            )
+            if source is not None:
+                binding = replace(
+                    binding, node_id=source.node_id, output_index=source.output_index
+                )
+            elif loose is not None and loose[0] in prompt:
+                binding = replace(binding, node_id=loose[0], output_index=loose[1])
+            output_index[(binding.instance_id, binding.binding)] = binding
+        followed.append(binding)
+    return tuple(followed)
 
 
 def apply_topology_edges(
@@ -34,14 +78,7 @@ def apply_topology_edges(
 ) -> None:
     """Link lowered public endpoints exactly once per semantic target binding."""
 
-    output_index: dict[tuple[str, str], BoundaryBinding] = {}
-    input_index: dict[tuple[str, str], list[BoundaryBinding]] = {}
-    for binding in bindings:
-        key = (binding.instance_id, binding.binding)
-        if binding.direction == "output":
-            output_index[key] = binding
-        else:
-            input_index.setdefault(key, []).append(binding)
+    output_index, input_index = _index_bindings(bindings)
     edges_by_target: dict[tuple[str, str], list[CubeBoundaryConnection]] = {}
     for edge in topology.edges:
         edges_by_target.setdefault(
@@ -72,6 +109,25 @@ def apply_topology_edges(
             wire_boundary_target(prompt, source, target)
 
 
+def _index_bindings(
+    bindings: tuple[BoundaryBinding, ...],
+) -> tuple[
+    dict[tuple[str, str], BoundaryBinding],
+    dict[tuple[str, str], list[BoundaryBinding]],
+]:
+    """Index each public output and every target of each public input."""
+
+    outputs: dict[tuple[str, str], BoundaryBinding] = {}
+    inputs: dict[tuple[str, str], list[BoundaryBinding]] = {}
+    for binding in bindings:
+        key = (binding.instance_id, binding.binding)
+        if binding.direction == "output":
+            outputs[key] = binding
+        else:
+            inputs.setdefault(key, []).append(binding)
+    return outputs, inputs
+
+
 def omit_unconnected_boundary_markers(
     prompt: MutableMapping[str, dict[str, object]],
 ) -> None:
@@ -95,13 +151,21 @@ def boundary_marker_names(inputs: Mapping[str, object]) -> tuple[str, ...]:
     """Name the inputs that still stand for a public input nothing was wired to."""
 
     return tuple(
-        name
-        for name, value in inputs.items()
-        if isinstance(value, list)
+        name for name, value in inputs.items() if boundary_marker(value) is not None
+    )
+
+
+def boundary_marker(value: object) -> str | None:
+    """Name the public input a lowered value still stands for."""
+
+    if (
+        isinstance(value, list)
         and len(value) == 2
         and value[0] == BINDING_SENTINEL
         and isinstance(value[1], str)
-    )
+    ):
+        return value[1]
+    return None
 
 
 def _resolve_source(

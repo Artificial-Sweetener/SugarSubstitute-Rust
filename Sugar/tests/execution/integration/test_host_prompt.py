@@ -136,7 +136,7 @@ def test_a_cube_behind_a_reroute_receives_the_other_cubes_picture() -> None:
     """Name the source by its lowered id where ComfyUI names it by its own path."""
 
     workflow = _workflow(
-        second=True,
+        cubes=2,
         loose=[{"id": 90, "type": "Reroute", "inputs": [], "outputs": []}],
         links=[[5, 1, 0, 90, 0, "IMAGE"], [6, 90, 0, 2, 0, "IMAGE"]],
     )
@@ -402,6 +402,47 @@ def test_comfyui_is_asked_about_a_cube_output_nothing_feeds(cut: str) -> None:
     assert "value" not in cast(dict[str, object], sink["inputs"])
 
 
+@pytest.mark.parametrize("from_page", [True, False])
+@pytest.mark.parametrize("source", ["cube", "loose"])
+@pytest.mark.parametrize("way", ["bypassed", "wired"])
+def test_a_cube_that_only_passes_its_picture_on_is_followed(
+    way: str, source: str, from_page: bool
+) -> None:
+    """Run the next Cube on what feeds such a Cube, which has no picture of its own to show."""
+
+    workflow = _workflow(
+        cubes=3,
+        loose=[{"id": 90, "type": "ImageSource", "inputs": [], "outputs": []}],
+        links=[
+            [5, 1 if source == "cube" else 90, 0, 2, 0, "IMAGE"],
+            [6, 2, 0, 3, 0, "IMAGE"],
+        ],
+    )
+    definitions = cast(dict[str, list[dict[str, object]]], workflow["definitions"])
+    passing = definitions["subgraphs"][1]
+    if way == "bypassed":
+        cast(list[dict[str, object]], passing["nodes"])[0]["mode"] = 4
+    else:
+        passing["links"] = [_link(200, -10, -20)]
+    origin = ["1:20:7" if source == "cube" else "90", 0]
+    host_prompt: dict[str, dict[str, object]] = {
+        "1:20:7": {"class_type": "ImagePass", "inputs": {}},
+        "3:20:7": {"class_type": "ImagePass", "inputs": {"image": origin}},
+        "90": {"class_type": "ImageSource", "inputs": {}},
+    }
+
+    prepared = _prepare(workflow, host_prompt if from_page else None)
+
+    assert _inputs(prepared, "cube-c:image:inner")["image"] == [
+        "cube-a:image:inner" if source == "cube" else "90",
+        0,
+    ]
+    assert [identity.instance_id for identity in prepared.report.output_identities] == [
+        "cube-a",
+        "cube-c",
+    ]
+
+
 def test_a_prompt_of_another_workflow_is_refused() -> None:
     """Never run a prompt whose Cube nodes the workflow does not hold."""
 
@@ -430,15 +471,16 @@ def _inputs(prepared: PreparedCubeExecution, node_id: str) -> dict[str, object]:
 
 def _workflow(
     *,
-    second: bool = False,
+    cubes: int = 1,
     loose: list[Mapping[str, object]] | None = None,
     links: list[object] | None = None,
 ) -> dict[str, object]:
     """Save Cubes the way a page does: a wrapper in the Cube, a picture node in the wrapper."""
 
-    documents = {"cube-a": image_passthrough_document("A")}
-    if second:
-        documents["cube-b"] = image_passthrough_document("B")
+    documents = {
+        f"cube-{letter}": image_passthrough_document(letter.upper())
+        for letter in "abc"[:cubes]
+    }
     workflow = cube_workflow(documents, links=links or [], loose_nodes=loose or [])
     definitions = cast(dict[str, list[dict[str, object]]], workflow["definitions"])
     subgraphs = definitions["subgraphs"]

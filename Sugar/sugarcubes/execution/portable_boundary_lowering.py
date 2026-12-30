@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from ..cube_model.execution_identity import execution_node_id
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 
 from ..cube_model import CubeDocument
 from ..cube_model.boundary_types import BoundaryTypeLookup
@@ -70,7 +70,7 @@ def describe_document_bindings(
 ) -> tuple[BoundaryBinding, ...]:
     """Describe canonical boundaries and concrete active endpoints when available."""
 
-    prompt = prompt or {}
+    active = prompt or {}
     outputs = resolved_outputs or {}
     result: list[BoundaryBinding] = []
     implementation = document.implementation
@@ -82,9 +82,12 @@ def describe_document_bindings(
             (execution_node_id(instance_id, symbol), input_name)
             for symbol, input_name in input_targets(value)
         ]
-        concrete = [target for target in targets if target[0] in prompt]
-        concrete.extend(_marker_targets(prompt, binding))
-        selected = sorted(set(concrete)) or targets
+        concrete = [target for target in targets if target[0] in active]
+        concrete.extend(_marker_targets(active, binding))
+        selected: Sequence[tuple[str, str | None]] = sorted(set(concrete)) or [
+            (node_id, input_name if prompt is None else None)
+            for node_id, input_name in targets
+        ]
         candidates = {types.input_type(*target) for target in input_targets(value)} - {
             ""
         }

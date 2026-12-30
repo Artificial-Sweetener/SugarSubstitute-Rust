@@ -350,6 +350,30 @@ def test_bypass_rewires_compatible_resources_and_disabled_nodes_disappear() -> N
     assert _inputs(result.prompt["cube-a:consumer"])["model"] == ["cube-a:source", 0]
 
 
+def test_an_input_only_a_muted_node_takes_does_not_stop_the_run() -> None:
+    """Leave a connected input alone when nothing that runs inside the Cube asks for it."""
+
+    target = cube_document(
+        "Target",
+        nodes={
+            "muted": {"class_type": "ImagePass", "inputs": {"image": None}, "mode": 2},
+            "running": {"class_type": "ImagePass", "inputs": {"image": None}},
+        },
+        inputs={"input.image": {"kind": "input", "targets": [["muted", "image"]]}},
+        outputs={"output.image": ["running", 0]},
+    )
+    workflow = read_canonical_workflow(
+        cube_workflow(
+            {"cube-a": image_passthrough_document("A"), "cube-b": target},
+            links=[[1, 1, 0, 2, 0, "IMAGE"]],
+        )
+    )
+
+    result = NativeCubeWorkflowLowerer().lower(workflow, build_cube_topology(workflow))
+
+    assert set(result.prompt) == {"cube-a:image", "cube-b:running"}
+
+
 def test_outer_cube_bypass_is_a_typed_transparent_connection() -> None:
     """Match native Comfy bypass while keeping mode semantics in SugarCubes."""
 

@@ -26,6 +26,7 @@ from ..cube_model import CubeDocument, CubeSchemaError
 from ..workflow import CanonicalWorkflow
 from .boundary_lowering import (
     apply_topology_edges,
+    follow_passed_inputs,
     omit_unconnected_boundary_markers,
 )
 from .cube_document_lowering import CubeDocumentLowerer
@@ -109,16 +110,17 @@ class NativeCubeWorkflowLowerer:
             self._loose_nodes.lower(workflow, prompt, owners, definitions)
         else:
             host_prompt.add_loose_nodes(prompt, owners, definitions)
-        apply_topology_edges(prompt, tuple(bindings), topology)
+        followed = follow_passed_inputs(prompt, tuple(bindings), topology)
+        apply_topology_edges(prompt, followed, topology)
         if host_prompt is None:
-            self._mixed_edges.lower(workflow, prompt, owners, tuple(bindings), topology)
+            self._mixed_edges.lower(workflow, prompt, owners, followed, topology)
         else:
             host_prompt.connect_cubes(prompt)
         omit_unconnected_boundary_markers(prompt)
         return LoweringResult(
             prompt=prompt,
             node_owners=owners,
-            boundary_bindings=tuple(sorted(bindings, key=_binding_key)),
+            boundary_bindings=tuple(sorted(followed, key=_binding_key)),
             node_definitions=definitions,
         )
 

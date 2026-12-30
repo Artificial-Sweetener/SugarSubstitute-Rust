@@ -165,7 +165,11 @@ class ExecutionOutput:
 
 @dataclass(frozen=True)
 class BoundaryBinding:
-    """Map a public Cube boundary to its lowered prompt location."""
+    """Map a public Cube boundary to its lowered prompt location.
+
+    An input no running node takes has no input name, and an output nothing feeds has no output
+    index. ``passed_input`` names the public input an output only hands on.
+    """
 
     instance_id: str
     binding: str
@@ -174,6 +178,7 @@ class BoundaryBinding:
     input_name: str | None = None
     output_index: int | None = None
     value_type: str = ""
+    passed_input: str | None = None
 
     @property
     def endpoint(self) -> CubeBoundaryEndpoint:
