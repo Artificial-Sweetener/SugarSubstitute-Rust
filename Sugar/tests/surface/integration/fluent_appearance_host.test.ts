@@ -616,3 +616,48 @@ test('PhotoPro publishes Photoshop palette brightness to icon and surface consum
     document.documentElement.removeAttribute('style');
   }
 });
+
+test("reserves scrollbar space beside the wall's own margin after every change of style", () => {
+  const frames: FrameRequestCallback[] = [];
+  jest.spyOn(window, 'requestAnimationFrame').mockImplementation((frame) => frames.push(frame));
+  jest.spyOn(window, 'cancelAnimationFrame').mockImplementation((id) => {
+    frames[id - 1] = () => undefined;
+  });
+  let next = 0;
+  const settle = (): void => {
+    while (next < frames.length) frames[next++]!(0);
+  };
+  // The wall is narrower inside a styled surface than ComfyUI's own look leaves it.
+  const author = document.createElement('style');
+  author.textContent = `.sugarcubes-workflow-masonry { overflow:auto; padding-right:20px; }
+    [data-sc-style-surface].sugarcubes-workflow-masonry { padding-right:6px; }`;
+  document.head.append(author);
+  const wall = document.createElement('section');
+  wall.className = 'sugarcubes-workflow-masonry';
+  Object.defineProperties(wall, {
+    clientHeight: { value: 100 },
+    scrollHeight: { value: 900 },
+  });
+  document.body.append(wall);
+  const host = new AppearanceHost({
+    document,
+    app: {
+      ui: {
+        settings: {
+          addSetting: () => undefined,
+          getSettingValue: (key: string) => key === 'Comfy.VueNodes.Enabled',
+        },
+      },
+    },
+    reportError: jest.fn(),
+  });
+  host.setup();
+  for (const style of ['photopro', 'gimp', 'photopro'] as const) {
+    host.setStyle(style);
+    settle();
+    expect(wall.hasAttribute('data-sc-scroll-gutter')).toBe(true);
+    expect(wall.style.getPropertyValue('--sc-scrollbar-base-padding-right')).toBe('6px');
+  }
+  host.dispose();
+  author.remove();
+});

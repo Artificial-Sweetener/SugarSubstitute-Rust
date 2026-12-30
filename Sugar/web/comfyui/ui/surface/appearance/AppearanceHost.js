@@ -207,12 +207,14 @@ export class AppearanceHost {
             this.#options.document.head.append(this.#style);
         this.#refreshPalette();
         ensureOwnedControlAppearanceStyles(this.#options.document);
-        if (themed) {
-            this.#scrollbars.enable();
+        if (themed)
             this.#comboPopups.enable();
-        }
         this.#queue(this.#options.document.body);
         this.#schedule();
+        // A track is reserved beside a surface's own padding, which its mark decides: the frame that
+        // marks the surfaces is requested before the one that reads them.
+        if (themed)
+            this.#scrollbars.enable();
         refreshCubeTitleOpticalAlignment(this.#options.document);
     }
     /** Expose the underlying host theme, which remains live throughout the session. */
