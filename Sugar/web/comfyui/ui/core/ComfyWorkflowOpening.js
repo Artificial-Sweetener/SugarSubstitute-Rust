@@ -1,3 +1,4 @@
+import { optionalComfyGraphId } from '../graph/ComfyGraphIdentity.js';
 import { isRecord } from '../types/common.js';
 import { comfyExtensionManagerValue } from './ComfyExtensionManager.js';
 import { activeComfyWorkflow, comfyWorkflowFiles, savedWorkflowPath, availableComfyWorkflowTitle, rawComfyWorkflowStore, rawComfyOpenWorkflows, } from './ComfyWorkflowStore.js';
@@ -5,6 +6,10 @@ import { parseComfyWorkflowDocument, restoreComfyWorkflowBaseline, savedComfyWor
 /** A new serialized document never takes the name of a saved workflow in Comfy's lookup. */
 export function newComfyWorkflowTitle(app, title) {
     return availableComfyWorkflowTitle(workflowStore(app), title);
+}
+/** The path Comfy files a workflow of this title under. */
+function temporaryWorkflowPath(title) {
+    return 'workflows/' + title + '.json';
 }
 function workflowStore(app) {
     const manager = comfyExtensionManagerValue(app);
@@ -17,15 +22,38 @@ export async function openSerializedComfyWorkflow(app, graph, title) {
         throw new Error('The workflow has no graph.');
     return await openNewComfyDocument(app, graph, title, (_name, workflow) => workflow);
 }
-/** Preserve native file delegation on hosts without workflow tabs. */
-export function openEmbeddedComfyWorkflow(app, graph, title, args, delegate, intent) {
-    if (!workflowStore(app))
-        return delegate();
+/** The shown tab, when it holds this very document as it was opened and nobody edited it since. */
+function untouchedDocument(store, graph, title) {
+    const shown = activeComfyWorkflow(store);
+    if (!isRecord(shown) ||
+        shown.isTemporary !== true ||
+        shown.isModified === true ||
+        shown.path !== temporaryWorkflowPath(title))
+        return null;
+    const [held, opened] = [storedComfyWorkflowDocument(shown), graph].map((document) => optionalComfyGraphId(document));
+    return held === undefined || opened === undefined || held === opened ? shown : null;
+}
+/**
+ * Open a workflow file's document in a tab of its own. A file opened again onto its own untouched
+ * tab is loaded into that tab, as Comfy does by itself. Hosts without workflow tabs keep Comfy's
+ * file handling.
+ */
+export async function openEmbeddedComfyWorkflow(app, graph, title, args, delegate, intent) {
+    const store = workflowStore(app);
+    if (!store)
+        return await delegate();
     const [openSource, options] = args;
-    return openNewComfyDocument(app, graph, title, () => undefined, {
+    const loading = {
         openSource,
         deferWarnings: isRecord(options) ? options.deferWarnings : undefined,
-    }, intent);
+    };
+    const shown = untouchedDocument(store, graph, title);
+    if (!shown)
+        return await openNewComfyDocument(app, graph, title, () => undefined, loading, intent);
+    intent.requireCurrent();
+    await load(app, graph, shown, loading);
+    intent.opened(shown, () => workflowStore(app) === store && activeComfyWorkflow(store) === shown);
+    return undefined;
 }
 /** Reserve one native workflow and retain its canonical store object across activation. */
 export function reserveComfyWorkflow(store, graph, title) {
@@ -35,7 +63,7 @@ export function reserveComfyWorkflow(store, graph, title) {
     if (!Array.isArray(rows) || typeof create !== 'function' || typeof lookup !== 'function')
         throw new Error('Comfy workflow creation is unavailable.');
     const name = availableComfyWorkflowTitle(store, title);
-    const path = 'workflows/' + name + '.json';
+    const path = temporaryWorkflowPath(name);
     const allocated = Reflect.apply(create, store, [name + '.json', graph]);
     const find = () => Reflect.apply(lookup, store, [path]);
     const owned = find();

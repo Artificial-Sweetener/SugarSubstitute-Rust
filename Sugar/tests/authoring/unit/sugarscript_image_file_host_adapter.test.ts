@@ -24,6 +24,52 @@ import {
 } from '../../../frontend/comfyui/ui/sugarscript/SugarScriptImageFileHostAdapter.js';
 import type { PngArtifactInput } from '../../../frontend/comfyui/ui/sugarscript/PngSugarScriptArtifactReader.js';
 
+test('a picture dropped again onto its own untouched tab stays in that tab', async () => {
+  interface Tab {
+    path: string;
+    content: string;
+    isTemporary: boolean;
+    isModified: boolean;
+  }
+  const allocated = new Map<string, Tab>();
+  const workflow = {
+    activeWorkflow: null as Tab | null,
+    openWorkflows: [] as Tab[],
+    getWorkflowByPath: (path: string) => allocated.get(path),
+    createNewTemporary(name: string, graph: object): Tab {
+      const path = 'workflows/' + name;
+      const tab = { path, content: JSON.stringify(graph), isTemporary: true, isModified: false };
+      allocated.set(path, tab);
+      return tab;
+    },
+    closeWorkflow: jest.fn(async () => undefined),
+  };
+  const host = {
+    extensionManager: { workflow },
+    handleFile: jest.fn(async (_file: File) => undefined),
+    async loadGraphData(graph: object, _clean: boolean, _view: boolean, target: Tab) {
+      target.content = JSON.stringify(graph);
+      if (!workflow.openWorkflows.includes(target)) workflow.openWorkflows.push(target);
+      workflow.activeWorkflow = target;
+    },
+  };
+  createAdapter(host, async () => undefined).setup();
+  const drop = (id: string) =>
+    host.handleFile(pngFile(textChunk('workflow', JSON.stringify({ ...ordinaryWorkflow(), id }))));
+  const tabs = () => workflow.openWorkflows.map((tab) => tab.path);
+  await drop('first');
+  await drop('first');
+  expect(tabs()).toEqual(['workflows/recipe.json']);
+
+  // Another workflow under the same file name, and any edit, keep the tab as it is.
+  await drop('other');
+  expect(tabs()).toEqual(['workflows/recipe.json', 'workflows/recipe (2).json']);
+  workflow.activeWorkflow = workflow.openWorkflows[0]!;
+  workflow.activeWorkflow.isModified = true;
+  await drop('first');
+  expect(tabs()).toHaveLength(3);
+});
+
 test('native workflow failures restore the prior graph and close only the failed destination', async () => {
   const previous = { filename: 'Previous', content: JSON.stringify(ordinaryWorkflow()) };
   const sibling = { filename: 'Sibling', content: '{}' };
