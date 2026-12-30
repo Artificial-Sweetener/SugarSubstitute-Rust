@@ -3375,6 +3375,7 @@
     "product CSS custom property --sc-output-toolbar-height"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
     "owner import frontend/comfyui/ui/core/ToolbarSurface.ts"
   ],
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts": [
@@ -7767,7 +7768,9 @@
     "owner import frontend/comfyui/ui/core/ComfyTrackedDocument.ts",
     "owner import frontend/comfyui/ui/core/ComfyTrackedWorkflow.ts",
     "owner import frontend/comfyui/ui/core/ComfyWorkflowStore.ts",
-    "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts"
+    "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyGraphHistory.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyGraphSerialization.ts"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowComposition.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyGraphExtra.ts",

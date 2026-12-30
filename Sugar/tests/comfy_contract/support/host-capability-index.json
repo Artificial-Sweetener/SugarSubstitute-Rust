@@ -5623,6 +5623,9 @@
       "notify-and-observe-comfy-node-widget-changes",
       "resolve-the-workflow-root-of-a-native"
     ],
+    "notice-before-output-canvas": [
+      "locate-the-native-graph-canvas-panel"
+    ],
     "output-canvas-allocation": [
       "locate-the-native-graph-canvas-panel",
       "locate-the-native-graph-container-and-its"
@@ -7778,7 +7781,8 @@
       "bind-active-toolbar"
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts": [
-      "bind-active-toolbar"
+      "bind-active-toolbar",
+      "locate-the-native-graph-canvas-panel"
     ],
     "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts": [
       "clip-the-native-dom-widget-layer-at",
@@ -10554,7 +10558,9 @@
     "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts": [
       "access-the-native-graph-extra-metadata-slot",
       "acquire-the-application-root-workflow-graph",
+      "capture-native-workflow-from-selected-graph",
       "capture-the-native-workflow-tab-reorder-action",
+      "enter-and-finish-changes-on-the-native",
       "install-and-release-native-history-callbacks",
       "read-and-restore-native-tracked-graph-baseline",
       "read-the-native-workflow-tabs-in-host",
@@ -12156,7 +12162,8 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
-        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts"
+        "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+        "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Capture a native workflow from its selected graph",
       "operation": "observe",
@@ -13176,7 +13183,8 @@
         "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts",
         "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
         "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
-        "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts"
+        "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+        "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"
       ],
       "interaction": "Enter and finish changes on the native graph history",
       "operation": "invoke",
@@ -17057,6 +17065,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
+        "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
         "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
@@ -17069,7 +17078,8 @@
       "operation": "observe",
       "outcomes": {
         "required": [
-          "output-canvas-allocation"
+          "output-canvas-allocation",
+          "notice-before-output-canvas"
         ]
       },
       "safety": "read-only",
@@ -17081,10 +17091,13 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/graph/unit/comfy_graph_container.test.ts::a surface of ours stands between the graph and ComfyUI\u2019s own controls (their level: $chromeLevel)",
+          "tests/comfy_contract/integration/framed-graph-widget-clip.live.ts::ComfyUI shows its error notice in front of the output canvas",
           "tests/graph/unit/comfy_graph_container.test.ts::resolves chrome only under the native container ID and attaches pointer events to the class or immediate parent",
           "tests/comfy_contract/integration/workspace.live.ts::output canvas stays flush with the graph panel through a resize and releases the viewport"
         ],
         "contracts": [
+          "notice-before-output-canvas",
           "output-canvas-allocation"
         ]
       },

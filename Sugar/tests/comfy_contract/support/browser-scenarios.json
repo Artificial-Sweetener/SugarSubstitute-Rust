@@ -1,6 +1,7 @@
 [
   "Comfy Web overrides receive input independently of the sampler card",
   "ComfyUI itself explains why a run with Cubes was refused",
+  "ComfyUI shows its error notice in front of the output canvas",
   "Cube activation retains its native switch geometry, focus and checked presentation",
   "Cube picker opens the real catalog and cancels without editing the graph",
   "Cube placement uses the mounted drawing element for the viewport center before a pointer is recorded",
@@ -149,6 +150,7 @@
   "numeric and multiline edits retain their own visible field frames and release them with the theme",
   "opening a SugarCubes project selects its native tab and discarding it removes only that tab",
   "opening a masonry Cube suspends root presentation and Back restores the same native workflow",
+  "opening a workflow whose picture is still being checked leaves the previous tab its own draft",
   "output canvas stays flush with the graph panel through a resize and releases the viewport",
   "overlapping native cards mask only the covered surface and retain exposed sockets as native opacity changes",
   "overlapping workflow previews keep each saved document and graph on a fresh open",

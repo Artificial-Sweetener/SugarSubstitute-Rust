@@ -103,6 +103,7 @@
   "native-workflow-tab-reorder",
   "nested-model-selection-owner",
   "nested-subgraph-footer-ownership",
+  "notice-before-output-canvas",
   "output-canvas-allocation",
   "paint-fluent-contextmenu",
   "paint-fluent-menu",

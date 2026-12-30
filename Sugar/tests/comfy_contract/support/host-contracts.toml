@@ -7,6 +7,14 @@ assumption = "On each load an offscreen, disconnected image loader receives an e
 repair = "If editsBeforeReactivation drops from one to zero, inspect loadedGraphNode dispatch in the frontend's src/scripts/app.ts and ComfyInputBindings.loaded. Compare oldWire, staleRefreshes and restoredEdges across beforeConfigureGraph. Check restoredEdits and currentEdges after afterConfigureGraph, then removedEdits after native graph.remove."
 
 [[contract]]
+id = "workflow-draft-owner"
+evidence = { kind = "measured", states = [{ opened = "object", kept = "object" }], outcomes = [{ opened = "object", kept = "object" }] }
+test = "opening a workflow whose picture is still being checked leaves the previous tab its own draft"
+owners = ["frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts", "frontend/comfyui/ui/input_canvas/infrastructure/CanvasInputComposition.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"]
+assumption = "Comfy shows a loaded graph, waits for every extension's afterConfigureGraph, and only then makes the graph's tab the active one, while its delayed draft save stores the shown graph under the active tab. SugarCubes answers that hook without waiting for its pictures, so the opened tab becomes active at once and the edited previous tab finds its own graph again after a reload."
+repair = "If opened still names the previous tab, something in SugarCubes' afterConfigureGraph waits again: compare HostGraphConfigurationSequence.finish with loadGraphData in the frontend's src/scripts/app.ts. If only kept differs, compare persistCurrentWorkflow in useWorkflowPersistenceV2.ts with the tab it saves for."
+
+[[contract]]
 id = "retained-workflow-graph-adoption"
 evidence = { kind = "measured", states = [{ before = "object", blank = "object", after = "object", tab = "string", returnedToOriginal = "boolean", distinctRoots = "boolean" }], outcomes = [{ departed = "boolean", restored = "boolean", face = "number", open = "boolean" }] }
 test = "returning to a workflow tab keeps its Cube card and masonry working"
@@ -2370,6 +2378,14 @@ test = "queueing one authored scene from the projected prompt"
 owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts"]
 assumption = "Queue this scene on Night submits the universal and Night text once. The executed prompt and serialized widgets retain that text and exclude the Morning text."
 repair = "Compare the real prompt editor context action, direct queue payload, compiled text and native history widget values."
+
+[[contract]]
+id = "notice-before-output-canvas"
+evidence = { kind = "measured", states = [{ overlapsPane = "boolean", inFront = "boolean" }], outcomes = [{ overlapsPane = "boolean", inFront = "boolean" }] }
+test = "ComfyUI shows its error notice in front of the output canvas"
+owners = ["frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts", "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts"]
+assumption = "Comfy draws its notices, menus and panels in one direct child of the graph container. Older frontends number that layer (z-999); from 1.61 on the graph and that layer are two isolated layers without a number, the later one in front. SugarCubes mounts its workspace directly behind it, so a notice reaching over the output canvas stays readable and can be clicked."
+repair = "If inFront is false, list the graph container's children in order with their computed z-index and compare them with LiteGraphCanvasSplitterOverlay.vue and GraphCanvas.vue. Correct mountBehindGraphChrome, not the notice."
 
 [[contract]]
 id = "graph-widget-clip-edge"

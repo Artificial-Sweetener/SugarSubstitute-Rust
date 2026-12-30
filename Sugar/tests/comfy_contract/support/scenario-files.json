@@ -110,7 +110,8 @@
     "native-settings-panel-dispatch"
   ],
   "framed-graph-widget-clip.live.ts": [
-    "graph-widget-clip-edge"
+    "graph-widget-clip-edge",
+    "notice-before-output-canvas"
   ],
   "graph-extras.live.ts": [
     "shared-graph-extras"
@@ -706,6 +707,7 @@
     "reopened-document-initial-view"
   ],
   "workflow-input-restore.live.ts": [
+    "workflow-draft-owner",
     "workflow-input-restore"
   ],
   "workflow-persistence.live.ts": [

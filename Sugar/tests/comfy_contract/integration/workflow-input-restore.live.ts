@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify installed workflow lifecycle hooks across two native loads with reused node IDs. */
 import { expect, test } from '../support/LiveComfy.js';
-import { LINKED_IMAGES_WORKFLOW } from '../support/NativeWorkflow.js';
+import { LINKED_IMAGES_WORKFLOW, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
 test('reloading a workflow retires pending input notifications and tracks the restored loader once', async ({
@@ -163,3 +163,140 @@ test('reloading a workflow retires pending input notifications and tracks the re
   expect(measured.currentEdges).toEqual([]);
   expect(measured.removedEdits).toBe(0);
 });
+
+/** The parts of an open workflow this scenario reads through Comfy's own workflow store. */
+interface OpenWorkflow {
+  filename: string;
+  changeTracker: {
+    activeState: { nodes: { title?: string }[] };
+    captureCanvasState(): void;
+  } | null;
+  load(): Promise<unknown>;
+}
+
+/** Comfy's app as a workflow is opened in a tab of its own. */
+interface TabbedComfy {
+  loadGraphData(data: unknown, clean: boolean, view: boolean, name: string): Promise<void>;
+  rootGraph: { beforeChange(): void; afterChange(): void; nodes: ComfyNode[] };
+  extensionManager: {
+    workflow: { activeWorkflow: OpenWorkflow; openWorkflows: OpenWorkflow[] };
+  };
+}
+
+test(
+  'opening a workflow whose picture is still being checked leaves the previous tab its own draft',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    let answer = (): void => undefined;
+    const answered = new Promise<void>((done) => {
+      answer = done;
+    });
+    await page.route(
+      (address) =>
+        address.pathname.endsWith('/view') && address.search.includes('compatibility-held.png'),
+      async (route) => {
+        await answered;
+        await route.fulfill({ status: 200, contentType: 'image/png', body: '' });
+      },
+    );
+    const node = {
+      id: 1,
+      pos: [100, 100],
+      size: [300, 200],
+      flags: {},
+      order: 0,
+      mode: 0,
+      inputs: [],
+      properties: {},
+    };
+    const graph = (item: object) => ({
+      version: 0.4,
+      last_node_id: 1,
+      last_link_id: 0,
+      nodes: [{ ...node, ...item }],
+      links: [],
+      groups: [],
+      config: {},
+      extra: {},
+    });
+    const source = { kind: 'file', file: 'compatibility-held.png' };
+    const entry = { id: 'one', label: 'Image 1', source };
+    const image = { version: 2, field: 'image', files: [source.file], entries: [entry] };
+    await page.evaluate(
+      async ([previous, next]) => {
+        const { app } = await import('/scripts/app.js');
+        const comfy = app as unknown as TabbedComfy;
+        await comfy.loadGraphData(previous, true, true, 'Draft owner');
+        const { rootGraph, extensionManager } = comfy;
+        rootGraph.beforeChange();
+        rootGraph.nodes[0]!.widgets![0]!.value = 640;
+        rootGraph.afterChange();
+        extensionManager.workflow.activeWorkflow.changeTracker?.captureCanvasState();
+        // Comfy now owes the edited tab a delayed draft; the next workflow opens before it is due.
+        void comfy.loadGraphData(next, true, true, 'Held picture');
+      },
+      [
+        graph({
+          type: 'EmptyLatentImage',
+          title: 'Edited tab',
+          outputs: [{ name: 'LATENT', type: 'LATENT', links: null }],
+          widgets_values: [512, 512, 1],
+        }),
+        graph({
+          type: 'LoadImage',
+          title: 'Opened tab',
+          outputs: [
+            { name: 'IMAGE', type: 'IMAGE', links: null },
+            { name: 'MASK', type: 'MASK', links: null },
+          ],
+          properties: {
+            sugarcubes_canvas_images: {
+              version: 1,
+              fields: { image: { ...image, selected: entry.id } },
+            },
+          },
+          widgets_values: [source.file, 'image'],
+        }),
+      ],
+    );
+    const shown = () =>
+      page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const comfy = app as unknown as TabbedComfy;
+        const active = comfy.extensionManager.workflow.activeWorkflow;
+        return { tab: active.filename, graph: comfy.rootGraph.nodes[0]?.title ?? null };
+      });
+    const measured: { opened?: unknown; kept?: unknown } = {};
+    try {
+      // Comfy saves drafts under its active tab: that tab must follow the graph it shows even
+      // while the opened workflow's picture has not been answered for.
+      await expect
+        .poll(async () => {
+          measured.opened = await shown();
+          return measured.opened;
+        })
+        .toEqual({ tab: 'Held picture', graph: 'Opened tab' });
+      answer();
+      await waitForWorkflowRestore(page);
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await waitForWorkflowRestore(page);
+      measured.kept = await page.evaluate(async () => {
+        const { app } = await import('/scripts/app.js');
+        const comfy = app as unknown as TabbedComfy;
+        const titles: Record<string, string | null> = {};
+        for (const workflow of comfy.extensionManager.workflow.openWorkflows) {
+          if (!workflow.changeTracker) await workflow.load();
+          titles[workflow.filename] = workflow.changeTracker?.activeState.nodes[0]?.title ?? null;
+        }
+        return { owner: titles['Draft owner'], opened: titles['Held picture'] };
+      });
+      expect(measured.kept).toEqual({ owner: 'Edited tab', opened: 'Opened tab' });
+    } finally {
+      answer();
+      await info.attach('measured-host-state', {
+        body: JSON.stringify(measured),
+        contentType: 'application/json',
+      });
+    }
+  },
+);

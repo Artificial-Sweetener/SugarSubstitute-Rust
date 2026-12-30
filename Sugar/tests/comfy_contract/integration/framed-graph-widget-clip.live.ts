@@ -13,12 +13,12 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Prove the graph workspace clips Nodes 1.0 DOM widgets exactly at the graph's own bottom edge. */
+/** Prove where the output canvas and the graph lie among ComfyUI's own layers. */
 import { writeFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { ConditionLog, observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { expect, test } from '../support/LiveComfy.js';
-import { setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+import { command, setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 
 interface ClipGeometry {
   clip: string;
@@ -143,5 +143,41 @@ test(
       framed: expected,
       native: expected,
     });
+  },
+);
+
+test(
+  'ComfyUI shows its error notice in front of the output canvas',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'SugarCubes.OutputCanvas.Visible', false);
+    await command(page, 'SugarCubes.ToggleOutputCanvas');
+    await expect(page.locator('.sc-output-workspace-pane')).toBeVisible();
+    await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const graph = app.graph as unknown as { clear(): void; add(node: unknown): void };
+      graph.clear();
+      graph.add(window.LiteGraph!.createNode('PreviewImage'));
+    });
+    await command(page, 'Comfy.QueuePrompt');
+    const notice = page.getByTestId('error-overlay');
+    await expect(notice).toBeVisible();
+    // Comfy moves the notice into place, so its box is read once it lies still.
+    await notice.evaluate((element) =>
+      Promise.all(element.getAnimations({ subtree: true }).map((motion) => motion.finished)),
+    );
+    const observed = await notice.evaluate((element) => {
+      const box = element.getBoundingClientRect();
+      const pane = document.querySelector('.sc-output-workspace-pane')!.getBoundingClientRect();
+      const x = (Math.max(box.left, pane.left) + Math.min(box.right, pane.right)) / 2;
+      const top = document.elementFromPoint(x, box.top + box.height / 2);
+      return {
+        overlapsPane: box.left < pane.right && pane.left < box.right && pane.top < box.bottom,
+        inFront: !!top && element.contains(top),
+      };
+    });
+    await observeInstalledBehavior(info, observed, observed);
+    expect(observed).toEqual({ overlapsPane: true, inFront: true });
   },
 );

@@ -3256,6 +3256,7 @@ consumers = [
   "frontend/comfyui/ui/surface/NativeProjectedWidgetEdits.ts",
   "frontend/comfyui/ui/surface/NativeStoredFieldEdits.ts",
   "frontend/comfyui/ui/surface/appearance/ComfyNativeSeedControl.ts",
+  "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts",
 ]
 
 [[capability]]
@@ -4082,9 +4083,10 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["output-canvas-allocation"]
+outcomes.required = ["output-canvas-allocation", "notice-before-output-canvas"]
 consumers = [
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasFrameAllocation.ts",
+  "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceFrame.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyCanvasWorkspaceHost.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts",
   "frontend/comfyui/ui/surface/frame/GraphToolbarStyles.ts",
@@ -7966,6 +7968,7 @@ outcomes.required = ["native-document-graph-scope", "browser-direct-service-meta
 consumers = [
   "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
   "frontend/comfyui/ui/relations/RelationHostLifecycle.ts",
+  "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts",
 ]
 
 [[capability]]
