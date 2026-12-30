@@ -708,6 +708,7 @@
     "fluent-native-sampler-search"
   ],
   "workflow-history-keys.live.ts": [
+    "restored-history-step",
     "workflow-history-keys"
   ],
   "workflow-initial-view.live.ts": [

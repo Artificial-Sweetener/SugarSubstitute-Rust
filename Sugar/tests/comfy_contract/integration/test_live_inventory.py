@@ -4786,10 +4786,11 @@ def test_history_wrappers_own_the_canvas_and_tracker_slots(tmp_path: Path) -> No
         "declare const canvas:Record<string,unknown>, tracker:Record<string,unknown>;\n"
         "declare const key:'onBeforeChange'|'onAfterChange';\n"
         "canvas[key]; canvas.emitBeforeChange; canvas.emitAfterChange;\n"
-        "tracker.undoRedo; tracker.captureCanvasState;\n"
-        "const local={undoRedo(){},onAfterChange(){}}; local.undoRedo(); local.onAfterChange();\n"
+        "declare const walk:'undo'|'redo'; tracker.undoRedo; tracker.captureCanvasState; tracker[walk];\n"
+        "const local={undoRedo(){},undo(){},onAfterChange(){}}; local.undoRedo(); local.undo(); local.onAfterChange();\n"
         "interface GraphHookCanvas {onAfterChange?():void}; declare const typed:GraphHookCanvas;\n"
         "typed.onAfterChange?.();\n"
+        "declare const counts:Record<string,unknown>; counts.undo; counts.redo;\n"
     )
     rows = json.loads(
         subprocess.check_output(
@@ -4816,6 +4817,8 @@ def test_history_wrappers_own_the_canvas_and_tracker_slots(tmp_path: Path) -> No
         (canvas, 3, "emitAfterChange"),
         (tracker, 4, "undoRedo"),
         (tracker, 4, "captureCanvasState"),
+        (tracker, 4, "undo"),
+        (tracker, 4, "redo"),
         (canvas, 7, "onAfterChange"),
     }
 

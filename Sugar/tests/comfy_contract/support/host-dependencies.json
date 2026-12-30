@@ -508,6 +508,8 @@
     "host canvas history callback onAfterChange",
     "host canvas history callback onBeforeChange",
     "host history callback captureCanvasState",
+    "host history callback redo",
+    "host history callback undo",
     "host history callback undoRedo"
   ],
   "frontend/comfyui/ui/core/ComfyHostElementReset.ts": [

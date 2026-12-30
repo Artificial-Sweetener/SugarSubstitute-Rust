@@ -15,11 +15,25 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Check the undo and redo keys of ComfyUI's page beside a surface with a history of its own. */
 import { test, expect } from '../support/LiveComfy.js';
-import { loadWorkflow, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+import {
+  importIntoBlank,
+  loadWorkflow,
+  waitForWorkflowRestore,
+} from '../support/NativeWorkflow.js';
 
+interface Node {
+  pos: [number, number];
+  size: [number, number];
+  subgraph?: { _nodes: Node[] };
+}
 interface Host {
-  graph: { _nodes: unknown[]; add(node: unknown): void };
-  extensionManager: { workflow: { activeWorkflow: { changeTracker: { undoQueue: unknown[] } } } };
+  graph: { _nodes: Node[]; add(node: unknown): void };
+  extensionManager: {
+    command: { execute(id: string): Promise<unknown> };
+    workflow: {
+      activeWorkflow: { changeTracker: { undoQueue: unknown[]; redoQueue: unknown[] } };
+    };
+  };
 }
 
 test(
@@ -37,7 +51,9 @@ test(
       return {
         nodes: () => host.graph._nodes.length,
         steps: () => host.extensionManager.workflow.activeWorkflow.changeTracker.undoQueue.length,
-        add: () => host.graph.add(window.LiteGraph!.createNode('EmptyImage')),
+        add: () => {
+          host.graph.add(window.LiteGraph!.createNode('EmptyImage'));
+        },
         claim: (claims: boolean) => {
           if (claims) document.addEventListener('keydown', claimKey, true);
           else document.removeEventListener('keydown', claimKey, true);
@@ -79,6 +95,60 @@ test(
     await info.attach('measured-host-state', {
       contentType: 'application/json',
       body: JSON.stringify({ claimed, undone, redone: await nodes() }),
+    });
+    await workflow.dispose();
+  },
+);
+
+test(
+  'a click after undo keeps the redo of a workflow with a new Cube',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/Compatibility.cube" as Swatch',
+    );
+    const workflow = await page.evaluateHandle(async () => {
+      const { app } = await import('/scripts/app.js');
+      const host = app as unknown as Host;
+      const tracker = () => host.extensionManager.workflow.activeWorkflow.changeTracker;
+      return {
+        steps: () => [tracker().undoQueue.length, tracker().redoQueue.length],
+        // A Cube file may hold a node smaller than its content; ComfyUI enlarges it at every load.
+        shrink: () => {
+          host.graph._nodes[0]!.subgraph!._nodes[0]!.size = [1, 1];
+        },
+        move: () => {
+          host.graph._nodes[0]!.pos = [host.graph._nodes[0]!.pos[0] + 40, 90];
+        },
+        // The command ends once ComfyUI has loaded the step; a click before that records nothing.
+        walk: async (command: 'Comfy.Undo' | 'Comfy.Redo') => {
+          await host.extensionManager.command.execute(command);
+        },
+      };
+    });
+    const steps = () => workflow.evaluate((w) => w.steps());
+    // ComfyUI records what changed at the end of a click, here one on the empty canvas.
+    const view = page.viewportSize()!;
+    const click = () => page.mouse.click(view.width / 4, (view.height * 3) / 4);
+    await workflow.evaluate((w) => w.shrink());
+    await click();
+    const [placed] = await steps();
+    await workflow.evaluate((w) => w.move());
+    await click();
+    await expect.poll(steps, { message: 'S201: the move is a step' }).toEqual([placed! + 1, 0]);
+
+    await workflow.evaluate((w) => w.walk('Comfy.Undo'));
+    expect(await steps(), 'S201: undo takes the move back').toEqual([placed, 1]);
+    await click();
+    const clicked = await steps();
+    expect(clicked, 'S201: loading the step again is nobody’s edit').toEqual([placed, 1]);
+    await workflow.evaluate((w) => w.walk('Comfy.Redo'));
+    expect(await steps(), 'S201: the move can be redone').toEqual([placed! + 1, 0]);
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ placed, clicked }),
     });
     await workflow.dispose();
   },

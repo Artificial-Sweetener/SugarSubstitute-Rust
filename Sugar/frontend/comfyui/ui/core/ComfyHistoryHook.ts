@@ -23,8 +23,10 @@ type HistorySlot =
   | 'emitBeforeChange'
   | 'emitAfterChange'
   | 'undoRedo'
+  | 'undo'
+  | 'redo'
   | 'captureCanvasState';
-type Notification = (this: unknown, ...args: unknown[]) => unknown;
+export type Notification = (this: unknown, ...args: unknown[]) => unknown;
 
 /** Pair the validated original with an installation that can release only its own callback. */
 export interface HistoryHook {

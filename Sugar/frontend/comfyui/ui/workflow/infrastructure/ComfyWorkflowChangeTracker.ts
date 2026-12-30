@@ -20,7 +20,11 @@ import {
   setComfyGraphExtra,
 } from '../../graph/ComfyGraphExtra.js';
 import { keyClaimed } from '../../core/ClaimedKeys.js';
-import { comfyStepRecorder, prepareHistoryHook } from '../../core/ComfyHistoryHook.js';
+import {
+  comfyStepRecorder,
+  prepareHistoryHook,
+  type Notification,
+} from '../../core/ComfyHistoryHook.js';
 import {
   comfyTrackedGraph,
   parseComfyWorkflowDocument,
@@ -39,8 +43,8 @@ import { WORKFLOW_VIEW_EXTRA, type WorkflowViewKind } from './ComfyWorkflowViewD
 
 /**
  * Own SugarCubes' contact with Comfy's workflow change tracker: shortcuts another surface claimed
- * stay out of workflow history, and the view a workflow records is written without becoming a
- * step in that history.
+ * stay out of workflow history, a restored step stays the step it was, and the view a workflow
+ * records is written without becoming a step in that history.
  *
  * Comfy listens for keys on the window in the capture phase, before any surface inside the
  * document, and walks workflow history a frame later whatever that surface did with the key. A
@@ -48,6 +52,11 @@ import { WORKFLOW_VIEW_EXTRA, type WorkflowViewKind } from './ComfyWorkflowViewD
  * the workflow would then be rolled back as well, reloading the graph underneath the surface. The
  * adapter wraps the history owner's shortcut entry point once per tracker class so a claimed
  * shortcut is reported as handled and changes nothing.
+ *
+ * Comfy 0.29 also takes the stored copy as the current one after undo or redo, though loading it
+ * completed the graph: it gives the nodes inside a newly placed Cube their order and size. The
+ * next click would find that difference, record it as an edit and drop every step that could be
+ * redone. The graph as it was loaded is therefore taken as the restored step.
  */
 export class ComfyWorkflowChangeTracker {
   readonly #wrapped = new Map<UnknownRecord, () => void>();
@@ -68,14 +77,17 @@ export class ComfyWorkflowChangeTracker {
     this.#active = true;
     // Comfy's own listener is registered first, and defers its history walk to the next frame,
     // so adopting the active tracker here always precedes that walk.
-    this.window.addEventListener('keydown', this.#adopt, true);
+    // A press is adopted as well, because a menu command walks history without a key.
+    for (const type of ['keydown', 'pointerdown'])
+      this.window.addEventListener(type, this.#adopt, true);
   }
 
   /** Restore every tracker class this adapter wrapped. */
   dispose(): void {
     if (!this.#active) return;
     this.#active = false;
-    this.window.removeEventListener('keydown', this.#adopt, true);
+    for (const type of ['keydown', 'pointerdown'])
+      this.window.removeEventListener(type, this.#adopt, true);
     for (const release of [...this.#wrapped.values()].reverse()) {
       try {
         release();
@@ -94,28 +106,68 @@ export class ComfyWorkflowChangeTracker {
   readonly #adopt = (): void => {
     const prototype = this.#trackerClass();
     if (!prototype || this.#wrapped.has(prototype)) return;
+    const releases: (() => void)[] = [];
+    let installed = true;
+    const wrap = (
+      key: 'undoRedo' | 'undo' | 'redo',
+      around: (original: Notification) => Notification,
+    ): boolean => {
+      const hook = prepareHistoryHook(prototype, key);
+      const { original } = hook;
+      if (!original) return false;
+      const wrapped = around(original);
+      releases.push(
+        hook.install(function (this: unknown, ...args: unknown[]): unknown {
+          return (installed ? wrapped : original).apply(this, args);
+        }),
+      );
+      return true;
+    };
+    const release = (): void => {
+      installed = false;
+      for (const undo of releases.splice(0).reverse()) undo();
+    };
+    const settle = this.#settleRestored;
+    const settled = (from: 'undoQueue' | 'redoQueue') => (original: Notification) =>
+      function (this: unknown, ...args: unknown[]): unknown {
+        const queue = isRecord(this) ? this[from] : null;
+        const stored: unknown = Array.isArray(queue) ? queue.at(-1) : undefined;
+        const walk = original.apply(this, args);
+        if (!isRecord(stored) || !(walk instanceof Promise)) return walk;
+        return walk.then((result: unknown) => {
+          settle(this, stored);
+          return result;
+        });
+      };
     try {
-      const hook = prepareHistoryHook(prototype, 'undoRedo');
-      const original = hook.original;
-      if (!original) {
+      const guarded = wrap(
+        'undoRedo',
+        (original) =>
+          function (this: unknown, ...args: unknown[]): unknown {
+            return keyClaimed(args[0]) ? Promise.resolve(true) : original.apply(this, args);
+          },
+      );
+      if (!guarded) {
         if (!this.#reported)
           this.report(new TypeError('Comfy workflow history shortcuts are unavailable.'));
         this.#reported = true;
         return;
       }
-      let installed = true;
-      const release = hook.install(function guarded(this: unknown, ...args: unknown[]): unknown {
-        if (installed && keyClaimed(args[0])) return Promise.resolve(true);
-        return original.apply(this, args);
-      });
-      this.#wrapped.set(prototype, () => {
-        installed = false;
-        release();
-      });
+      wrap('undo', settled('undoQueue'));
+      wrap('redo', settled('redoQueue'));
+      this.#wrapped.set(prototype, release);
     } catch (error) {
+      release();
       if (!this.#reported) this.report(error);
       this.#reported = true;
     }
+  };
+
+  /** Take the graph Comfy loaded for a stored step as that step, where Comfy kept the stored copy. */
+  readonly #settleRestored = (tracker: unknown, stored: UnknownRecord): void => {
+    const workflow = this.#workflow();
+    if (!workflow || checkedWorkflowTracker(workflow) !== tracker || !isRecord(tracker)) return;
+    if (comfyTrackedGraph(tracker) === stored) this.#take(tracker, workflow.isModified === true);
   };
 
   /**
@@ -169,22 +221,39 @@ export class ComfyWorkflowChangeTracker {
     const workflow = this.#workflow();
     const tracker = checkedWorkflowTracker(workflow);
     const recordStep = tracker && comfyStepRecorder(tracker);
-    const graph = isRecord(this.app)
-      ? (comfyApplicationRootGraph(this.app) as ComfyGraph | null)
-      : null;
-    if (!workflow || !recordStep || !graph || typeof tracker.updateModified !== 'function') {
+    if (
+      !workflow ||
+      !recordStep ||
+      !this.#graph() ||
+      typeof tracker.updateModified !== 'function'
+    ) {
       write();
       return;
     }
     recordStep();
     const unsaved = workflow.isModified === true;
     write();
-    const document = parseComfyWorkflowDocument(JSON.stringify(optionalComfyGraphSnapshot(graph)));
-    if (!document) return;
+    if (this.#take(tracker, unsaved)) announceComfyGraphEdit(edited);
+  }
+
+  /**
+   * Take the shown graph as the workflow's recorded state, without a step. A workflow with nothing
+   * unsaved stays that way.
+   */
+  #take(tracker: UnknownRecord, unsaved: boolean): boolean {
+    const graph = this.#graph();
+    const document =
+      graph && parseComfyWorkflowDocument(JSON.stringify(optionalComfyGraphSnapshot(graph)));
+    if (!document || typeof tracker.updateModified !== 'function') return false;
     setComfyTrackedGraph(tracker, document);
     if (!unsaved) setComfyTrackedBaseline(tracker, document);
     Reflect.apply(tracker.updateModified, tracker, []);
-    announceComfyGraphEdit(edited);
+    return true;
+  }
+
+  /** The root graph of the workflow shown. */
+  #graph(): ComfyGraph | null {
+    return isRecord(this.app) ? (comfyApplicationRootGraph(this.app) as ComfyGraph | null) : null;
   }
 
   /** The workflow whose graph is shown. */

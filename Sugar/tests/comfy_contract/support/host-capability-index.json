@@ -1386,6 +1386,12 @@
     "host history callback captureCanvasState": [
       "install-and-release-native-history-callbacks"
     ],
+    "host history callback redo": [
+      "install-and-release-native-history-callbacks"
+    ],
+    "host history callback undo": [
+      "install-and-release-native-history-callbacks"
+    ],
     "host history callback undoRedo": [
       "install-and-release-native-history-callbacks"
     ],
@@ -5868,6 +5874,9 @@
     ],
     "renderer-styles": [
       "resolve-and-observe-the-native-node-renderer"
+    ],
+    "restored-history-step": [
+      "install-and-release-native-history-callbacks"
     ],
     "retained-workflow-graph-adoption": [
       "register-the-sugarcubes-ui-lifecycle"
@@ -15506,6 +15515,7 @@
       "outcomes": {
         "required": [
           "native-mixed-workflow-history",
+          "restored-history-step",
           "workflow-history-keys"
         ]
       },
@@ -15517,15 +15527,20 @@
         "host canvas history callback onAfterChange",
         "host canvas history callback onBeforeChange",
         "host history callback captureCanvasState",
+        "host history callback redo",
+        "host history callback undo",
         "host history callback undoRedo"
       ],
       "proof": {
         "fixtures": [
           "tests/surface/integration/native_workflow_history.test.ts::a late canvas completion balances its own tracker without capturing the replacement document",
-          "tests/comfy_contract/integration/native-canvas-replacement.live.ts::overlapping native history notifications record one undoable edit and finish on the workflow that began it"
+          "tests/comfy_contract/integration/native-canvas-replacement.live.ts::overlapping native history notifications record one undoable edit and finish on the workflow that began it",
+          "tests/workflow/unit/restored_history_step.test.ts::a click after undo keeps the redo, whatever loading made of the restored step",
+          "tests/comfy_contract/integration/workflow-history-keys.live.ts::a click after undo keeps the redo of a workflow with a new Cube"
         ],
         "contracts": [
           "native-mixed-workflow-history",
+          "restored-history-step",
           "workflow-history-keys"
         ]
       },

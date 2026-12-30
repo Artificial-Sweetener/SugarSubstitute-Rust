@@ -81,22 +81,24 @@ export function nativeGraphHistoryReceiver(
   );
 }
 
+/** The notifications Comfy's canvas sends around one edit. */
+const CANVAS_HISTORY = ['onBeforeChange', 'onAfterChange', 'emitBeforeChange', 'emitAfterChange'];
+/** The methods of Comfy's workflow change tracker that record a step or walk the recorded ones. */
+const TRACKER_HISTORY = ['undoRedo', 'undo', 'redo', 'captureCanvasState'];
+
+/** Other records carry an undo and a redo as well, so those two count on a history owner only. */
+function historyWalkOwner(receiver: ts.Node): boolean {
+  return ts.isIdentifier(receiver) && /^(?:owner|prototype|\w*tracker)$/i.test(receiver.text);
+}
+
 /** Keep canvas callbacks, subgraph observers and transaction methods with their distinct owners. */
 export function nativeHistoryMember(
   checker: ts.TypeChecker,
   receiver: ts.Node,
   name: string,
 ): string | null {
-  if (
-    [
-      'onBeforeChange',
-      'onAfterChange',
-      'emitBeforeChange',
-      'emitAfterChange',
-      'undoRedo',
-      'captureCanvasState',
-    ].includes(name)
-  ) {
+  if ((name === 'undo' || name === 'redo') && !historyWalkOwner(receiver)) return null;
+  if (CANVAS_HISTORY.includes(name) || TRACKER_HISTORY.includes(name)) {
     const type = checker.getNonNullableType(checker.getTypeAtLocation(receiver));
     const member = type.getProperty(name);
     if (
@@ -118,7 +120,7 @@ export function nativeHistoryMember(
         type.getStringIndexType() &&
         (name !== 'onAfterChange' || !nativeGraphHistoryReceiver(checker, receiver)))
     ) {
-      return name === 'undoRedo' || name === 'captureCanvasState'
+      return TRACKER_HISTORY.includes(name)
         ? 'host history callback'
         : 'host canvas history callback';
     }

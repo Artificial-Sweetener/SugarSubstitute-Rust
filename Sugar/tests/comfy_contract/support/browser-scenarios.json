@@ -29,6 +29,7 @@
   "a SugarScript import places its Cube at the last native canvas pointer after zoom and pan",
   "a background model refresh offers a newly installed checkpoint without a host notification",
   "a catalog refresh offers a newly installed checkpoint on the already mounted loader",
+  "a click after undo keeps the redo of a workflow with a new Cube",
   "a closed projected native card hides the host slot container while its adjacent graph card keeps its sockets",
   "a focused legacy Cube text field retains its value while the native canvas is read-only",
   "a focused projected prompt scrolls on wheel while the native graph keeps its zoom",

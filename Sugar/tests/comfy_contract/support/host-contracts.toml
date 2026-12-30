@@ -4325,3 +4325,11 @@ test = "the undo and redo keys walk the workflow unless a surface claimed the ke
 owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts", "frontend/comfyui/ui/core/ClaimedKeys.ts"]
 assumption = "S200. ComfyUI hears undo and redo on its window before any surface of the page and hands the key to its change tracker's undoRedo a frame later. From frontend 1.61 it prevents the key's default itself, so only a claim of the surface that took the key keeps the workflow from being walked."
 repair = "Press Ctrl+Z on a workflow with one step. If nothing is undone, read undoRedo and the keydown listener of changeTracker.ts and see what ComfyWorkflowChangeTracker's guard answers for that key. If a claimed key still walks the workflow, ComfyUI no longer calls undoRedo with the key's own event."
+
+[[contract]]
+id = "restored-history-step"
+evidence = { kind = "measured", states = [{ placed = "number", clicked = "array" }] }
+test = "a click after undo keeps the redo of a workflow with a new Cube"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"]
+assumption = "S201. Loading a recorded step completes its graph, such as the order and size of the nodes inside a new Cube. ComfyUI 0.29 keeps the stored copy as the current one after undo and redo; later versions keep the loaded graph. Either way the next click must find nothing to record, because a recorded step drops the redo."
+repair = "Undo an edit of a workflow with a new Cube, click and compare the last entry of undoQueue with activeState: the fields that differ are what loading changed. Read undo, redo and updateState of changeTracker.ts and see whether activeState is still the stored entry when ComfyWorkflowChangeTracker looks at it."
