@@ -62,6 +62,8 @@ export function createWorkflowCanvasComposition(
     logger: Pick<Console, 'error' | 'warn'>;
     /** Create a ComfyUI node outside every graph, or null when ComfyUI cannot. */
     createNode: (type: string) => ComfyNode | null;
+    /** Write what a loaded workflow takes up by itself in `graph`, as part of what Comfy loaded. */
+    amendWorkflow(graph: ComfyNode['graph'], write: () => void): void;
     /** Show a non-blocking notification through the product's toast owner. */
     notify(severity: 'error' | 'warn', title: string, message: string): void;
   },
@@ -172,6 +174,8 @@ export function createWorkflowCanvasComposition(
     workflowHost: () => workflowExecution.canvases.workflowHost(),
     workflowPeers: () => workflowExecution.peerWorkflowStates(),
     commitWorkflow: () => workflowExecution.commitLoadedWorkflowState(),
+    workflowLoaded: () => workflowExecution.sessions.settled(),
+    amendWorkflow: options.amendWorkflow,
     accent: () => workflowFields.appearance.palette.theme.color,
     subscribeAccent: (listener) => workflowFields.appearance.palette.subscribe(listener),
     notice: (title, message) => options.notify('warn', title, message),

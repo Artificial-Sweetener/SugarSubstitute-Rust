@@ -133,7 +133,8 @@ test('defaults to live canvas selection, retains explicit sources during reorder
   });
   f.node.properties = { sugarcubes_canvas_masks: original };
   expect(f.binding.state.entries.map((entry) => entry.id)).toEqual([first, second]);
-  expect(f.node.graph?.beforeChange).toHaveBeenCalledTimes(4);
+  // Three edits of the person's; the source the loader took up by itself is announced, no step.
+  expect(f.node.graph?.beforeChange).toHaveBeenCalledTimes(3);
   expect(f.node.graph?.afterChange).toHaveBeenCalledTimes(4);
   f.binding.dispose();
   f.previews.dispose();

@@ -41,6 +41,8 @@ import { ComfyInputPreparation } from '../../../frontend/comfyui/ui/input_canvas
 import { ComfyInputLoaders } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputLoaders.js';
 
 import { ComfyInputReturnPreparation } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputReturnPreparation.js';
+import { announceComfyGraphEdit } from '../../../frontend/comfyui/ui/graph/ComfyGraphHistory.js';
+import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
 export const sourceDocument = { id: 'doc', geometryRevision: 'geometry', width: 3, height: 2 };
 export const sourceCoverage = encodeCanvasRaster(
@@ -198,6 +200,12 @@ export function sourceMaskFixture(observesChanges = true) {
       report,
       verifyFile: async () => true,
       verifiedFile: () => true,
+      loaded: () => Promise.resolve(),
+      /** Comfy tells the graph's observers and records no step. */
+      amend: (graph: ComfyNode['graph'], write: () => void) => {
+        write();
+        announceComfyGraphEdit(graph);
+      },
     },
   };
 }

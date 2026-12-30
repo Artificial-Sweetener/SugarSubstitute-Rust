@@ -111,6 +111,8 @@ function fixture() {
     legacy: { read: async () => null },
     verifyFile: async () => true,
     verifiedFile: () => true,
+    loaded: () => Promise.resolve(),
+    amend: (_graph, write) => write(),
     report,
   });
   const associations = new ComfyInputAssociations(

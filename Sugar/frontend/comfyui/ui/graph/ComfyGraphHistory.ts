@@ -24,6 +24,13 @@ export function announceComfyGraphChange(graph: UnknownRecord | null | undefined
   if (typeof after === 'function') after.call(graph);
 }
 
+/** Tell the observers of an edited graph, and of the workflow root holding it, without an undo step. */
+export function announceComfyGraphEdit(graph: UnknownRecord | null | undefined): void {
+  announceComfyGraphChange(graph);
+  const root = graph ? comfyRootGraph(graph) : null;
+  if (root !== graph) announceComfyGraphChange(root);
+}
+
 /** Resolve both graph capabilities at setup, then dispatch to the current method on each original receiver. */
 export function captureComfyGraphHistory(readGraph: () => UnknownRecord) {
   return {

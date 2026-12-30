@@ -139,6 +139,18 @@ export class WorkflowSessionStore {
     this.#publish();
   }
 
+  /** Resolve once no graph load is running: at once when none is. */
+  settled(): Promise<void> {
+    if (this.#pending.size === 0) return Promise.resolve();
+    return new Promise((resolve) => {
+      const stop = this.subscribe(({ loading }) => {
+        if (loading) return;
+        stop();
+        resolve();
+      });
+    });
+  }
+
   /** Observe session changes through an explicitly disposable application boundary. */
   subscribe(listener: (snapshot: WorkflowSessionSnapshot) => void): () => void {
     this.#listeners.add(listener);

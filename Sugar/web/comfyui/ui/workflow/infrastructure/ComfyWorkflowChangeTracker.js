@@ -15,10 +15,12 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Own every SugarCubes contact with Comfy's workflow change tracker. */
 import { COMFY_GRAPH_EXTRA, comfyGraphExtra, setComfyGraphExtra, } from '../../graph/ComfyGraphExtra.js';
-import { prepareHistoryHook } from '../../core/ComfyHistoryHook.js';
-import { comfyTrackedGraph, setComfyTrackedGraph } from '../../core/ComfyTrackedDocument.js';
+import { comfyStepRecorder, prepareHistoryHook } from '../../core/ComfyHistoryHook.js';
+import { comfyTrackedGraph, parseComfyWorkflowDocument, setComfyTrackedBaseline, setComfyTrackedGraph, } from '../../core/ComfyTrackedDocument.js';
 import { checkedWorkflowTracker } from '../../core/ComfyTrackedWorkflow.js';
 import { comfyApplicationRootGraph } from '../../core/ComfyApplicationGraph.js';
+import { announceComfyGraphEdit } from '../../graph/ComfyGraphHistory.js';
+import { optionalComfyGraphSnapshot } from '../../graph/ComfyGraphSerialization.js';
 import { comfyExtensionManager } from '../../core/ComfyExtensionManager.js';
 import { activeComfyWorkflowOr, comfyWorkflowStoreOr } from '../../core/ComfyWorkflowStore.js';
 import { isRecord } from '../../types/common.js';
@@ -147,12 +149,45 @@ export class ComfyWorkflowChangeTracker {
         Reflect.apply(tracker.updateModified, tracker, []);
         return true;
     }
-    /** The active workflow's history owner. */
-    #tracker() {
+    /**
+     * Write what a loaded workflow takes up by itself, such as its restored input pictures, into the
+     * workflow as Comfy loaded it. It is nobody's edit: undo has no step for it, and a workflow with
+     * nothing unsaved stays that way. An edit made before it is recorded first, as its own step;
+     * one that is still open records this with it when it ends.
+     */
+    amend(edited, write) {
+        const workflow = this.#workflow();
+        const tracker = checkedWorkflowTracker(workflow);
+        const recordStep = tracker && comfyStepRecorder(tracker);
+        const graph = isRecord(this.app)
+            ? comfyApplicationRootGraph(this.app)
+            : null;
+        if (!workflow || !recordStep || !graph || typeof tracker.updateModified !== 'function') {
+            write();
+            return;
+        }
+        recordStep();
+        const unsaved = workflow.isModified === true;
+        write();
+        const document = parseComfyWorkflowDocument(JSON.stringify(optionalComfyGraphSnapshot(graph)));
+        if (!document)
+            return;
+        setComfyTrackedGraph(tracker, document);
+        if (!unsaved)
+            setComfyTrackedBaseline(tracker, document);
+        Reflect.apply(tracker.updateModified, tracker, []);
+        announceComfyGraphEdit(edited);
+    }
+    /** The workflow whose graph is shown. */
+    #workflow() {
         const manager = comfyExtensionManager(this.app, null);
         const store = manager ? comfyWorkflowStoreOr(manager, null) : null;
         const workflow = store ? activeComfyWorkflowOr(store, null) : null;
-        return checkedWorkflowTracker(workflow);
+        return isRecord(workflow) ? workflow : null;
+    }
+    /** The active workflow's history owner. */
+    #tracker() {
+        return checkedWorkflowTracker(this.#workflow());
     }
     /** The class of the active workflow's history owner, shared by every open workflow. */
     #trackerClass() {

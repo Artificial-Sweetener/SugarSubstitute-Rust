@@ -24,6 +24,7 @@ import { ComfyInputSourceDefaults } from './ComfyInputSourceDefaults.js';
 import { ComfyInputLoaders } from './ComfyInputLoaders.js';
 import { ComfyInputPreparation } from './ComfyInputPreparation.js';
 import { MasonryInputHost } from './MasonryInputHost.js';
+import type { ComfyInputBindingPorts } from './ComfyInputBinding.js';
 import { ComfyInputBindings } from './ComfyInputBindings.js';
 import { BrowserInputPreviews } from './BrowserInputPreviews.js';
 import { BrowserInputRasters } from './BrowserInputRasters.js';
@@ -51,6 +52,10 @@ export interface CanvasInputHostOptions {
   workflowPeers(): readonly unknown[];
   /** Record the active workflow's graph in its change tracker. */
   commitWorkflow(): void;
+  /** Resolve once Comfy has finished loading the shown workflow. */
+  workflowLoaded(): Promise<void>;
+  /** Write what a loaded workflow takes up by itself in `graph`, as part of what Comfy loaded. */
+  amendWorkflow: ComfyInputBindingPorts['amend'];
   /** Theme accent that input masks, and the prompt separators of their regions, rotate from. */
   accent(): string;
   /** Observe theme accent changes. */
@@ -75,7 +80,7 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
   define(definitions: unknown): void;
   setup(): void;
   beforeConfigureGraph(): void;
-  afterConfigureGraph(): Promise<void>;
+  afterConfigureGraph(): void;
 } {
   const { document, host, legacyHost, report } = options;
   const loaders = new ComfyInputLoaders();
@@ -113,6 +118,8 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
     legacy,
     verifyFile: (file) => assets.verify(file),
     verifiedFile: (file) => assets.verified(file),
+    loaded: options.workflowLoaded,
+    amend: options.amendWorkflow,
     report,
   });
   const associations = new ComfyInputAssociations(
@@ -191,14 +198,18 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
     ),
     new PreparedInputPromptClient((input, init) => fetch(input, init)),
   );
+  // The sources of the shown workflow, restored after Comfy loaded it. A run waits for them.
+  let restored = Promise.resolve();
   return {
     loaders,
     preparation: {
       prepare: async (payload, submission) => {
+        await restored;
         await surfaces.provisioning.assertGenerationReady();
         return await preparation.prepare(payload, submission);
       },
       preparePrompt: async (payload, submission) => {
+        await restored;
         await surfaces.provisioning.assertGenerationReady();
         return await preparation.preparePrompt(payload, submission);
       },
@@ -221,11 +232,11 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
       associations.beforeConfigureGraph();
       bindings.clear();
     },
-    afterConfigureGraph: async () => {
+    afterConfigureGraph: () => {
       previews.workflowChanged();
       associations.start();
       void surfaces.provisioning.refresh();
-      await bindings.ready();
+      restored = bindings.ready();
     },
   };
 }

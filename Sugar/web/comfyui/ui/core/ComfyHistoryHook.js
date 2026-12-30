@@ -22,6 +22,15 @@ export function captureComfyCanvasHistory(canvas) {
         after: captureComfyHistoryMethod(canvas, 'emitAfterChange'),
     };
 }
+/**
+ * Comfy's own recorder of what changed since the last step in a workflow's history. There is none
+ * while a step is still open: Comfy records that one itself when it ends.
+ */
+export function comfyStepRecorder(tracker) {
+    return Number(tracker.changeCount) > 0
+        ? null
+        : captureComfyHistoryMethod(tracker, 'captureCanvasState');
+}
 /** Test optional history protocols without installing a missing emitter or capture method. */
 export function hasHistoryCallback(owner, key) {
     return typeof owner[key] === 'function';

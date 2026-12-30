@@ -21,6 +21,8 @@ export interface InputBindingStatePort {
   read(): InputBinding | null;
   load(active: () => boolean): Promise<InputBinding | null>;
   write(state: InputBinding): void;
+  /** Keep what the loader takes up by itself, which is nobody's edit. */
+  restore(state: InputBinding): void;
   files(): readonly string[];
   settings(): InputPreviewSettings;
   subscribe(changed: (intent: 'append' | 'replace' | null) => void): () => void;

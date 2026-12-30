@@ -91,6 +91,8 @@ export function createWorkflowCanvasComposition(options) {
         workflowHost: () => workflowExecution.canvases.workflowHost(),
         workflowPeers: () => workflowExecution.peerWorkflowStates(),
         commitWorkflow: () => workflowExecution.commitLoadedWorkflowState(),
+        workflowLoaded: () => workflowExecution.sessions.settled(),
+        amendWorkflow: options.amendWorkflow,
         accent: () => workflowFields.appearance.palette.theme.color,
         subscribeAccent: (listener) => workflowFields.appearance.palette.subscribe(listener),
         notice: (title, message) => options.notify('warn', title, message),

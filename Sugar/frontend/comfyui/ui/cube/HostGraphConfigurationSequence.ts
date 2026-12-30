@@ -20,7 +20,7 @@ import type { SugarCubesHostApp } from '../types/extension.js';
 /** An owner that releases its graph before configuration and binds the next one after it. */
 interface GraphConfigurationParticipant {
   beforeConfigureGraph(): void;
-  afterConfigureGraph(): void | Promise<void>;
+  afterConfigureGraph(): void;
 }
 
 /** The graph owners in the order their configuration depends on. */
@@ -43,7 +43,6 @@ export interface HostGraphConfigurationOwners {
 export class HostGraphConfigurationSequence {
   readonly #loads = new WeakMap<unknown[], number>();
   #generation = 0;
-  #adopting: { graph: unknown; done: Promise<void> } | null = null;
 
   constructor(private readonly owners: HostGraphConfigurationOwners) {}
 
@@ -53,7 +52,6 @@ export class HostGraphConfigurationSequence {
     const generation = ++this.#generation;
     // Both host protocols forward the load's own missing-node list to each configure hook.
     if (Array.isArray(missingNodeTypes)) this.#loads.set(missingNodeTypes, generation);
-    this.#adopting = null;
     try {
       owners.canvasInputs.beforeConfigureGraph();
       owners.history.setConfiguring(true);
@@ -71,22 +69,24 @@ export class HostGraphConfigurationSequence {
     }
   };
 
-  /** Bind only the newest workflow. Retired completions cannot release another load's history. */
-  readonly finish = async (
-    missingNodeTypes: unknown[],
-    app: Pick<SugarCubesHostApp, 'graph'>,
-  ): Promise<void> => {
+  /**
+   * Bind only the newest workflow. Retired completions cannot release another load's history.
+   *
+   * Comfy waits for this hook between showing the new graph and making its tab the active one, and
+   * keeps saving drafts meanwhile: whatever is waited for here lets Comfy save the new graph over
+   * the previous tab's own. The hook therefore only binds, and work that needs an answer goes on
+   * by itself.
+   */
+  readonly finish = (missingNodeTypes: unknown[], app: Pick<SugarCubesHostApp, 'graph'>): void => {
     const generation = this.#loads.get(missingNodeTypes) ?? this.#generation;
     if (generation !== this.#generation) return;
     const owners = this.owners;
     try {
       owners.lifecycle.afterConfigureGraph(missingNodeTypes, app);
-      await Promise.all([
-        owners.canvas.afterConfigureGraph(),
-        owners.masonry.afterConfigureGraph(),
-        owners.relations.afterConfigureGraph(),
-        owners.canvasInputs.afterConfigureGraph(),
-      ]);
+      owners.canvas.afterConfigureGraph();
+      owners.masonry.afterConfigureGraph();
+      owners.relations.afterConfigureGraph();
+      owners.canvasInputs.afterConfigureGraph();
     } finally {
       if (generation === this.#generation) owners.history.setConfiguring(false);
     }
@@ -97,19 +97,9 @@ export class HostGraphConfigurationSequence {
    * workflow's root graph shows a retained one again on switching back; SugarCubes binds to it
    * as configuration would, and does nothing when it is already bound to that graph.
    */
-  async adoptPresented(app: Pick<SugarCubesHostApp, 'graph'> | null): Promise<void> {
-    if (!app) return;
-    const graph = nullableComfyApplicationGraph(app);
-    const pending = this.#adopting;
-    if (pending && pending.graph === graph) return pending.done;
-    if (!this.owners.boundElsewhere(graph)) return;
+  adoptPresented(app: Pick<SugarCubesHostApp, 'graph'> | null): void {
+    if (!app || !this.owners.boundElsewhere(nullableComfyApplicationGraph(app))) return;
     this.begin();
-    const adoption = { graph, done: this.finish([], app) };
-    this.#adopting = adoption;
-    try {
-      await adoption.done;
-    } finally {
-      if (this.#adopting === adoption) this.#adopting = null;
-    }
+    this.finish([], app);
   }
 }

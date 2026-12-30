@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove configuration barriers and generations remain safe across overlapping or obsolete loads. */
 
+import { jest } from '@jest/globals';
 import { WorkflowSessionStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowSessionStore.js';
 import { workflowSessionId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
 
@@ -103,4 +104,21 @@ test('keeps snapshots immutable and releases closed session metadata', () => {
   expect(sessions.synchronize([b], b.sessionId)).toEqual([a.sessionId]);
   expect(snapshot.open).toHaveLength(2);
   expect(sessions.read().open).toHaveLength(1);
+});
+
+test('a load is settled once every overlapping load has ended, and at once when none runs', async () => {
+  const sessions = new WorkflowSessionStore();
+  sessions.synchronize([a, b], a.sessionId);
+  await sessions.settled();
+  const first = sessions.beginLoad();
+  const second = sessions.beginLoad();
+  const settled = jest.fn();
+  const waiting = sessions.settled().then(settled);
+  sessions.synchronize([a, b], b.sessionId);
+  sessions.completeLoad(first, false);
+  await Promise.resolve();
+  expect(settled).not.toHaveBeenCalled();
+  sessions.completeLoad(second, true);
+  await waiting;
+  expect(settled).toHaveBeenCalledTimes(1);
 });

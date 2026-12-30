@@ -108,6 +108,7 @@ const { workflowExecution, workflowFields, canvasInputs, editorDimensions, promp
     createNode: (type) => createLiveComfyNode(adapter.getLiteGraph(), type),
     stackControls: () => workflowWorkspace.masonry.stackControls(),
     stopSending: () => promptQueueBridge.stopSending(),
+    amendWorkflow: (graph, write) => workflowWorkspace.changeTracker.amend(graph, write),
     getCubeOrder: () => cubeRuntimeLifecycle.current()?.chain.order() ?? null,
     getCardState: () => cubeRuntimeLifecycle.current()?.cardState ?? null,
     getConnections: (graph) => proximityWorkflowConnections(overlayManager.proximity, graph),

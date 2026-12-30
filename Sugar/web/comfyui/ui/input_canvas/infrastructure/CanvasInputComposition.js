@@ -48,6 +48,8 @@ export function createCanvasInputs(options) {
         legacy,
         verifyFile: (file) => assets.verify(file),
         verifiedFile: (file) => assets.verified(file),
+        loaded: options.workflowLoaded,
+        amend: options.amendWorkflow,
         report,
     });
     const associations = new ComfyInputAssociations(loaders, bindings, options.graph, report, options.logger);
@@ -96,14 +98,18 @@ export function createCanvasInputs(options) {
         const context = await capture.context(source.canvasId);
         return context.document ? { canvasId: source.canvasId, document: context.document } : null;
     }), new ComfyMaskInputPreparation(rasters, assets, new MaskInputPreparation(pool, maskEditing), () => associations.preparationPairs()), new PreparedInputPromptClient((input, init) => fetch(input, init)));
+    // The sources of the shown workflow, restored after Comfy loaded it. A run waits for them.
+    let restored = Promise.resolve();
     return {
         loaders,
         preparation: {
             prepare: async (payload, submission) => {
+                await restored;
                 await surfaces.provisioning.assertGenerationReady();
                 return await preparation.prepare(payload, submission);
             },
             preparePrompt: async (payload, submission) => {
+                await restored;
                 await surfaces.provisioning.assertGenerationReady();
                 return await preparation.preparePrompt(payload, submission);
             },
@@ -126,11 +132,11 @@ export function createCanvasInputs(options) {
             associations.beforeConfigureGraph();
             bindings.clear();
         },
-        afterConfigureGraph: async () => {
+        afterConfigureGraph: () => {
             previews.workflowChanged();
             associations.start();
             void surfaces.provisioning.refresh();
-            await bindings.ready();
+            restored = bindings.ready();
         },
     };
 }

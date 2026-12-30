@@ -66,6 +66,9 @@ function controller(loader: Partial<InputLoader> = {}, provisions = true) {
       write: (state) => {
         saved = state;
       },
+      restore: (state) => {
+        saved = state;
+      },
       files: () => [],
       settings: () => ({ kind: 'mask', classType: 'LoadImageMask', field: 'image', inputs: {} }),
       subscribe: () => () => {},

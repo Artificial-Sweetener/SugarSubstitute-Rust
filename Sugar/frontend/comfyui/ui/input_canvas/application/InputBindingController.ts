@@ -162,7 +162,7 @@ export class InputBindingController {
         if (this.#disposed || generation !== this.#generation || !current()) return;
         const saved = await this.port.load(() => !this.#disposed && current());
         if (this.#disposed || generation !== this.#generation || !current()) return;
-        if (saved) this.#save(saved);
+        if (saved) this.#save(saved, 'restore');
         else if (canvas && this.#context?.supported && !this.canvases.provisions(canvas.canvasId)) {
           const state = this.state;
           const entries = (
@@ -184,7 +184,10 @@ export class InputBindingController {
               this.loader.kind === 'mask' ? 'selection' : 'composition',
             ),
           }));
-          this.#save({ ...state, entries, selected: state.selected ?? entries[0]?.id ?? null });
+          this.#save(
+            { ...state, entries, selected: state.selected ?? entries[0]?.id ?? null },
+            'restore',
+          );
         }
         this.#error = null;
       })
@@ -408,9 +411,9 @@ export class InputBindingController {
     this.#notify();
   }
   /** Persist through native workflow history and notify scoped consumers. */
-  #save(value: InputBinding): void {
+  #save(value: InputBinding, how: 'write' | 'restore' = 'write'): void {
     if (this.#disposed) return;
-    this.port.write(value);
+    this.port[how](value);
     this.#notify();
   }
   /** Keep unrelated cards outside this binding's invalidation boundary. */

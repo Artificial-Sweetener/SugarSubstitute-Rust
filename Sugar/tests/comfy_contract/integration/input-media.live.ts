@@ -102,6 +102,8 @@ test('native loader selection follows current scalar and ordered files and repor
       files: { load: unused, interpret: unused },
       verifyFile: unused,
       verifiedFile: unused,
+      loaded: unused,
+      amend: unused,
       maskEditing: { prepare: unused },
       refreshPreviews: unused,
       report: (error) => errors.push(String(error)),

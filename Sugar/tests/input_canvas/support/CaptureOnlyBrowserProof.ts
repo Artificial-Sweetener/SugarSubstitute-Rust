@@ -120,6 +120,8 @@ async function mount(): Promise<void> {
     refreshPreviews: (sources) => previews.refreshSources(sources),
     verifyFile: async () => true,
     verifiedFile: () => true,
+    loaded: () => Promise.resolve(),
+    amend: (_graph, write) => write(),
     files: {
       interpret: async (source) => source,
       load: async () => {

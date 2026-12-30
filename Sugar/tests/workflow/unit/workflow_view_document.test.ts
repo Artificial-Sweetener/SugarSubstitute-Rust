@@ -113,3 +113,77 @@ test('a missing workflow root leaves the displayed graph and its history untouch
   expect(tracker.updateModified).not.toHaveBeenCalled();
   expect(report).toHaveBeenCalledTimes(1);
 });
+
+/** Comfy's tracker over a live graph: it compares copies, and records a step for a captured change. */
+function amendable(edited: boolean) {
+  const live = { nodes: [{ id: 1, properties: {} as Record<string, unknown> }] };
+  const copy = () => JSON.parse(JSON.stringify(live)) as typeof live;
+  const saved = edited ? { nodes: [] } : copy();
+  const workflow = { isModified: edited, changeTracker: {} as Record<string, unknown> };
+  const tracker = {
+    initialState: saved as unknown,
+    activeState: copy() as unknown,
+    undoQueue: [] as unknown[],
+    redoQueue: ['redo'] as unknown[],
+    changeCount: 0,
+    captureCanvasState() {
+      if (JSON.stringify(this.activeState) === JSON.stringify(live)) return;
+      this.undoQueue.push(this.activeState);
+      this.redoQueue.length = 0;
+      this.activeState = copy();
+      this.updateModified();
+    },
+    updateModified() {
+      workflow.isModified = JSON.stringify(this.initialState) !== JSON.stringify(this.activeState);
+    },
+  };
+  workflow.changeTracker = tracker;
+  const graph = { ...live, extra: {}, serialize: () => live, afterChange: jest.fn() };
+  const app = {
+    rootGraph: graph,
+    extensionManager: { workflow: { activeWorkflow: workflow } },
+  };
+  const owner = new ComfyWorkflowChangeTracker(app, window, jest.fn());
+  return { live, graph, workflow, tracker, owner, properties: live.nodes[0]!.properties };
+}
+
+test.each([false, true])(
+  'what a loaded workflow takes up by itself is nobody’s edit (unsaved edits before: %s)',
+  (edited) => {
+    const f = amendable(edited);
+    const before = f.tracker.initialState;
+    f.owner.amend(f.graph, () => {
+      f.properties.source = 'restored.png';
+    });
+    expect(f.tracker.activeState).toEqual(f.live);
+    expect(f.tracker.undoQueue).toEqual([]);
+    expect(f.tracker.redoQueue).toEqual(['redo']);
+    expect(f.workflow.isModified).toBe(edited);
+    // The saved copy moves along only while nothing in the workflow is unsaved.
+    if (edited) expect(f.tracker.initialState).toBe(before);
+    else expect(f.tracker.initialState).toEqual(f.live);
+    expect(f.graph.afterChange).toHaveBeenCalledTimes(1);
+    // Comfy finds nothing left to record.
+    f.tracker.captureCanvasState();
+    expect(f.tracker.undoQueue).toEqual([]);
+  },
+);
+
+test('an edit made before a workflow takes something up keeps its own undo step', () => {
+  const f = amendable(false);
+  f.properties.steps = 20;
+  f.owner.amend(f.graph, () => {
+    f.properties.source = 'restored.png';
+  });
+  expect(f.tracker.undoQueue).toEqual([{ nodes: [{ id: 1, properties: {} }] }]);
+  expect(f.workflow.isModified).toBe(true);
+  // An edit still open is recorded by Comfy when it ends, with everything written meanwhile.
+  f.tracker.changeCount = 1;
+  const open = f.tracker.activeState;
+  f.owner.amend(f.graph, () => {
+    f.properties.source = 'other.png';
+  });
+  expect(f.properties.source).toBe('other.png');
+  expect(f.tracker.activeState).toBe(open);
+  expect(f.graph.afterChange).toHaveBeenCalledTimes(1);
+});

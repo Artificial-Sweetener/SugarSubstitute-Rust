@@ -237,3 +237,40 @@ test('a retired input loader cannot consume or commit an outstanding generated s
   });
   live.dispose();
 });
+
+test('a loader takes its files back only after Comfy finished the load, and as nobody’s edit', async () => {
+  const f = sourceMaskFixture();
+  const loader = f.loaders.read('SimpleSyrup.LoadMaskBatch')!;
+  const steps = { beforeChange: jest.fn(), afterChange: jest.fn() };
+  const node = Object.assign(generated(), { graph: steps }) as unknown as ComfyNode;
+  const before = JSON.stringify(node.properties);
+  let finishLoad = (): void => {};
+  const loaded = new Promise<void>((done) => {
+    finishLoad = done;
+  });
+  const amend = jest.fn((_graph: ComfyNode['graph'], write: () => void) => write());
+  const binding = createComfyInputBinding(node, loader, {
+    ...f.ports,
+    canvases: { editable: () => true, provisions: () => true },
+    loaded: () => loaded,
+    amend,
+  });
+  const initializing = binding.initialize();
+  await new Promise((done) => setTimeout(done));
+  // Comfy may still show this graph under the previous workflow's tab.
+  expect(JSON.stringify(node.properties)).toBe(before);
+  expect(node.sugarcubes_widget_values).toHaveProperty('image');
+  finishLoad();
+  await initializing;
+  expect(binding.state.entries[0]?.source).toEqual({
+    kind: 'file',
+    file: 'sugarcubes/sources/one.png',
+  });
+  expect(node.sugarcubes_widget_values).toEqual({ channel: 'red' });
+  expect(amend).toHaveBeenCalled();
+  expect(steps.beforeChange).not.toHaveBeenCalled();
+  // A choice of the person's is an undo step as before.
+  binding.changeSource({ kind: 'file', file: 'chosen.png' });
+  expect(steps.beforeChange).toHaveBeenCalledTimes(1);
+  binding.dispose();
+});

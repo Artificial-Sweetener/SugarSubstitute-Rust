@@ -70,6 +70,10 @@ export interface ComfyInputBindingPorts {
   readonly legacy: Pick<LegacyMaskMigration, 'read'>;
   verifyFile(file: string): Promise<boolean>;
   verifiedFile(file: string): boolean;
+  /** Resolve once Comfy has finished loading the shown workflow. */
+  loaded(): Promise<void>;
+  /** Write what a loader in `graph` takes up by itself, as part of the workflow Comfy loaded. */
+  amend(graph: ComfyNode['graph'], write: () => void): void;
   report(error: unknown): void;
   refreshPreviews(sources: readonly CanvasInputSource[]): void;
 }
@@ -92,8 +96,8 @@ export function createComfyInputBinding(
     selected: null,
   };
   const state: InputBinding = { ...initial, selected: initial.entries[0]?.id ?? null };
-  /** Persist a binding on the node and mirror its files into the native field. */
-  const write = (value: InputBinding): void => {
+  /** Put a binding on the node and mirror its files into the native field, inside `record`. */
+  const store = (value: InputBinding, record: (write: () => void) => void): void => {
     const widget = findComfyNodeWidget(node, () => loader.field);
     const canvas = value.entries.some((entry) => entry.source.kind === 'canvas');
     const files = canvas
@@ -114,7 +118,7 @@ export function createComfyInputBinding(
         JSON.stringify(nativeValue)
     )
       return;
-    captureComfyGraphEdit(comfyNodeGraph(node))(() => {
+    record(() => {
       replaceComfyNodeProperties(
         node,
         withInputBinding(comfyNodeProperties(node), loader.kind, normalized),
@@ -124,6 +128,11 @@ export function createComfyInputBinding(
       }
     });
   };
+  /** Persist a choice the person made: one undo step. */
+  const write = (value: InputBinding): void =>
+    store(value, captureComfyGraphEdit(comfyNodeGraph(node)));
+  /** Record what the loader takes up by itself: part of the loaded workflow, never an undo step. */
+  const amend = (put: () => void): void => ports.amend(comfyNodeGraph(node), put);
   /** Whether an entry takes back the file it was queued with: see `withGeneratedSources`. */
   const restores = (entry: InputEntry): boolean =>
     entry.source.kind === 'canvas' &&
@@ -151,14 +160,16 @@ export function createComfyInputBinding(
         }),
       ),
     );
+    await ports.loaded();
     if (!active() || JSON.stringify(generatedSources(node, loader.field)) !== JSON.stringify(files))
       return saved;
-    forgetGeneratedSources(node, loader.field);
     const current = readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ?? saved;
     const restored = withGeneratedSources(current, loader.ordered, files, available, restores);
-    if (!restored) return current;
-    write(restored);
-    return readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ?? restored;
+    amend(() => {
+      forgetGeneratedSources(node, loader.field);
+      if (restored) store(restored, (put) => put());
+    });
+    return readInputBinding(comfyNodeProperties(node), loader.kind, loader.field) ?? current;
   };
   return new InputBindingController(
     loader,
@@ -179,9 +190,12 @@ export function createComfyInputBinding(
             !(await ports.verifyFile(entry.source.file))
           )
             throw new Error('The selected input source file is unavailable.');
+        // Comfy takes the workflow as it stands when its load ends; nothing is written before that.
+        await ports.loaded();
         return saved ? await restoreGenerated(saved, active) : saved;
       },
       write,
+      restore: (value) => store(value, amend),
       files: () => currentLoaderFiles(node, loader),
       settings: () =>
         inputLoaderSettings(
