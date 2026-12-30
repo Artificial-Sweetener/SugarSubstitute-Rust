@@ -23,40 +23,37 @@ fn lease(released: &Arc<AtomicUsize>) -> MemoryLease {
     MemoryLease::new(4 * 1024 * 1024, Box::new(Released(released.clone())))
 }
 
+/// A page may embed thousands of frames at once, and the browser reports each of them several times
+/// before the application's next turn. None may be lost, and none may end the application.
 #[test]
-fn native_observation_storage_is_preclaimed_and_reused_in_fifo_order() -> Result<(), Box<dyn Error>>
-{
+fn a_burst_of_browser_reports_is_kept_whole_and_in_order() -> Result<(), Box<dyn Error>> {
+    const REPORTS: usize = 20_000;
     let released = Arc::new(AtomicUsize::new(0));
     let lease = lease(&released);
     let wakes = Rc::new(Cell::new(0));
     let counted = wakes.clone();
     let events = Events::new(&lease, move || counted.set(counted.get() + 1))?;
-    let capacities: Vec<_> =
-        events.storage.borrow().slots.iter().map(|s| s.payload.as_ptr()).collect();
-    for index in 0..SLOTS {
-        events.record(Kind::ContextDestroyed, |text| {
-            text.push(char::from(b'A' + index as u8));
+    for index in 0..REPORTS {
+        events.record(Kind::Context, |text| {
+            text.push_str(&index.to_string());
             Ok(())
         });
     }
-    assert_eq!(events.remaining(), SLOTS);
-    for index in 0..SLOTS {
+    assert!(events.accepting());
+    assert!(events.take_failure().is_none());
+    assert_eq!((events.remaining(), wakes.get()), (REPORTS, REPORTS));
+    for index in 0..REPORTS {
         assert!(events.consume(|event| {
-            assert_eq!(event.kind, Kind::ContextDestroyed);
-            assert_eq!(event.payload.as_bytes(), &[b'A' + index as u8]);
+            assert_eq!(event.kind, Kind::Context);
+            assert_eq!(event.payload, index.to_string());
             Ok(())
         })?);
     }
     assert!(!events.consume(|_| Ok(()))?);
-    let storage = events.storage.borrow();
-    assert_eq!(storage.slots.iter().map(|s| s.payload.as_ptr()).collect::<Vec<_>>(), capacities);
-    assert!(storage._claim.bytes() <= lease.bytes());
-    drop(storage);
     drop(lease);
     assert_eq!(released.load(Ordering::SeqCst), 0);
     drop(events);
     assert_eq!(released.load(Ordering::SeqCst), 1);
-    assert_eq!(wakes.get(), SLOTS);
     Ok(())
 }
 
@@ -68,8 +65,7 @@ fn console_call(level: &str, text: &str) -> String {
 }
 
 #[test]
-fn console_bursts_cannot_exhaust_lifecycle_slots_or_hide_setup_failures()
--> Result<(), Box<dyn Error>> {
+fn console_bursts_take_no_place_and_cannot_hide_setup_failures() -> Result<(), Box<dyn Error>> {
     let released = Arc::new(AtomicUsize::new(0));
     let events = Events::new(&lease(&released), || {})?;
     events.record(Kind::Context, |text| {
@@ -92,12 +88,9 @@ fn console_bursts_cannot_exhaust_lifecycle_slots_or_hide_setup_failures()
             Ok(())
         })?;
     }
-    for _ in 0..SLOTS {
-        events.record(Kind::Context, |_| Ok(()));
-    }
     events.record_console(r#"{"type":"debug","executionContextId":7,"args":[]}"#.encode_utf16());
     assert!(events.accepting());
-    assert_eq!(events.remaining(), SLOTS);
+    assert_eq!(events.remaining(), 0);
     Ok(())
 }
 
@@ -144,7 +137,7 @@ fn untrusted_panel_bursts_and_oversized_payloads_cannot_close_lifecycle_admissio
     events.record(Kind::PanelBinding, |_| {
         Err(DesktopError::message("panel_fixture", "oversized native payload"))
     });
-    for _ in 0..PANEL_SLOTS + 10 {
+    for _ in 0..PANEL_BACKLOG + 10 {
         events.record(Kind::PanelBinding, |text| {
             text.push_str("panel");
             Ok(())
@@ -153,8 +146,8 @@ fn untrusted_panel_bursts_and_oversized_payloads_cannot_close_lifecycle_admissio
     events.record(Kind::ContextsCleared, |_| Ok(()));
     assert!(events.accepting());
     assert!(events.take_failure().is_none());
-    assert_eq!(events.remaining(), PANEL_SLOTS + 1);
-    for _ in 0..PANEL_SLOTS {
+    assert_eq!(events.remaining(), PANEL_BACKLOG + 1);
+    for _ in 0..PANEL_BACKLOG {
         assert!(events.consume(|event| {
             assert_eq!(event.kind, Kind::PanelBinding);
             Ok(())
@@ -167,14 +160,12 @@ fn untrusted_panel_bursts_and_oversized_payloads_cannot_close_lifecycle_admissio
     Ok(())
 }
 #[test]
-fn receiver_overflow_stickily_closes_admission_without_losing_prior_facts()
+fn a_report_that_cannot_be_copied_closes_admission_without_losing_prior_facts()
 -> Result<(), Box<dyn Error>> {
     let released = Arc::new(AtomicUsize::new(0));
     let events = Events::new(&lease(&released), || {})?;
-    for _ in 0..=SLOTS {
-        events.record(Kind::ContextsCleared, |_| Ok(()));
-    }
-    assert_eq!(events.remaining(), SLOTS);
+    events.record(Kind::ContextsCleared, |_| Ok(()));
+    events.record(Kind::Frame, |text| copy_utf16(text, |_| u16::from(b'x')));
     assert!(events.take_failure().is_some());
     let copied = Cell::new(false);
     events.record(Kind::Frame, |_| {
@@ -182,14 +173,12 @@ fn receiver_overflow_stickily_closes_admission_without_losing_prior_facts()
         Ok(())
     });
     assert!(!copied.get());
-    assert_eq!(events.remaining(), SLOTS);
-    for _ in 0..SLOTS {
-        assert!(events.consume(|event| {
-            assert_eq!(event.kind, Kind::ContextsCleared);
-            Ok(())
-        })?);
-    }
-    assert!(!events.accepting.get());
+    assert_eq!(events.remaining(), 1);
+    assert!(events.consume(|event| {
+        assert_eq!((event.kind, event.payload), (Kind::ContextsCleared, ""));
+        Ok(())
+    })?);
+    assert!(!events.accepting());
     Ok(())
 }
 
@@ -314,9 +303,9 @@ fn existing_claim_exhaustion_prevents_receiver_retention() -> Result<(), Box<dyn
     Ok(())
 }
 
-/// Fixed command metadata must not leak across FIFO slot reuse or callback admission close.
+/// A completion keeps its own command and text; neither shows in a later report.
 #[test]
-fn completion_metadata_is_immutable_and_cleared_before_slot_reuse() -> Result<(), Box<dyn Error>> {
+fn completion_metadata_stays_with_its_own_report() -> Result<(), Box<dyn Error>> {
     let released = Arc::new(AtomicUsize::new(0));
     let events = Events::new(&lease(&released), || {})?;
     events.record_command(Command::Runtime, |text| {
@@ -335,15 +324,13 @@ fn completion_metadata_is_immutable_and_cleared_before_slot_reuse() -> Result<()
             Ok(())
         })?);
     }
-    for _ in 0..SLOTS {
-        events.record(Kind::ContextsCleared, |_| Ok(()));
-        assert!(events.consume(|observation| {
-            assert_eq!(observation.kind, Kind::ContextsCleared);
-            assert_eq!(observation.command, None);
-            assert_eq!(observation.payload, "");
-            Ok(())
-        })?);
-    }
+    events.record(Kind::ContextsCleared, |_| Ok(()));
+    assert!(events.consume(|observation| {
+        assert_eq!(observation.kind, Kind::ContextsCleared);
+        assert_eq!(observation.command, None);
+        assert_eq!(observation.payload, "");
+        Ok(())
+    })?);
     events.close_admission();
     let copied = Cell::new(false);
     events.record_command(Command::Runtime, |_| {

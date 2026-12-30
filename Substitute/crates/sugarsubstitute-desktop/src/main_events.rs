@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
-//! Preclaim and reuse bounded native callback storage until receiver retirement.
+//! Keep what native callbacks reported, in order, until the application's next turn reads it.
 
 use crate::{
     DesktopError,
@@ -8,6 +8,7 @@ use crate::{
 };
 use std::{
     cell::{Cell, RefCell},
+    collections::VecDeque,
     rc::Rc,
 };
 use sugarsubstitute_contracts::execution::{MemoryClaim, MemoryLease};
@@ -16,8 +17,8 @@ use sugarsubstitute_contracts::execution::{MemoryClaim, MemoryLease};
 pub(crate) const PAYLOAD_BYTES: usize = 32768;
 /// Bound the native UTF-16 scan independently of decoded UTF-8 bytes, including NUL.
 pub(crate) const NATIVE_UNITS: usize = 16384;
-const SLOTS: usize = 32;
-const PANEL_SLOTS: usize = 4;
+/// How many messages of the page's own scripts wait at once; a sender that floods is refused.
+const PANEL_BACKLOG: usize = 4;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub(crate) enum Command {
@@ -64,8 +65,8 @@ pub(crate) enum Kind {
     Command,
 }
 
-struct Slot {
-    kind: Option<Kind>,
+struct Report {
+    kind: Kind,
     command: Option<Command>,
     payload: String,
 }
@@ -77,10 +78,12 @@ pub(crate) struct Observation<'a> {
     pub(crate) payload: &'a str,
 }
 
+/// The page decides how much the browser reports between two turns of the application, so the
+/// waiting reports have no fixed number. Only the text of one report has a limit.
 struct Storage {
-    slots: Vec<Slot>,
-    first: usize,
-    count: usize,
+    reports: VecDeque<Report>,
+    /// Where a callback's text is copied and checked before a report of its exact size is kept.
+    copied: String,
     failure: Option<DesktopError>,
     _claim: MemoryClaim,
 }
@@ -111,37 +114,20 @@ impl Events {
         lease: &MemoryLease,
         wake: impl Fn() + 'static,
     ) -> Result<Rc<Self>, DesktopError> {
-        let bytes = (SLOTS * (PAYLOAD_BYTES + size_of::<Slot>())
-            + size_of::<Self>()
-            + size_of::<Storage>()
-            + PAYLOAD_BYTES) as u64;
+        let bytes = (PAYLOAD_BYTES + size_of::<Self>() + size_of::<Storage>()) as u64;
         let claim =
             lease.claim(bytes).map_err(|cause| DesktopError::new("claim_main_events", cause))?;
-        let mut storage =
-            Storage { slots: Vec::new(), first: 0, count: 0, failure: None, _claim: claim };
-        storage
-            .slots
-            .try_reserve_exact(SLOTS)
-            .map_err(|cause| DesktopError::new("allocate_main_event_slots", cause))?;
-        if storage.slots.capacity() != SLOTS {
+        let mut copied = String::new();
+        copied
+            .try_reserve_exact(PAYLOAD_BYTES)
+            .map_err(|cause| DesktopError::new("allocate_main_event_payload", cause))?;
+        if copied.capacity() != PAYLOAD_BYTES {
             return Err(DesktopError::message(
-                "allocate_main_event_slots",
-                "event capacity exceeded",
+                "allocate_main_event_payload",
+                "payload capacity exceeded",
             ));
         }
-        for _ in 0..SLOTS {
-            let mut payload = String::new();
-            payload
-                .try_reserve_exact(PAYLOAD_BYTES)
-                .map_err(|cause| DesktopError::new("allocate_main_event_payload", cause))?;
-            if payload.capacity() != PAYLOAD_BYTES {
-                return Err(DesktopError::message(
-                    "allocate_main_event_payload",
-                    "payload capacity exceeded",
-                ));
-            }
-            storage.slots.push(Slot { kind: None, command: None, payload });
-        }
+        let storage = Storage { reports: VecDeque::new(), copied, failure: None, _claim: claim };
         Ok(Rc::new(Self {
             storage: RefCell::new(storage),
             accepting: Cell::new(true),
@@ -186,7 +172,7 @@ impl Events {
     }
 
     /// Copy only after a native getter has returned and its ownership guard is installed.
-    /// Overflow and malformed UTF-16 close observation admission permanently.
+    /// Text that is too long or malformed closes observation admission permanently.
     /// Preserve native process failure independently of earlier context teardown callbacks.
     pub(crate) fn process_failed(&self) -> Option<i32> {
         self.process_failed.get()
@@ -204,7 +190,7 @@ impl Events {
         self.record_with(kind, None, copy);
     }
     /// Queue a console call only when it says that the required extension did not start. No other
-    /// call takes a slot, and one that cannot be read says nothing about the page.
+    /// call is kept, and one that cannot be read says nothing about the page.
     pub(crate) fn record_console(&self, units: impl Iterator<Item = u16>) {
         if !self.accepting.get() {
             return;
@@ -216,7 +202,7 @@ impl Events {
                 "A console call of the page could not be read"),
         }
     }
-    /// Copy a completion's fixed metadata into preclaimed slots without allocating in callbacks.
+    /// Keep a completion together with the command it answers.
     pub(crate) fn record_command(
         &self,
         command: Command,
@@ -242,34 +228,18 @@ impl Events {
         }
         let result = (|| {
             let mut storage = self.storage.borrow_mut();
+            let Storage { reports, copied, .. } = &mut *storage;
             if kind == Kind::PanelBinding
-                && (storage.count == SLOTS
-                    || storage
-                        .slots
-                        .iter()
-                        .filter(|slot| slot.kind == Some(Kind::PanelBinding))
-                        .count()
-                        >= PANEL_SLOTS)
+                && reports.iter().filter(|report| report.kind == Kind::PanelBinding).count()
+                    >= PANEL_BACKLOG
             {
                 self.reject_panel(None);
                 return Ok(false);
             }
-            if storage.count == SLOTS {
-                tracing::error!(operation="main_event_overflow", incoming=?kind,
-                    "Lifecycle callback queue exhausted");
-                return Err(DesktopError::message(
-                    "main_event_overflow",
-                    "bounded receiver queue exhausted",
-                ));
-            }
-            let index = (storage.first + storage.count) % SLOTS;
-            let slot = &mut storage.slots[index];
-            slot.payload.clear();
-            copy(&mut slot.payload)?;
-            validate_payload(&slot.payload)?;
-            slot.kind = Some(kind);
-            slot.command = command;
-            storage.count += 1;
+            copied.clear();
+            copy(copied)?;
+            validate_payload(copied)?;
+            reports.push_back(Report { kind, command, payload: copied.as_str().to_owned() });
             Ok(true)
         })();
         match result {
@@ -290,7 +260,7 @@ impl Events {
         }
     }
 
-    /// Reject an untrusted panel payload without consuming lifecycle receiver capacity.
+    /// Refuse an untrusted panel payload; the reports of the page itself go on.
     fn reject_panel(&self, cause: Option<&DesktopError>) {
         self.panel_overflow.set(true);
         (self.wake)();
@@ -314,27 +284,20 @@ impl Events {
         if self.in_callback() {
             return Err(DesktopError::message("drain_main_events", "native callback cannot drain"));
         }
-        let mut storage = self.storage.borrow_mut();
-        if storage.count == 0 {
+        let Some(report) = self.storage.borrow_mut().reports.pop_front() else {
             return Ok(false);
-        }
-        let index = storage.first;
-        let slot = &mut storage.slots[index];
-        let kind = slot
-            .kind
-            .take()
-            .ok_or_else(|| DesktopError::message("drain_main_events", "missing event identity"))?;
-        let result =
-            consume(Observation { kind, command: slot.command.take(), payload: &slot.payload });
-        slot.payload.clear();
-        storage.first = (storage.first + 1) % SLOTS;
-        storage.count -= 1;
-        result.map(|()| true)
+        };
+        consume(Observation {
+            kind: report.kind,
+            command: report.command,
+            payload: &report.payload,
+        })?;
+        Ok(true)
     }
 
-    /// Preserve bounded remaining work across event-loop drains without fabricating completion.
+    /// Preserve remaining work across event-loop drains without fabricating completion.
     pub(crate) fn remaining(&self) -> usize {
-        self.storage.borrow().count
+        self.storage.borrow().reports.len()
     }
 
     /// Reject preview sealing while an actual callback, unconsumed health event or failure exists.
@@ -343,7 +306,7 @@ impl Events {
         let storage = self.storage.borrow();
         self.accepting.get()
             && !self.in_callback()
-            && storage.count == 0
+            && storage.reports.is_empty()
             && storage.failure.is_none()
     }
     pub(crate) fn rewake(&self) {
@@ -359,7 +322,7 @@ impl Events {
     }
 }
 
-/// Every callback buffer stays inside its original preclaimed allocation.
+/// A callback's text stays inside the storage it was copied into.
 fn validate_payload(payload: &String) -> Result<(), DesktopError> {
     if payload.len() > PAYLOAD_BYTES || payload.capacity() != PAYLOAD_BYTES {
         return Err(DesktopError::message(
