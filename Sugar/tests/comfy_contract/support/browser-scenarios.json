@@ -39,6 +39,7 @@
   "a native toast remains selectable inside the Substitute frame",
   "a nested workflow with duplicate local IDs, a reroute, a malformed link and a stale widget keeps its links, slots, prompt and history through reload, renderer switch and a round trip",
   "a nondefault native title height shifts the complete Cube frame and projected card origin",
+  "a page start of ComfyUI that lost a request ends unlike one that finished",
   "a panned and zoomed projected widget receives the intended native child coordinates",
   "a pressed installed checked control paints its box and border with the chosen accent",
   "a projected masonry card retains visible native content and its saved text after scrolling out and back",

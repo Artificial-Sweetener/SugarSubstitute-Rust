@@ -1965,6 +1965,14 @@ assumption = "S181. Desktop startup remains uncommitted while Comfy loads the ac
 repair = "Inspect the startup ready timeline against Comfy spinner, active workflow and loaded node title. Compare graph load completion with the session commitment fence."
 
 [[contract]]
+id = "desktop-page-start-end"
+evidence = { kind = "measured", states = [{ complete = "string", asked = "string", interrupted = "string" }], outcomes = [{ complete = "string", asked = "string", interrupted = "string" }] }
+test = "a page start of ComfyUI that lost a request ends unlike one that finished"
+owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopReadiness.ts"]
+assumption = "ComfyUI marks its Vue app ready before it starts loading, stops the workspace spinner when that start ends either way, and sets the canvas position conversion only when it succeeded. It asks for its user list first. A start that lost one request is therefore never mistaken for a slow one, and a healthy start never looks failed."
+repair = "Compare vueAppReady, positionConversion and extensionManager.spinner over one healthy and one interrupted start with GraphCanvas in the installed frontend. The desktop app reads the same facts in Substitute/crates/sugarsubstitute-desktop/src/main_actor/evidence/probe.rs; correct both."
+
+[[contract]]
 id = "desktop-recorded-tab-order"
 evidence = { kind = "measured", states = [{ before = "object", recorded = "array", expected = "array", actual = "object" }], outcomes = [{ order = "array", active = "boolean", title = "string" }] }
 test = "desktop checkpoint restores recorded tab order"

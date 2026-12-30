@@ -688,6 +688,7 @@
     "native-latent-measurement"
   ],
   "startup.live.ts": [
+    "desktop-page-start-end",
     "model-library-native-architecture",
     "model-root-startup",
     "output-capabilities"

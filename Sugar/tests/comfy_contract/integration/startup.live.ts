@@ -13,7 +13,9 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Verify the effect of SugarCubes' prestartup hook in the running host and native loader menu. */
+/** Verify the effect of SugarCubes' prestartup hook in the running host, and how a page start ends. */
+import type { Page } from '@playwright/test';
+import { OPERATION_HANG_GUARD_MS } from '../../frontend_core/support/HangGuard.js';
 import { expect, test } from '../support/LiveComfy.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
@@ -141,3 +143,67 @@ test('the model library identifies an SD3 checkpoint from its tensor shapes and 
     });
   }
 });
+
+/** The facts of ComfyUI's page start the desktop app reads to tell a slow start from a lost one. */
+interface StartingPage {
+  comfyAPI?: {
+    app?: {
+      app?: {
+        vueAppReady?: boolean;
+        positionConversion?: unknown;
+        extensionManager?: { spinner?: boolean };
+      };
+    };
+  };
+}
+
+/** Load the page and name the first state in which its start no longer runs, seen in any frame. */
+async function endOfStart(page: Page): Promise<unknown> {
+  await page.goto('/', { waitUntil: 'commit', timeout: OPERATION_HANG_GUARD_MS });
+  const ended = await page.waitForFunction(
+    () => {
+      const app = (window as StartingPage).comfyAPI?.app?.app;
+      if (!app?.vueAppReady) return false;
+      if (app.positionConversion) return 'finished';
+      return app.extensionManager?.spinner === false && 'failed';
+    },
+    undefined,
+    { polling: 'raf', timeout: OPERATION_HANG_GUARD_MS },
+  );
+  return ended.jsonValue();
+}
+
+test(
+  'a page start of ComfyUI that lost a request ends unlike one that finished',
+  { tag: '@browser' },
+  async ({ page }) => {
+    const users = page.waitForRequest(
+      (request) => new URL(request.url()).pathname === '/api/users',
+      {
+        timeout: OPERATION_HANG_GUARD_MS,
+      },
+    );
+    const complete = await endOfStart(page);
+    const asked = new URL((await users).url()).pathname;
+    let lost = false;
+    await page.route(
+      (address) => address.pathname === '/api/extensions',
+      (route) => {
+        if (lost) return route.continue();
+        lost = true;
+        return route.abort('connectionreset');
+      },
+    );
+    const measured = { complete, asked, interrupted: await endOfStart(page) };
+    for (const name of ['measured-host-state', 'measured-host-outcome'])
+      await test.info().attach(name, {
+        body: JSON.stringify(measured),
+        contentType: 'application/json',
+      });
+    expect(measured).toEqual({
+      complete: 'finished',
+      asked: '/api/users',
+      interrupted: 'failed',
+    });
+  },
+);
