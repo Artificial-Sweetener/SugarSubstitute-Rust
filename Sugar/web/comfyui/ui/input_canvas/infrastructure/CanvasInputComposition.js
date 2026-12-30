@@ -1,3 +1,4 @@
+import { untilDelivered } from '../../core/RequestDelivery.js';
 import { CanvasSourceCapture } from '../application/CanvasSourceCapture.js';
 import { CanvasSourcePreviews } from '../application/CanvasSourcePreviews.js';
 import { InputSourcePreparation } from '../application/InputSourcePreparation.js';
@@ -20,7 +21,7 @@ import { ComfyInputAssociations } from './ComfyInputAssociations.js';
 import { createWorkflowSurfaces } from './WorkflowSurfaceComposition.js';
 /** Keep definition registration, execution preparation and view lifetime under explicit owners. */
 export function createCanvasInputs(options) {
-    const { document, host, legacyHost, report } = options;
+    const { document, host, legacyHost, report, diagnose } = options;
     const loaders = new ComfyInputLoaders();
     const pool = new InputRasterTransforms(options.memory);
     const assets = new BrowserCanvasSourceAssets(pool, (input, init) => fetch(input, init));
@@ -28,7 +29,7 @@ export function createCanvasInputs(options) {
     const retired = new AbortController();
     const rasters = new BrowserInputRasters(document, (input, init) => fetch(input, init));
     const maskEditing = new BrowserMaskEditing(pool);
-    const previews = new CanvasSourcePreviews(capture, host, report, {
+    const previews = new CanvasSourcePreviews(capture, host, diagnose, {
         loaded: () => surfaces.workflow(),
         holds: (canvasId, workflow) => {
             if (!options.canvases.provisions(canvasId))
@@ -46,11 +47,12 @@ export function createCanvasInputs(options) {
         files: new BrowserInputPreviews((source) => assets.stage(source), rasters, options.memory, retired.signal),
         maskEditing,
         legacy,
-        verifyFile: (file) => assets.verify(file),
+        // Only an answer tells whether a file exists; while ComfyUI is away its loader keeps loading.
+        verifyFile: (file) => untilDelivered(() => assets.verify(file), retired.signal, () => { }),
         verifiedFile: (file) => assets.verified(file),
         loaded: options.workflowLoaded,
         amend: options.amendWorkflow,
-        report,
+        report: diagnose,
     });
     const associations = new ComfyInputAssociations(loaders, bindings, options.graph, report, options.logger);
     const surfaces = createWorkflowSurfaces({

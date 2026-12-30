@@ -89,6 +89,11 @@ export class CanvasSourcePreviews {
     private readonly workflows: CanvasPreviewWorkflows,
   ) {}
 
+  /** Take the cause of a preview its card already states as unavailable. */
+  failed(error: unknown): void {
+    this.report(error);
+  }
+
   /** Ask the capture owner whether a source can be read now, so previews admit what it can read. */
   unavailable(source: CanvasInputSource, context: CanvasSourceContext | null): string | null {
     return this.capture.unavailable(source, context);

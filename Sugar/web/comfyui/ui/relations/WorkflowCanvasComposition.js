@@ -99,6 +99,7 @@ export function createWorkflowCanvasComposition(options) {
         legacyHost: (id) => workflowExecution.canvases.maskHost(id),
         graph: () => optionalComfyApplicationGraph(options.app),
         report: options.reportPresentationError,
+        diagnose: options.diagnosePresentationError,
         logger: options.logger,
         memory: options.memory,
     });

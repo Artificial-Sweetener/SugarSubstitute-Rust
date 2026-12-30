@@ -79,12 +79,13 @@ export class InputPreviewContent {
     private readonly entry: InputEntry,
     private readonly maximumSize: number,
     private readonly publish: (value: InputPreviewContentValue) => void,
-    private readonly report: (error: unknown) => void,
     private readonly association: InputImageAssociation | null,
     private readonly mode: () => MaskPreviewMode,
   ) {
     this.#captureCohort = binding.context?.observesChanges === false ? {} : null;
-    this.#edited = new InputMaskPreview(binding.maskEditing, publish, report);
+    this.#edited = new InputMaskPreview(binding.maskEditing, publish, (error) =>
+      this.previews.failed(error),
+    );
     this.#stopAssociation =
       binding.loader.kind === 'mask'
         ? (association?.subscribe(() => this.#refreshImage()) ?? (() => {}))
@@ -166,7 +167,6 @@ export class InputPreviewContent {
             this.#image = value;
             this.#publishPixels();
           },
-          this.report,
           this.#captureCohort,
           this.#captureCohort ? this.binding.preview.captureSize(this.#captureSize()) : null,
         );
@@ -177,7 +177,7 @@ export class InputPreviewContent {
       this.#publishPixels();
     } catch (error: unknown) {
       this.#coverageAlone();
-      this.report(error);
+      this.previews.failed(error);
     }
   }
 
@@ -196,7 +196,6 @@ export class InputPreviewContent {
         this.#source = value;
         this.#publishPixels();
       },
-      this.report,
       this.binding.loader.kind === 'mask' ? this.#captureCohort : null,
     );
   }

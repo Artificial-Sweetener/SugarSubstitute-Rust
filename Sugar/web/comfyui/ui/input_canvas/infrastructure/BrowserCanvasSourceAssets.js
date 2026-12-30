@@ -18,6 +18,7 @@ import { comfyInputImageUpload } from '../../core/ComfyInputImageUpload.js';
 import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import { isRecord } from '../../types/common.js';
 import { encodeSourcePng } from '../../core/embedded/CanvasPngEncoding.js';
+import { UndeliveredRequestError } from '../../core/RequestDelivery.js';
 import { InputRasterTransformCache, } from '../application/InputRasterTransformCache.js';
 /** Own one upload policy shared by source controls, migration and queue-time canvas capture. */
 export class BrowserCanvasSourceAssets {
@@ -51,7 +52,9 @@ export class BrowserCanvasSourceAssets {
             filename,
             subfolder: parts.join('/'),
             type: match?.[2] ?? 'input',
-        }, 'api'), { method: 'HEAD', signal: AbortSignal.timeout(30000) });
+        }, 'api'), { method: 'HEAD' }).catch((cause) => {
+            throw new UndeliveredRequestError(undefined, { cause });
+        });
         if (response.ok)
             this.#verified.add(file);
         return response.ok;

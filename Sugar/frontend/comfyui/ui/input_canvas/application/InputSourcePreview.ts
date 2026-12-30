@@ -75,11 +75,10 @@ export class InputSourcePreview {
   /** Read canvas or file data through the same source path used by the loader's own preview. */
   constructor(
     private readonly binding: InputEditorBinding,
-    previews: CanvasSourcePreviews,
+    private readonly previews: CanvasSourcePreviews,
     private readonly entry: InputEntry,
     private readonly maximumSize: number,
     private readonly publish: (value: InputSourcePreviewValue) => void,
-    private readonly report: (error: unknown) => void,
     cohort: object | null = null,
     captureMaximum: number | null = null,
   ) {
@@ -153,10 +152,10 @@ export class InputSourcePreview {
     this.#stop();
   }
 
-  /** Preserve codec failure context while publishing concise source feedback. */
+  /** State the failure on the card, and leave its cause with the owner of all previews. */
   #failed(error: unknown): void {
     if (!this.#alive) return;
     this.publish({ kind: 'error', message: 'Preview unavailable' });
-    this.report(error);
+    this.previews.failed(error);
   }
 }

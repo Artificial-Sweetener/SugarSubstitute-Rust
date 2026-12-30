@@ -19,6 +19,7 @@ import { comfyFileViewPath } from '../../core/ComfyFileView.js';
 import type { CanvasPixelRaster } from '../../core/embedded/CanvasRuntime.js';
 import { isRecord } from '../../types/common.js';
 import { encodeSourcePng } from '../../core/embedded/CanvasPngEncoding.js';
+import { UndeliveredRequestError } from '../../core/RequestDelivery.js';
 import {
   InputRasterTransformCache,
   type InputRasterTransforms,
@@ -71,8 +72,10 @@ export class BrowserCanvasSourceAssets {
         },
         'api',
       ),
-      { method: 'HEAD', signal: AbortSignal.timeout(30000) },
-    );
+      { method: 'HEAD' },
+    ).catch((cause: unknown): never => {
+      throw new UndeliveredRequestError(undefined, { cause });
+    });
     if (response.ok) this.#verified.add(file);
     return response.ok;
   }

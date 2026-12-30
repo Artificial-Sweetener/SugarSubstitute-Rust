@@ -2,10 +2,10 @@ import { canvasInputSourceKey, } from '../../core/embedded/CanvasRuntime.js';
 /** Own asynchronous source work independently of preview geometry and relationships. */
 export class InputSourcePreview {
     binding;
+    previews;
     entry;
     maximumSize;
     publish;
-    report;
     #stop;
     #source = null;
     #interpretation = '';
@@ -29,12 +29,12 @@ export class InputSourcePreview {
         ]);
     }
     /** Read canvas or file data through the same source path used by the loader's own preview. */
-    constructor(binding, previews, entry, maximumSize, publish, report, cohort = null, captureMaximum = null) {
+    constructor(binding, previews, entry, maximumSize, publish, cohort = null, captureMaximum = null) {
         this.binding = binding;
+        this.previews = previews;
         this.entry = entry;
         this.maximumSize = maximumSize;
         this.publish = publish;
-        this.report = report;
         this.#stop = () => { };
         const reason = InputSourcePreview.unavailable(binding, entry, previews);
         if (reason) {
@@ -99,11 +99,11 @@ export class InputSourcePreview {
         this.#alive = false;
         this.#stop();
     }
-    /** Preserve codec failure context while publishing concise source feedback. */
+    /** State the failure on the card, and leave its cause with the owner of all previews. */
     #failed(error) {
         if (!this.#alive)
             return;
         this.publish({ kind: 'error', message: 'Preview unavailable' });
-        this.report(error);
+        this.previews.failed(error);
     }
 }

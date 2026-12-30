@@ -250,11 +250,10 @@ export class InputPreviewRows {
             );
           } catch (error: unknown) {
             row.surface.unavailable('Preview unavailable');
-            this.report(error);
+            this.previews.failed(error);
           }
         }
       },
-      this.report,
       this.association,
       () => this.#mode,
     );

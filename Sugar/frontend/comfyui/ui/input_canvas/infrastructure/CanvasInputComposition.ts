@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose reusable source capture with image and mask interpretation, persistence and masonry presentation. */
 import type { CanvasMaskHost, CanvasSourceHost } from '../../core/embedded/CanvasRuntime.js';
+import { untilDelivered } from '../../core/RequestDelivery.js';
 import { CanvasSourceCapture } from '../application/CanvasSourceCapture.js';
 import { CanvasSourcePreviews } from '../application/CanvasSourcePreviews.js';
 import { InputSourcePreparation } from '../application/InputSourcePreparation.js';
@@ -63,7 +64,10 @@ export interface CanvasInputHostOptions {
   notice: WorkflowSurfaceNotice;
   legacyHost(id?: string): CanvasMaskHost | null;
   graph(): ComfyGraph | null | undefined;
+  /** Tell the person that something they asked for failed. */
   report(error: unknown): void;
+  /** Keep the cause of a failure that the loader's own card states. */
+  diagnose(error: unknown): void;
   readonly logger: Pick<Console, 'warn'>;
   /** Page allowance shared by decoded source previews. */
   readonly memory: MemoryBudgetRegistry;
@@ -82,7 +86,7 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
   beforeConfigureGraph(): void;
   afterConfigureGraph(): void;
 } {
-  const { document, host, legacyHost, report } = options;
+  const { document, host, legacyHost, report, diagnose } = options;
   const loaders = new ComfyInputLoaders();
   const pool = new InputRasterTransforms(options.memory);
   const assets = new BrowserCanvasSourceAssets(pool, (input, init) => fetch(input, init));
@@ -92,7 +96,7 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
   const retired = new AbortController();
   const rasters = new BrowserInputRasters(document, (input, init) => fetch(input, init));
   const maskEditing = new BrowserMaskEditing(pool);
-  const previews = new CanvasSourcePreviews(capture, host, report, {
+  const previews = new CanvasSourcePreviews(capture, host, diagnose, {
     loaded: () => surfaces.workflow(),
     holds: (canvasId, workflow) => {
       if (!options.canvases.provisions(canvasId)) return true;
@@ -116,11 +120,17 @@ export function createCanvasInputs(options: CanvasInputHostOptions): {
     ),
     maskEditing,
     legacy,
-    verifyFile: (file) => assets.verify(file),
+    // Only an answer tells whether a file exists; while ComfyUI is away its loader keeps loading.
+    verifyFile: (file) =>
+      untilDelivered(
+        () => assets.verify(file),
+        retired.signal,
+        () => {},
+      ),
     verifiedFile: (file) => assets.verified(file),
     loaded: options.workflowLoaded,
     amend: options.amendWorkflow,
-    report,
+    report: diagnose,
   });
   const associations = new ComfyInputAssociations(
     loaders,

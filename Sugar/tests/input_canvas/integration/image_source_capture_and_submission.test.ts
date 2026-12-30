@@ -66,6 +66,45 @@ test('captures image selections and mask selections coherently with distinct con
   f.previews.dispose();
 });
 
+test('an image file that is not on this computer is stated on its card and nowhere else', async () => {
+  const f = sourceMaskFixture();
+  f.loaders.define({ LoadImage: {} });
+  const missing = new Error('The input source file is unavailable.');
+  f.files.load.mockRejectedValue(missing);
+  const node: ComfyNode = {
+    id: 7,
+    type: 'LoadImage',
+    properties: {},
+    widgets: [{ name: 'image', value: 'missing.png' }],
+  };
+  const binding = createComfyInputBinding(node, f.loaders.read('LoadImage')!, {
+    ...f.ports,
+    host: () => null,
+  });
+  const announced = jest.fn();
+  const view = new MasonryInputEditor(
+    document,
+    binding,
+    f.previews,
+    async () => 'actual.png',
+    announced,
+    nativeInputFields(node),
+    document.createElement('article'),
+    null,
+  );
+  document.body.append(view.element);
+  await settled();
+  expect(view.element.querySelector('.sc-input-editor__message')?.textContent).toBe(
+    'Preview unavailable',
+  );
+  expect(announced).not.toHaveBeenCalled();
+  // The previews' owner keeps the cause.
+  expect(f.report).toHaveBeenCalledWith(missing);
+  view.dispose();
+  binding.dispose();
+  f.previews.dispose();
+});
+
 test.each([true, false])(
   'captures fresh image inputs and preserves native mixed outputs with observation=%s',
   async (observesChanges) => {

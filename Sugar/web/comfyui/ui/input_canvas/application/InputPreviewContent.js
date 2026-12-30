@@ -9,7 +9,6 @@ export class InputPreviewContent {
     entry;
     maximumSize;
     publish;
-    report;
     association;
     mode;
     #stopAssociation;
@@ -31,17 +30,16 @@ export class InputPreviewContent {
         return InputSourcePreview.reference(binding, entry, maximumSize, previews);
     }
     /** Observe graph relationships and exact image binding changes without graph discovery from presentation. */
-    constructor(binding, previews, entry, maximumSize, publish, report, association, mode) {
+    constructor(binding, previews, entry, maximumSize, publish, association, mode) {
         this.binding = binding;
         this.previews = previews;
         this.entry = entry;
         this.maximumSize = maximumSize;
         this.publish = publish;
-        this.report = report;
         this.association = association;
         this.mode = mode;
         this.#captureCohort = binding.context?.observesChanges === false ? {} : null;
-        this.#edited = new InputMaskPreview(binding.maskEditing, publish, report);
+        this.#edited = new InputMaskPreview(binding.maskEditing, publish, (error) => this.previews.failed(error));
         this.#stopAssociation =
             binding.loader.kind === 'mask'
                 ? (association?.subscribe(() => this.#refreshImage()) ?? (() => { }))
@@ -116,7 +114,7 @@ export class InputPreviewContent {
                 this.#imageReader = new InputSourcePreview(image, this.previews, entry, imageSize, (value) => {
                     this.#image = value;
                     this.#publishPixels();
-                }, this.report, this.#captureCohort, this.#captureCohort ? this.binding.preview.captureSize(this.#captureSize()) : null);
+                }, this.#captureCohort, this.#captureCohort ? this.binding.preview.captureSize(this.#captureSize()) : null);
                 previous?.dispose();
             }
             else
@@ -128,7 +126,7 @@ export class InputPreviewContent {
         }
         catch (error) {
             this.#coverageAlone();
-            this.report(error);
+            this.previews.failed(error);
         }
     }
     /** Reuse the primary loader's source path for both ordinary image previews and effective mask pixels. */
@@ -140,7 +138,7 @@ export class InputPreviewContent {
         this.#sourceReader = new InputSourcePreview(this.binding, this.previews, this.entry, this.#sourceSize, (value) => {
             this.#source = value;
             this.#publishPixels();
-        }, this.report, this.binding.loader.kind === 'mask' ? this.#captureCohort : null);
+        }, this.binding.loader.kind === 'mask' ? this.#captureCohort : null);
     }
     /** Release the associated image's capture and keep reading the mask's own coverage. */
     #coverageAlone() {

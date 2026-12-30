@@ -208,9 +208,9 @@ export class InputPreviewRows {
                 }
                 catch (error) {
                     row.surface.unavailable('Preview unavailable');
-                    this.report(error);
+                    this.previews.failed(error);
                 }
             }
-        }, this.report, this.association, () => this.#mode);
+        }, this.association, () => this.#mode);
     }
 }
