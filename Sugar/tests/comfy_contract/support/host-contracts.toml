@@ -23,6 +23,14 @@ assumption = "A Comfy that keeps each open workflow's root graph presents a reta
 repair = "Compare the root graph the Cube runtime is bound to with app.graph after the tab switch. Check whether the frontend's workflow service reconfigures the graph (beforeConfigureGraph/afterConfigureGraph fire) or only calls afterLoadGraph, in src/scripts/app.ts loadGraphData and the workflow store."
 
 [[contract]]
+id = "app-mode-masonry-return"
+evidence = { kind = "measured", states = [{ before = "object", workspaceInAppMode = "number", chosen = "object" }] }
+test = "a workflow tab chosen from App Mode shows its masonry in the full workspace"
+owners = ["frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/surface/masonry/MasonryMountingSpace.ts"]
+assumption = "S204. Comfy's App Mode takes the graph workspace off the screen, so the workspace has no size there. Choosing a workflow tab from App Mode brings the workspace back and presents the workflow at about the same moment, in either order. The masonry gives its cards the width of the workspace while they mount, also when that width arrives after them, so its prompts are laid out, painted and as wide as they were before App Mode."
+repair = "If chosen has no readable prompts, read the width of the masonry cards: a card a pixel wide was given its column before Comfy showed #graph-canvas-container again and nobody widened it, so its prompt is never presented and the masonry stays transparent (MasonryMountingSpace.follow). If workspaceInAppMode is above zero, Comfy keeps the workspace on screen in App Mode; look at linearMode in the frontend's GraphView."
+
+[[contract]]
 id = "authoring-replay"
 evidence = { kind = "measured", states = [{ receipt = "object", source = "string", compiled = "object" }] }
 test = "two authored Cubes retain distinct aliases"

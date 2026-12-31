@@ -93,6 +93,89 @@ test('finishes component construction before committing masonry geometry or expo
   }
 });
 
+test('widens the columns its prompts wait in when masonry gets its space after its cards', async () => {
+  const observers = new Map<Element, ResizeObserverCallback>();
+  const Observer = window.ResizeObserver;
+  window.ResizeObserver = class implements ResizeObserver {
+    readonly #changed: ResizeObserverCallback;
+    constructor(changed: ResizeObserverCallback) {
+      this.#changed = changed;
+    }
+    observe(target: Element): void {
+      observers.set(target, this.#changed);
+    }
+    unobserve(target: Element): void {
+      observers.delete(target);
+    }
+    disconnect(): void {
+      for (const [target, changed] of observers)
+        if (changed === this.#changed) observers.delete(target);
+    }
+  };
+  let width = 0;
+  const view = masonry();
+  const content = view.element.querySelector<HTMLElement>('.sugarcubes-workflow-masonry__content');
+  if (!content) throw new Error('Masonry has no content.');
+  Object.defineProperty(content, 'clientWidth', { get: () => width });
+  const card = (): number =>
+    Number.parseFloat(
+      view.element.querySelector<HTMLElement>('.sugarcubes-workflow-masonry__card')?.style.width ??
+        '',
+    );
+  /** Report a new width of the content the way the browser does after its layout. */
+  const resize = (next: number): void => {
+    width = next;
+    observers.get(content)?.(
+      [
+        {
+          target: content,
+          contentRect: { width: next, height: 0 },
+        } as unknown as ResizeObserverEntry,
+      ],
+      {} as ResizeObserver,
+    );
+  };
+  let presented = (): void => undefined;
+  let waiting = (): void => undefined;
+  const prompts = new Promise<void>((resolve) => {
+    presented = resolve;
+  });
+  const requested = new Promise<void>((resolve) => {
+    waiting = resolve;
+  });
+  const release = registerPromptEditorSurfaceOwner(document, {
+    mount: () => () => undefined,
+    refresh: () => true,
+    ready: async () => {
+      waiting();
+      await prompts;
+    },
+    dispose: () => undefined,
+  });
+  try {
+    const mounted = view.mountCards({
+      mount: () => ({ refresh() {}, unmount() {} }),
+      dispose() {},
+    });
+    await requested;
+    expect(card()).toBeLessThanOrEqual(1);
+    resize(0);
+    expect(card()).toBeLessThanOrEqual(1);
+    resize(900);
+    expect(card()).toBeGreaterThan(300);
+    expect(view.element.hasAttribute('data-sc-masonry-preparing')).toBe(true);
+    presented();
+    await mounted;
+    view.dispose();
+    expect(observers.size).toBe(0);
+  } finally {
+    presented();
+    release();
+    view.dispose();
+    window.ResizeObserver = Observer;
+  }
+});
+
 test('reports failed component construction without admitting an incomplete presentation', async () => {
   const view = masonry();
   const failure = new Error('Prompt construction failed');

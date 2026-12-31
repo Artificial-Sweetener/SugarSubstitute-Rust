@@ -1535,6 +1535,7 @@
   "frontend/comfyui/ui/surface/masonry/ComfyMasonryLinkAdapter.ts",
   "frontend/comfyui/ui/surface/masonry/CompactMasonryPreference.ts",
   "frontend/comfyui/ui/surface/masonry/MasonryCubeSections.ts",
+  "frontend/comfyui/ui/surface/masonry/MasonryMountingSpace.ts",
   "frontend/comfyui/ui/surface/masonry/MasonryPacking.ts",
   "frontend/comfyui/ui/surface/masonry/MasonryScrollKeeper.ts",
   "frontend/comfyui/ui/surface/masonry/MasonryStackInsetMotion.ts",

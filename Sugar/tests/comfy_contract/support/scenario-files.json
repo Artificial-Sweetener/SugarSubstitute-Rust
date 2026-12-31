@@ -683,6 +683,7 @@
     "spectrum-embedding-palette"
   ],
   "retained-workflow-graph.live.ts": [
+    "app-mode-masonry-return",
     "retained-workflow-graph-adoption"
   ],
   "scene-queue.live.ts": [

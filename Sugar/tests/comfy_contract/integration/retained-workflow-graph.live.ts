@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove a workflow tab that Comfy presents again keeps its Cubes working. */
+import type { Page } from '@playwright/test';
 import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { test, expect } from '../support/LiveComfy.js';
 import {
@@ -95,3 +96,80 @@ test('returning to a workflow tab keeps its Cube card and masonry working', asyn
   if (!blank.sameRoot) expect(after.sameRoot).toBe(true);
   await root.dispose();
 });
+
+test(
+  'a workflow tab chosen from App Mode shows its masonry in the full workspace',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as Scene');
+    const name = await activeWorkflowName(page);
+    const masonry = page.getByRole('region', { name: 'Workflow masonry' });
+    if (!(await masonry.isVisible())) await command(page, 'SugarCubes.ToggleMasonry');
+    await expect
+      .poll(
+        async () => (await masonryPrompts(page)).readable,
+        'S204: the prompts are shown at first',
+      )
+      .toBe(true);
+    const before = await masonryPrompts(page);
+    await page.getByRole('button', { name: 'Create a new blank workflow', exact: true }).click();
+    await expect.poll(() => activeWorkflowName(page)).not.toBe(name);
+    if (!(await masonry.isVisible())) await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(
+      masonry,
+      'S204: the workflow that enters App Mode shows its masonry too',
+    ).toBeVisible();
+    await command(page, 'Comfy.ToggleLinear');
+    await expect(
+      page.locator('#graph-canvas-container'),
+      'S204: App Mode takes the graph workspace off the screen',
+    ).toBeHidden();
+    const workspaceInAppMode = await page
+      .locator('#graph-canvas-container')
+      .evaluate((workspace) => workspace.getBoundingClientRect().width);
+    await page
+      .locator('.workflow-tab')
+      .filter({ has: page.locator('.workflow-label').getByText(name, { exact: true }) })
+      .filter({ visible: true })
+      .click();
+    await expect.poll(() => activeWorkflowName(page)).toBe(name);
+    await expect
+      .poll(async () => (await masonryPrompts(page)).readable, 'S204: the chosen workflow is shown')
+      .toBe(true);
+    const chosen = await masonryPrompts(page);
+    await info.attach('measured-host-state', {
+      contentType: 'application/json',
+      body: JSON.stringify({ before, workspaceInAppMode, chosen }),
+    });
+    expect(chosen.widths, 'S204: the prompts have the width the full workspace gives them').toEqual(
+      before.widths,
+    );
+  },
+);
+
+/** Name the workflow ComfyUI has in front. */
+async function activeWorkflowName(page: Page): Promise<string> {
+  return page.evaluate(() => {
+    const host = window as Window & {
+      app?: { extensionManager?: { workflow?: { activeWorkflow?: { filename?: string } } } };
+    };
+    return host.app?.extensionManager?.workflow?.activeWorkflow?.filename ?? '';
+  });
+}
+
+/** Measure the masonry's prompts, and whether a person can read them: painted and wide enough. */
+async function masonryPrompts(page: Page): Promise<{ widths: number[]; readable: boolean }> {
+  return page.evaluate(() => {
+    const surface = document.querySelector<HTMLElement>('.sugarcubes-workflow-masonry');
+    const widths = [...(surface?.querySelectorAll<HTMLElement>('.cm-editor') ?? [])].map(
+      (prompt) => prompt.clientWidth,
+    );
+    const painted = surface !== null && Number(getComputedStyle(surface).opacity) === 1;
+    return {
+      widths,
+      readable: painted && widths.length > 0 && widths.every((width) => width > 100),
+    };
+  });
+}

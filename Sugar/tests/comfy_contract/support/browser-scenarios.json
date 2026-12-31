@@ -55,6 +55,7 @@
   "a running native node keeps its execution stroke in masonry while the same job is observed",
   "a tab whose saved workflow file is gone closes without an error beside the workflow that is still there",
   "a toolbar seed choice delivered after another workflow replaces its own edits neither workflow, and the next choice edits the new one once",
+  "a workflow tab chosen from App Mode shows its masonry in the full workspace",
   "advanced native controls keep their underlying owner when the active footer is removed",
   "an embedded native widget receives graph coordinates and saves its edited value",
   "an existing native conversion shortcut follows Cube, ordinary subgraph and released command ownership",

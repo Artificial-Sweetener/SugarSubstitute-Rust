@@ -23,6 +23,7 @@ import { computeWorkflowMasonry } from './WorkflowMasonryLayout.js';
 import { previewMasonrySections } from './WorkflowMasonryPreview.js';
 import { WorkflowMasonrySectionView, } from './WorkflowMasonrySectionView.js';
 import { SurfaceMotion } from '../motion/SurfaceMotion.js';
+import { MasonryMountingSpace } from './MasonryMountingSpace.js';
 import { MasonryStackInsetMotion } from './MasonryStackInsetMotion.js';
 import { SurfacePresentationBoundary } from '../motion/SurfacePresentationBoundary.js';
 import { prepareNativePresentation } from '../NativePresentationReady.js';
@@ -55,6 +56,7 @@ export class WorkflowMasonryView {
     #remounts;
     #motion = new SurfaceMotion();
     #stackInset = new MasonryStackInsetMotion();
+    #mountingSpace;
     #stopPacking;
     #presentation;
     #sections;
@@ -97,6 +99,7 @@ export class WorkflowMasonryView {
         this.#overrideSlot.className = 'sc-plugin-overrides-slot';
         this.element.append(this.#overrideSlot, this.#content, trailing(options.document));
         this.tail = trailing(options.document);
+        this.#mountingSpace = new MasonryMountingSpace(this.#content);
         this.#geometry = new NativeCardGeometryObserver(options.document, () => {
             if (!this.#mounting)
                 this.#requestLayout();
@@ -164,16 +167,8 @@ export class WorkflowMasonryView {
             empty.textContent = 'Add nodes to your workflow to see them here.';
             this.#content.append(empty);
         }
-        this.#assignWidths(computeWorkflowMasonry(sections.map((section) => ({
-            id: section.id,
-            cards: section.cards
-                .filter((card) => card.visible)
-                .map((card) => ({
-                id: card.id,
-                columnSpan: card.columnSpan,
-                height: 36,
-            })),
-        })), options));
+        this.#reserveColumns(options);
+        this.#mountingSpace.follow(options.availableWidth, () => this.#reserveColumns(this.#layoutOptions()));
         let nativeMounts = 0;
         for (let index = 0; index < pending.length; index += 1) {
             if (this.#disposed || generation !== this.#generation)
@@ -198,6 +193,7 @@ export class WorkflowMasonryView {
         if (this.#disposed || generation !== this.#generation)
             return;
         this.#mounting = false;
+        this.#mountingSpace.release();
         this.#geometry.observe([
             this.element,
             this.#overrideSlot,
@@ -334,6 +330,19 @@ export class WorkflowMasonryView {
             gap: Number.isFinite(gap) ? Math.max(0, gap) : 12,
         };
     }
+    /** Give each card the width of its column before its height is known. */
+    #reserveColumns(options) {
+        this.#assignWidths(computeWorkflowMasonry(this.#sections.map((section) => ({
+            id: section.id,
+            cards: section.cards
+                .filter((card) => card.visible)
+                .map((card) => ({
+                id: card.id,
+                columnSpan: card.columnSpan,
+                height: 36,
+            })),
+        })), options));
+    }
     /** Establish native control widths before mount so text and sliders measure their final columns. */
     #assignWidths(layout) {
         const cells = new Map([...this.#views.values()].flatMap((view) => [...view.cells]));
@@ -443,6 +452,7 @@ export class WorkflowMasonryView {
         this.element.removeEventListener('wheel', this.#onWheel);
         this.#generation += 1;
         this.#remounts.dispose();
+        this.#mountingSpace.release();
         this.#geometry.dispose();
         this.#presentation.cancel();
         this.#motion.dispose();
