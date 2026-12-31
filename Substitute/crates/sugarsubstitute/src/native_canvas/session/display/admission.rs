@@ -11,7 +11,7 @@ impl Session {
     ) -> Result<JobSpec, Box<dyn Error>> {
         self.event_spec(
             if native { Operation::Infrastructure } else { Operation::FramePrepare },
-            if native { JobClass::InfrastructureOrdinary } else { JobClass::CpuInteractive },
+            if native { JobClass::Presentation } else { JobClass::CpuInteractive },
             2 * 1024 * 1024,
             if native {
                 None

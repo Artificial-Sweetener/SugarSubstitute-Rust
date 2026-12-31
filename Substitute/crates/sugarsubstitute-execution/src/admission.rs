@@ -394,9 +394,10 @@ impl Core {
                     && (class == JobClass::InfrastructureLifecycle
                         || !running.contains(&JobClass::InfrastructureOrdinary))
             }
-            JobClass::CpuInteractive | JobClass::CpuDecode | JobClass::ImageAcquisition => {
-                !running.contains(&class)
-            }
+            JobClass::CpuInteractive
+            | JobClass::CpuDecode
+            | JobClass::ImageAcquisition
+            | JobClass::Presentation => !running.contains(&class),
             JobClass::NativeObservation => {
                 running.iter().filter(|class| **class == JobClass::NativeObservation).count() < 384
             }

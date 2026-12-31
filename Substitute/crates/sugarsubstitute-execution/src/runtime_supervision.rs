@@ -61,6 +61,7 @@ pub(super) async fn supervise(_exit: WorkerExit, core: Arc<Core>) {
                     | JobClass::InfrastructureOrdinary
                     | JobClass::InfrastructureLifecycle
                     | JobClass::ImageAcquisition
+                    | JobClass::Presentation
             )
         }) {
             if let Some(reason) = queued.stop_reason(core.clock.retirement_now())

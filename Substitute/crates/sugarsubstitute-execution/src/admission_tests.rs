@@ -244,6 +244,40 @@ fn blocking_ordinary_admission_cannot_bypass_lifecycle_worker_reserve() -> TestR
     Ok(())
 }
 
+/// A canvas frame waits for no other blocking work, only for the canvas frame before it.
+#[test]
+fn a_canvas_frame_runs_while_every_other_blocking_worker_is_held() -> TestResult {
+    let rig = Rig::new()?;
+    let release = Arc::new(Gate::default());
+    let mut held = Vec::new();
+    for (id, class) in [
+        (1, JobClass::InfrastructureOrdinary),
+        (2, JobClass::InfrastructureLifecycle),
+        (3, JobClass::ImageAcquisition),
+        (4, JobClass::Presentation),
+    ] {
+        let started = Arc::new(Gate::default());
+        let (entered, wait) = (started.clone(), release.clone());
+        held.push(rig.client.submit_blocking(&rig.scope, spec(id, class, 0)?, move |_| {
+            entered.open();
+            wait.wait().map_err(|error| error.to_string())
+        })?);
+        started.wait()?;
+    }
+    let mut next =
+        rig.client.submit_blocking(&rig.scope, spec(5, JobClass::Presentation, 0)?, |_| {
+            Ok::<_, String>(())
+        })?;
+    assert_eq!(rig.scope.snapshot().running, 4);
+    assert_eq!(next.status().phase, JobPhase::Queued);
+    release.open();
+    for job in &mut held {
+        assert!(matches!(rig.completion(job)?.outcome, JobOutcome::Success(())));
+    }
+    assert!(matches!(rig.completion(&mut next)?.outcome, JobOutcome::Success(())));
+    Ok(())
+}
+
 #[test]
 fn completion_flood_stays_bounded_and_metadata_drain_does_not_ack_results() -> TestResult {
     let rig = Rig::new()?;

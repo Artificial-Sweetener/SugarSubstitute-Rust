@@ -230,25 +230,11 @@ impl CpuTask<(), WorkError> for HeldCpu {
     }
 }
 
-#[test]
-fn native_display_prepares_while_reconstruction_retains_the_cpu_interactive_slot()
--> Result<(), Box<dyn Error>> {
-    let mut fixture = pending_draw()?;
-    consume(&mut fixture.session, &fixture.wake)?;
+/// Submit the native display that follows the shown one and return its target.
+fn submit_native_display(fixture: &mut Fixture) -> Result<FrameStamp, Box<dyn Error>> {
     let previous = fixture.session.document.display_evidence.ok_or("Missing display evidence")?;
-    let target = FrameStamp { generation: Generation::new(3)?, ..previous.target };
-    let cpu_spec = fixture.session.display_spec(target, false)?;
-    let native_spec = fixture.session.display_spec(target, true)?;
-    assert_eq!(native_spec.class, JobClass::InfrastructureOrdinary);
-    assert_eq!(fixture.session.display_spec(target, false)?.class, JobClass::CpuInteractive);
-    let gate = Arc::new(Gate::default());
-    let release = Release(gate.clone());
-    let held = gate.clone();
-    let runtime = fixture.session.runtime.as_ref().ok_or("Missing execution")?;
-    let mut reconstruction = runtime
-        .client
-        .submit_cpu(&runtime.scope, cpu_spec, move |_| HeldCpu { gate: held, target })?;
-    gate.wait_entered();
+    let target = next_target(previous.target)?;
+    let spec = fixture.session.display_spec(target, true)?;
     let mut input = Some(work::Draw {
         underlay: previous.underlay,
         tier: previous.tier,
@@ -265,9 +251,10 @@ fn native_display_prepares_while_reconstruction_retains_the_cpu_interactive_slot
         backdrop_active: false,
         verified: true,
     });
+    let runtime = fixture.session.runtime.as_ref().ok_or("Missing execution")?;
     let job = runtime.client.submit_blocking_owned_input(
         &runtime.scope,
-        native_spec,
+        spec,
         &mut input,
         |drawing, _| Ok::<_, WorkError>(drawing),
     )?;
@@ -281,17 +268,91 @@ fn native_display_prepares_while_reconstruction_retains_the_cpu_interactive_slot
         backdrop_generation: previous.backdrop_generation,
         job,
     });
+    Ok(target)
+}
+
+/// Observe the submitted display through its ordinary completion consumer.
+fn assert_displayed(fixture: &mut Fixture, target: FrameStamp) -> Result<(), Box<dyn Error>> {
     consume(&mut fixture.session, &fixture.wake)?;
     assert_eq!(
         fixture.session.document.display_evidence.ok_or("Missing prepared display")?.target,
         target
     );
+    Ok(())
+}
+
+/// The frame that follows `previous` on the same surface.
+fn next_target(previous: FrameStamp) -> Result<FrameStamp, Box<dyn Error>> {
+    Ok(FrameStamp { generation: Generation::new(previous.generation.get() + 1)?, ..previous })
+}
+
+#[test]
+fn native_display_prepares_while_reconstruction_retains_the_cpu_interactive_slot()
+-> Result<(), Box<dyn Error>> {
+    let mut fixture = pending_draw()?;
+    consume(&mut fixture.session, &fixture.wake)?;
+    let previous = fixture.session.document.display_evidence.ok_or("Missing display evidence")?;
+    let target = next_target(previous.target)?;
+    let cpu_spec = fixture.session.display_spec(target, false)?;
+    assert_eq!(cpu_spec.class, JobClass::CpuInteractive);
+    let gate = Arc::new(Gate::default());
+    let release = Release(gate.clone());
+    let held = gate.clone();
+    let runtime = fixture.session.runtime.as_ref().ok_or("Missing execution")?;
+    let mut reconstruction = runtime
+        .client
+        .submit_cpu(&runtime.scope, cpu_spec, move |_| HeldCpu { gate: held, target })?;
+    gate.wait_entered();
+    let target = submit_native_display(&mut fixture)?;
+    assert_displayed(&mut fixture, target)?;
     assert!(reconstruction.try_take_completion().is_none());
     drop(release);
     let runtime = fixture.session.runtime.as_ref().ok_or("Missing execution")?;
     assert!(matches!(
         fixture.wake.completion(&runtime.client, &mut reconstruction)?.outcome,
         JobOutcome::Success(())
+    ));
+    Ok(())
+}
+
+/// The workspace saves itself shortly after every change. Its writes shared their worker with the
+/// canvas's frames, so a picture chosen in that moment, and every frame of a pan or zoom, waited
+/// until the save was on disk.
+#[test]
+fn native_display_prepares_while_a_save_writes_to_disk() -> Result<(), Box<dyn Error>> {
+    let mut fixture = pending_draw()?;
+    consume(&mut fixture.session, &fixture.wake)?;
+    let gate = Arc::new(Gate::default());
+    let release = Release(gate.clone());
+    let held = gate.clone();
+    let blocking = |session: &Session, class| {
+        session.event_spec(Operation::Infrastructure, class, 65536, None)
+    };
+    let spec = blocking(&fixture.session, JobClass::InfrastructureOrdinary)?;
+    let shown = fixture.session.document.display_evidence.ok_or("Missing display evidence")?.target;
+    let runtime = fixture.session.runtime.as_ref().ok_or("Missing execution")?;
+    let mut save =
+        runtime.client.submit_blocking(&runtime.scope, spec, move |_| held.present(shown))?;
+    gate.wait_entered();
+    let target = submit_native_display(&mut fixture)?;
+    // Work submitted after the frame has run, so the frame got its worker or is held up.
+    let spec = blocking(&fixture.session, JobClass::InfrastructureLifecycle)?;
+    let runtime = fixture.session.runtime.as_ref().ok_or("Missing execution")?;
+    let mut later =
+        runtime.client.submit_blocking(&runtime.scope, spec, |_| Ok::<_, WorkError>(()))?;
+    assert!(matches!(
+        fixture.wake.completion(&runtime.client, &mut later)?.outcome,
+        JobOutcome::Success(())
+    ));
+    let frame = fixture.session.displaying.as_ref().ok_or("Missing native display")?;
+    assert_ne!(frame.job.status().phase, JobPhase::Queued, "the frame waits for the save");
+    assert_displayed(&mut fixture, target)?;
+    assert!(save.try_take_completion().is_none(), "the save is still writing");
+    drop(release);
+    let runtime = fixture.session.runtime.as_ref().ok_or("Missing execution")?;
+    assert!(matches!(
+        fixture.wake.completion(&runtime.client, &mut save)?.outcome,
+        JobOutcome::Success(_)
     ));
     Ok(())
 }

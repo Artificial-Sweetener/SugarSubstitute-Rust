@@ -89,12 +89,8 @@ impl Session {
         let target = pending.target;
         // A driver that is slow to accept the frame delays it; only the frame's own result, an
         // observed failure or its replacement ends the wait.
-        let spec = self.event_spec(
-            Operation::Infrastructure,
-            JobClass::InfrastructureOrdinary,
-            64 * 1024,
-            None,
-        )?;
+        let spec =
+            self.event_spec(Operation::Infrastructure, JobClass::Presentation, 64 * 1024, None)?;
         let runtime = self.runtime.as_ref().ok_or("Canvas execution is unavailable")?;
         match runtime.client.submit_blocking_owned_input(
             &runtime.scope,

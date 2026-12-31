@@ -39,6 +39,9 @@ pub enum JobClass {
     InfrastructureLifecycle,
     /// Finite blocking image acquisition and import, independent of save and lifecycle work.
     ImageAcquisition,
+    /// Finite blocking preparation and presentation of canvas frames, independent of save and
+    /// lifecycle work.
+    Presentation,
     /// Interactive presentation preparation capacity.
     CpuInteractive,
     /// Background image decoding and graph evaluation capacity.
@@ -53,7 +56,10 @@ impl JobClass {
     pub const fn blocks_its_worker(self) -> bool {
         matches!(
             self,
-            Self::InfrastructureOrdinary | Self::InfrastructureLifecycle | Self::ImageAcquisition
+            Self::InfrastructureOrdinary
+                | Self::InfrastructureLifecycle
+                | Self::ImageAcquisition
+                | Self::Presentation
         )
     }
 }
@@ -142,6 +148,7 @@ impl JobSpec {
                     Operation::Infrastructure,
                     JobClass::IoOrdinary
                         | JobClass::ImageAcquisition
+                        | JobClass::Presentation
                         | JobClass::InfrastructureOrdinary
                         | JobClass::InfrastructureLifecycle
                 )
@@ -176,6 +183,7 @@ mod tests {
                 vec![
                     JobClass::IoOrdinary,
                     JobClass::ImageAcquisition,
+                    JobClass::Presentation,
                     JobClass::InfrastructureOrdinary,
                     JobClass::InfrastructureLifecycle,
                 ],
@@ -187,6 +195,7 @@ mod tests {
             JobClass::InfrastructureOrdinary,
             JobClass::InfrastructureLifecycle,
             JobClass::ImageAcquisition,
+            JobClass::Presentation,
             JobClass::CpuInteractive,
             JobClass::CpuDecode,
             JobClass::NativeObservation,
@@ -228,6 +237,7 @@ mod tests {
             JobClass::InfrastructureOrdinary,
             JobClass::InfrastructureLifecycle,
             JobClass::ImageAcquisition,
+            JobClass::Presentation,
             JobClass::CpuInteractive,
             JobClass::CpuDecode,
             JobClass::NativeObservation,
