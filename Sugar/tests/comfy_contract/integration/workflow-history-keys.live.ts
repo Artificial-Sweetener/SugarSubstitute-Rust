@@ -129,9 +129,24 @@ test(
       };
     });
     const steps = () => workflow.evaluate((w) => w.steps());
-    // ComfyUI records what changed at the end of a click, here one on the empty canvas.
-    const view = page.viewportSize()!;
-    const click = () => page.mouse.click(view.width / 4, (view.height * 3) / 4);
+    // ComfyUI records what changed at the end of a click. The pointer stays beside every card and
+    // control, and never clicks twice in one place: that would be a double-click, which opens
+    // ComfyUI's node search.
+    let clicks = 0;
+    const click = async () => {
+      const spot = await page.evaluate(
+        (from) => {
+          for (let x = innerWidth * 0.75; x > innerWidth * 0.2; x -= 40)
+            for (let y = innerHeight * from; y < innerHeight * (from + 0.2); y += 40)
+              if (!document.elementFromPoint(x, y)?.closest('.lg-node,button,input,[role]'))
+                return { x, y };
+          return null;
+        },
+        [0.25, 0.5][clicks++ % 2]!,
+      );
+      expect(spot, 'S201: a part of the workspace is empty').not.toBeNull();
+      await page.mouse.click(spot!.x, spot!.y);
+    };
     await workflow.evaluate((w) => w.shrink());
     await click();
     const [placed] = await steps();

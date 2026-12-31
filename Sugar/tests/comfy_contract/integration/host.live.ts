@@ -473,22 +473,35 @@ test(
     const native = panel.getByTestId('sidebar-close-button');
     const close = framed.or(native);
     await expect(close, 'The open ordinary sidebar carries one close button').toHaveCount(1);
-    if ((await native.count()) === 0) {
+    const ownButton = (await native.count()) === 0;
+    if (ownButton) {
       await expect(framed).toHaveCSS('width', '28px');
       await expect(framed).toHaveCSS('height', '28px');
-      const [button, actions] = await Promise.all([
-        framed.boundingBox(),
-        panel.locator('.p-toolbar-end').boundingBox(),
-      ]);
-      expect(
-        actions!.x + actions!.width,
-        'The header’s own actions end before the frame’s button',
-      ).toBeLessThanOrEqual(button!.x);
     }
     await close.click();
     await expect
       .poll(active, { message: 'Closing the frame panel releases the active native tab' })
       .not.toBe('node-library');
+    await expect(close).toHaveCount(0);
+    if (!ownButton) return;
+    // The node library may have no buttons in its header; the model library has.
+    await page.evaluate(async () => {
+      const { app } = await import('/scripts/app.js');
+      const manager = Reflect.get(app, 'extensionManager') as {
+        sidebarTab: { toggleSidebarTab(id: string): void };
+      };
+      manager.sidebarTab.toggleSidebarTab('model-library');
+    });
+    await expect(framed).toHaveCount(1);
+    const [button, actions] = await Promise.all([
+      framed.boundingBox(),
+      panel.locator('.p-toolbar-end').boundingBox(),
+    ]);
+    expect(
+      actions!.x + actions!.width,
+      'The header’s own actions end before the frame’s button',
+    ).toBeLessThanOrEqual(button!.x);
+    await framed.click();
     await expect(close).toHaveCount(0);
   },
 );
