@@ -135,9 +135,9 @@ test('imports exact UUID finals and sparse batch positions with a restore-only p
   expect(result?.scenes?.running).toBeNull();
   expect(events).toEqual(['restore']);
   const runs = new WorkflowRunRegistry();
-  runs.restoreOrder(f.context.sessionId, imported.runOrder);
+  runs.restoreOrder(f.context.sessionId, imported.submittedOrder, imported.presentedRunOrder);
   expect(runs.outstanding()).toEqual([]);
-  expect(runs.reserve({ session: f.context, sources: [] }).order).toBe(imported.runOrder + 1);
+  expect(runs.reserve({ session: f.context, sources: [] }).order).toBe(imported.submittedOrder + 1);
   const captured = await f.outputs.prepare(
     f.binding,
     f.checkpoint.scope.backend,
@@ -198,6 +198,69 @@ test('animation classification follows verified probe facts and does not enter t
   );
   expect(imported.outputs[0]?.items[0]?.mediaKind).toBe('animated');
   expect(imported.outputs[0]?.items[0]?.artifact?.output).not.toHaveProperty('animated');
+});
+
+test('a scene batch that made no image yet leaves the display to the finals before it', async () => {
+  const f = fixture();
+  const finished = f.entry.submissions[0];
+  if (!finished?.scene) throw new Error('Missing accepted scene.');
+  const scene = finished.scene;
+  const waiting = [0, 1].map((order) => ({
+    ...finished,
+    promptId: `waiting-${order}`,
+    runId: `00000000-0000-4000-8000-0000000009${order}0`,
+    runOrder: order + 2,
+    scene: { ...scene, groupId: 'next', sceneId: `next-${order}`, order, title: `Next ${order}` },
+  }));
+  const imported = await restoreDesktopResults(
+    f.artifacts,
+    { ...f.entry, submissions: [finished, ...waiting] },
+    f.binding,
+    f.context,
+    f.checkpoint.id,
+    new DesktopSessionCancellation(),
+  );
+  expect(imported.scenes?.id).toBe(scene.groupId);
+  expect(imported.scenes?.scenes[0]?.outputs[0]?.items[0]?.file.filename).toBe('final.png');
+  expect([imported.presentedRunOrder, imported.submittedOrder]).toEqual([1, 3]);
+  expect(imported.jobs.map((job) => [job.promptId, job.delivered])).toEqual([
+    [promptId(finished.promptId), true],
+    [promptId('waiting-0'), false],
+    [promptId('waiting-1'), false],
+  ]);
+  expect(imported.jobs[2]?.submission).toMatchObject({
+    order: 3,
+    session: f.context,
+    sources: [{ id: outputSourceId('7'), executionPath: 'cube/7' }],
+    scene: {
+      key: 'next-1',
+      run: { id: 'next', scenes: [{ key: 'next-0' }, { key: 'next-1' }] },
+    },
+  });
+});
+
+test('only the newest job with a final is asked about again among those that delivered', async () => {
+  const f = fixture();
+  const [submission, output] = [f.entry.submissions[0]!, f.entry.outputs[0]!];
+  const later = { ...submission, promptId: 'later', runOrder: 2 };
+  const imported = await restoreDesktopResults(
+    f.artifacts,
+    {
+      ...f.entry,
+      submissions: [submission, later],
+      outputs: [
+        output,
+        { ...output, id: '00000000-0000-4000-8000-000000000999', promptId: 'later', runOrder: 2 },
+      ],
+    },
+    f.binding,
+    f.context,
+    f.checkpoint.id,
+    new DesktopSessionCancellation(),
+  );
+  expect(imported.jobs.map((job) => [job.promptId, job.delivered])).toEqual([
+    [promptId('later'), true],
+  ]);
 });
 
 test('a newer real run keeps its finals and blocks a delayed restored import', async () => {

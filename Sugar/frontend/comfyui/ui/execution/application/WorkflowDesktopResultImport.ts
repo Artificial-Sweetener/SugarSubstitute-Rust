@@ -13,7 +13,7 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Resolve portable final membership into fresh runtime references, without generation or editor delivery. */
+/** Resolve portable finals and unfinished jobs into fresh runtime references, without submitting anything. */
 import type {
   SessionBinding,
   SessionEntry,
@@ -35,9 +35,10 @@ import {
   DesktopSessionRefusal,
   type DesktopSessionCancellation,
 } from '../../workflow/domain/DesktopSession.js';
-import type { RestoredWorkflowResults } from './WorkflowResultRestoration.js';
+import type { WorkflowSceneRun } from '../domain/WorkflowScene.js';
+import type { RestoredWorkflowJob, RestoredWorkflowResults } from './WorkflowResultRestoration.js';
 
-/** Resolve exact artifacts into a fresh generation without constructing runs or publishing generation events. */
+/** Resolve exact artifacts into a fresh generation without following a job or publishing generation events. */
 export async function restoreDesktopResults(
   artifacts: DesktopOutputArtifacts,
   entry: SessionEntry,
@@ -145,19 +146,18 @@ export async function restoreDesktopResults(
       sceneGroups.set(group.scene.groupId, scenes);
     } else ordinaryFinalOrder = Math.max(ordinaryFinalOrder, output.provenance.runOrder);
   }
-  // Accepted scenes without finals remain authored navigation members, with no live run to replay.
-  for (const submission of entry.submissions)
-    if (submission.scene) {
-      const scenes = sceneGroups.get(submission.scene.groupId) ?? { order: 0, scenes: new Map() };
-      scenes.order = Math.max(scenes.order, submission.runOrder);
-      if (!scenes.scenes.has(submission.scene.sceneId))
-        scenes.scenes.set(submission.scene.sceneId, {
-          scene: submission.scene,
-          outputs: new Map(),
-        });
-      sceneGroups.set(submission.scene.groupId, scenes);
+  // Accepted scenes without finals remain authored navigation members.
+  for (const { scene } of entry.submissions)
+    if (scene) {
+      const scenes = sceneGroups.get(scene.groupId) ?? { order: 0, scenes: new Map() };
+      if (!scenes.scenes.has(scene.sceneId))
+        scenes.scenes.set(scene.sceneId, { scene, outputs: new Map() });
+      sceneGroups.set(scene.groupId, scenes);
     }
-  const current = [...sceneGroups].sort((a, b) => b[1].order - a[1].order)[0];
+  // A group takes the display when ComfyUI starts it, which only a final of it proves here.
+  const current = [...sceneGroups]
+    .filter(([, group]) => group.order > 0)
+    .sort((a, b) => b[1].order - a[1].order)[0];
   const scenes: WorkflowSceneResults | null =
     current && !ordinaryFinalRetiresScenes(current[1].order, ordinaryFinalOrder)
       ? Object.freeze({
@@ -180,16 +180,82 @@ export async function restoreDesktopResults(
           ),
         })
       : null;
+  const presentedRunOrder = Math.max(0, ...entry.outputs.map((output) => output.runOrder));
   return Object.freeze({
     outputs: Object.freeze([...latest.values()].sort((a, b) => a.source.order - b.source.order)),
     scenes,
-    runOrder: Math.max(
-      0,
-      ...entry.outputs.map((output) => output.runOrder),
+    submittedOrder: Math.max(
+      presentedRunOrder,
       ...entry.submissions.map((submission) => submission.runOrder),
     ),
-    presentedRunOrder: Math.max(0, ...entry.outputs.map((output) => output.runOrder)),
+    presentedRunOrder,
+    jobs: unsettledJobs(
+      entry,
+      context,
+      new Map(
+        [...sceneGroups].map(([id, { scenes }]) => [
+          id,
+          Object.freeze({
+            id,
+            scenes: Object.freeze(
+              [...scenes]
+                .map(([key, { scene }]) =>
+                  Object.freeze({ key, title: scene.title, order: scene.order }),
+                )
+                .sort((a, b) => a.order - b.order),
+            ),
+          }),
+        ]),
+      ),
+    ),
   });
+}
+
+/**
+ * Name the jobs a checkpoint does not tell the end of: every one without a final, and the newest
+ * one with a final, which may have had more to deliver. ComfyUI runs one job at a time, so every
+ * job that delivered before that one is over.
+ */
+function unsettledJobs(
+  entry: SessionEntry,
+  session: WorkflowSessionContext,
+  groups: ReadonlyMap<string, WorkflowSceneRun>,
+): readonly RestoredWorkflowJob[] {
+  const delivered = new Set(entry.outputs.map((output) => output.promptId));
+  const newest = entry.submissions
+    .filter((submission) => delivered.has(submission.promptId))
+    .reduce((order, submission) => Math.max(order, submission.runOrder), 0);
+  return Object.freeze(
+    entry.submissions
+      .filter((submission) => !delivered.has(submission.promptId) || submission.runOrder === newest)
+      .sort((a, b) => a.runOrder - b.runOrder)
+      .map((submission) => {
+        const group = submission.scene ? groups.get(submission.scene.groupId) : undefined;
+        return Object.freeze({
+          promptId: promptId(submission.promptId),
+          delivered: delivered.has(submission.promptId),
+          submission: Object.freeze({
+            session,
+            order: submission.runOrder,
+            graphRevision: submission.graphRevision,
+            sources: Object.freeze(
+              submission.sources.map((source, order) =>
+                Object.freeze({
+                  id: outputSourceId(source.nodeId),
+                  executionPath: source.executionPath,
+                  label: source.label,
+                  breadcrumb: Object.freeze([]),
+                  order,
+                }),
+              ),
+            ),
+            ...(submission.scene && group
+              ? { scene: Object.freeze({ run: group, key: submission.scene.sceneId }) }
+              : {}),
+          }),
+        });
+      }),
+  );
 }
 
 /** Retain only the newest final for a source, matching the result owner's live policy. */

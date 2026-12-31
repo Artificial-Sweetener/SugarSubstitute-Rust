@@ -653,6 +653,130 @@ test('tabs Comfy reopened out of order come back in checkpoint order, showing th
   f.dispose();
 });
 
+/** The rows and records ComfyUI answers with about the jobs a page left behind. */
+function comfyJobs(jobs: {
+  readonly running?: readonly string[];
+  readonly pending?: readonly string[];
+  readonly history?: Readonly<Record<string, object>>;
+}) {
+  const requests: string[] = [];
+  const rows = (ids: readonly string[] = []) => ids.map((id, at) => [at, id, {}, {}, []]);
+  return {
+    requests,
+    fetchApi: async (path: string) => {
+      requests.push(path);
+      const id = path.split('/').pop() ?? '';
+      const record = jobs.history?.[id];
+      return {
+        ok: true,
+        json: async () =>
+          path === '/queue'
+            ? { queue_running: rows(jobs.running), queue_pending: rows(jobs.pending) }
+            : record
+              ? { [id]: record }
+              : {},
+      };
+    },
+  };
+}
+
+/** Let every reply asked for so far arrive and be applied. */
+async function repliesApplied(): Promise<void> {
+  for (let turn = 0; turn < 12; turn++) await new Promise((resolve) => setTimeout(resolve, 0));
+}
+
+/** Reopen the fixture's tabs and restore a scene batch of which only the first scene had finished. */
+async function restoreUnfinishedBatch(jobs: Parameters<typeof comfyJobs>[0]) {
+  const f = await desktopRuntimeFixture();
+  const server = comfyJobs(jobs);
+  Object.assign(f.api, { fetchApi: server.fetchApi });
+  const finished = f.checkpoint.entries[0]?.submissions[0];
+  if (!finished?.scene) throw new Error('Missing the finished scene.');
+  const scene = finished.scene;
+  const waiting = ['second', 'third', 'fourth'].map((promptId, index) => ({
+    ...finished,
+    promptId,
+    runId: f.nextId(),
+    runOrder: index + 2,
+    scene: { ...scene, sceneId: f.nextId(), title: promptId, order: index + 1, count: 4 },
+  }));
+  const checkpoint = {
+    ...f.checkpoint,
+    entries: f.checkpoint.entries.map((entry, index) =>
+      index ? entry : { ...entry, submissions: [finished, ...waiting] },
+    ),
+  };
+  await f.host.reopen(
+    checkpoint.entries.map((entry) => entry.document),
+    checkpoint.entries.findIndex((entry) => entry.id === checkpoint.activeEntry),
+  );
+  f.host.committed();
+  await f.runtime.materialize(checkpoint, new DesktopSessionCancellation());
+  const id = f.runtime
+    .fence()
+    .bindings.find((binding) => binding.entryId === finished.entryId)?.runtimeSession;
+  const read = () =>
+    f.execution.results.snapshots().find((result) => result.context.sessionId === id);
+  return {
+    ...f,
+    server,
+    read,
+    /** Each scene's picture, or why it has none. */
+    scenes: () =>
+      read()?.scenes?.scenes.map(
+        (item) => item.outputs[0]?.items[0]?.file.filename ?? item.emptyReason,
+      ),
+    /** Deliver one job's picture and its end, as ComfyUI does. */
+    finish: (prompt: string) => {
+      f.api.emit('executed', {
+        prompt_id: prompt,
+        node: 'cube/7',
+        output: { images: [{ filename: `${prompt}.png`, subfolder: '', type: 'output' }] },
+      });
+      f.api.emit('execution_success', { prompt_id: prompt });
+    },
+  };
+}
+
+test('scenes still queued when the page went away deliver their pictures to the restored batch', async () => {
+  const f = await restoreUnfinishedBatch({
+    running: ['second'],
+    pending: ['third', 'fourth'],
+  });
+  await repliesApplied();
+  expect(f.scenes()).toEqual(['final.png', 'pending', 'pending', 'pending']);
+  expect(f.read()?.runStatus).toBe('running');
+
+  for (const prompt of ['second', 'third', 'fourth']) f.finish(prompt);
+  expect(f.scenes()).toEqual(['final.png', 'second.png', 'third.png', 'fourth.png']);
+  const saved = await f.runtime.capture(f.nextId(), 90, new DesktopSessionCancellation());
+  expect(saved.entries[0]?.outputs.map((output) => output.file.filename)).toEqual(
+    expect.arrayContaining(['final.png', 'second.png', 'third.png', 'fourth.png']),
+  );
+  f.dispose();
+});
+
+test('scenes that ended while the page was away show their pictures or how they ended', async () => {
+  const f = await restoreUnfinishedBatch({
+    history: {
+      second: {
+        outputs: { 'cube/7': { images: [{ filename: 'second.png', type: 'output' }] } },
+        status: { completed: true, status_str: 'success' },
+      },
+      third: {
+        outputs: {},
+        status: { completed: false, status_str: 'error', messages: [['execution_error', {}]] },
+      },
+    },
+  });
+  await repliesApplied();
+  // ComfyUI holds no record of the fourth: it was still waiting when ComfyUI was closed.
+  expect(f.scenes()).toEqual(['final.png', 'second.png', 'failed', 'cancelled']);
+  expect(f.read()?.runStatus).not.toBe('queued');
+  f.dispose();
+  expect(f.errors).toEqual([]);
+});
+
 test('a competing committed load cancels delayed artifact restoration before pixels or view state can be published', async () => {
   const f = await desktopRuntimeFixture();
   await f.host.reopen(

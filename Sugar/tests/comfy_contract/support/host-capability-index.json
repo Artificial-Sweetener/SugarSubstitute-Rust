@@ -5881,6 +5881,10 @@
     "restored-history-step": [
       "install-and-release-native-history-callbacks"
     ],
+    "restored-workflow-jobs": [
+      "address-the-native-prompt-queue-and-its",
+      "read-the-running-and-pending-native-prompt"
+    ],
     "retained-workflow-graph-adoption": [
       "register-the-sugarcubes-ui-lifecycle"
     ],
@@ -11298,7 +11302,8 @@
         "required": [
           "native-clear-completed-history",
           "native-clear-waiting-jobs",
-          "native-remove-finished-job"
+          "native-remove-finished-job",
+          "restored-workflow-jobs"
         ]
       },
       "safety": "persistent",
@@ -11317,12 +11322,14 @@
           "tests/surface/unit/generation_queue_row_menu.test.ts::a waiting row Comfy marks with its job takes that job\u2019s seeds from the queue",
           "tests/execution/integration/workflow_history_recovery.test.ts::queries only exact known jobs and deduplicates concurrent requests",
           "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job",
-          "tests/comfy_contract/integration/execution.live.ts::generation queue observes the browser client execution events and restores the job workflow name"
+          "tests/comfy_contract/integration/execution.live.ts::generation queue observes the browser client execution events and restores the job workflow name",
+          "tests/comfy_contract/integration/native-runtime-recovery.live.ts::a restored workflow learns what became of each job it left with Comfy"
         ],
         "contracts": [
           "native-clear-completed-history",
           "native-clear-waiting-jobs",
-          "native-remove-finished-job"
+          "native-remove-finished-job",
+          "restored-workflow-jobs"
         ]
       },
       "aliases": []
@@ -23093,7 +23100,8 @@
       "operation": "observe",
       "outcomes": {
         "required": [
-          "pending-job-cancellation"
+          "pending-job-cancellation",
+          "restored-workflow-jobs"
         ]
       },
       "safety": "read-only",
@@ -23106,14 +23114,18 @@
         "fixtures": [
           "tests/surface/unit/comfy_queue_job_source.test.ts::queue traversal preserves group order and reads extra data only for a requesting consumer",
           "tests/surface/unit/comfy_queue_job_source.test.ts::jobs carry the workflow name their page recorded, read once per job",
-          "tests/execution/integration/workflow_event_lifetime.test.ts::a waiting job deleted from the queue ends, while one still held or already run is left alone",
-          "tests/execution/integration/workflow_queue_reconciliation.test.ts::a waiting job ComfyUI confirms deleted is retired once, and the jobs it still holds stay waiting",
+          "tests/execution/integration/workflow_event_lifetime.test.ts::a waiting job deleted from the queue ends, one that ran ends by its record, and one still held goes on waiting",
+          "tests/execution/integration/workflow_queue_reconciliation.test.ts::a waiting job ComfyUI confirms deleted is retired once, one that ran ends by its record, and the jobs it still holds stay waiting",
           "tests/execution/integration/workflow_queue_reconciliation.test.ts::a queue reply with %s retires nothing and is reported once",
           "tests/execution/integration/workflow_queue_reconciliation.test.ts::two running jobs are both held and only the missing waiting job is retired",
-          "tests/comfy_contract/integration/job-cancellation.live.ts::single and batch cancellation remove only the selected pending jobs and retain workflow names"
+          "tests/execution/integration/workflow_queue_reconciliation.test.ts::restored jobs wait from the start and go on as the queue holds them",
+          "tests/execution/integration/workflow_queue_reconciliation.test.ts::restored jobs that ended meanwhile show what they made, or end without it",
+          "tests/comfy_contract/integration/job-cancellation.live.ts::single and batch cancellation remove only the selected pending jobs and retain workflow names",
+          "tests/comfy_contract/integration/native-runtime-recovery.live.ts::a restored workflow learns what became of each job it left with Comfy"
         ],
         "contracts": [
-          "pending-job-cancellation"
+          "pending-job-cancellation",
+          "restored-workflow-jobs"
         ]
       },
       "aliases": []

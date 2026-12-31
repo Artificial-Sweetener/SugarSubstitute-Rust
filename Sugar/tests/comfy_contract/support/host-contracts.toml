@@ -2723,6 +2723,14 @@ assumption = "The selected workflow restores the exact image from its own native
 repair = "Compare the two real native image filenames, request IDs, cancellation and each workflow’s recovered outputs."
 
 [[contract]]
+id = "restored-workflow-jobs"
+evidence = { kind = "measured", states = [{ ids = "object", restored = "object" }], outcomes = [{ jobs = "object", errors = "array" }] }
+test = "a restored workflow learns what became of each job"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts", "frontend/comfyui/ui/core/ComfyPromptHistory.ts"]
+assumption = "S205. The queue names the running and the waiting jobs, and each row keeps the compiled prompt at index 2 and the saved workflow in extra_pnginfo at index 3. A history record keeps the same row under prompt. Its status says success with completed for a job that finished and error for one that failed or was stopped, and only its messages name execution_interrupted for the stopped one. A job deleted while it waited is in neither."
+repair = "Compare the six restored jobs with GET /queue and GET /history/{id} of the installed core. A job that stays queued or running was not found where it is now kept; a cancelled job reported as error lost its execution_interrupted message; missing source labels mean the prompt or the workflow moved within the row. Follow comfyQueueHoldings, comfySubmittedPrompt and comfyPromptEnding before the reconciler."
+
+[[contract]]
 id = "installed-workflow-owned-events"
 evidence = { kind = "measured", states = [{ held = "string", neighbor = "string", before = "array", after = "array", actual = "object" }], outcomes = [{ separateWhileWaiting = "boolean", own = "array", values = "array", other = "array", neighborReceivedHeldSteps = "boolean" }] }
 test = "native workflow progress and terminal events retain"

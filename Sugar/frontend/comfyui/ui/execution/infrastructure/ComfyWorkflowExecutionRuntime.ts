@@ -26,6 +26,7 @@ import {
 } from '../../wildcards/infrastructure/ComfyWildcardFiles.js';
 import { ComfyWildcardPrompts } from '../../wildcards/infrastructure/ComfyWildcardPrompts.js';
 import { WorkflowSessionStore } from '../application/WorkflowSessionStore.js';
+import type { RestoredWorkflowJob } from '../application/WorkflowResultRestoration.js';
 import { WorkflowResultStore } from '../application/WorkflowResultStore.js';
 import { WorkflowSeedHistory } from '../application/WorkflowSeedHistory.js';
 import { WorkflowOutputActivity } from '../application/WorkflowOutputActivity.js';
@@ -126,6 +127,7 @@ export class ComfyWorkflowExecutionRuntime {
   #adapter: ComfyWorkflowSessionAdapter | null = null;
   #events: ComfyWorkflowEventAdapter | null = null;
   #history: ComfyWorkflowHistoryAdapter | null = null;
+  #queue: ComfyWorkflowQueueReconciler | null = null;
   #loads: ReturnType<typeof createComfyWorkflowLoadObserver> | null = null;
   #construction: ReturnType<typeof createComfyPromptConstructionObserver> | null = null;
   #lifecycle: WorkflowResultLifecycle | null = null;
@@ -233,7 +235,9 @@ export class ComfyWorkflowExecutionRuntime {
         runs: this.#runs,
         ingestor: this.#ingestor,
         logger: this.options.logger,
+        recover: (id) => history.reconcile(id),
       });
+      this.#queue = queue;
       this.#loads = createComfyWorkflowLoadObserver(
         this.options.app,
         this.sessions,
@@ -364,9 +368,16 @@ export class ComfyWorkflowExecutionRuntime {
     return this.#runs.latestOrder(session);
   }
 
-  /** Resume the queue frontier above restored finals without manufacturing live jobs or generation events. */
-  restoreSubmissionOrder(session: WorkflowSessionId, order: number): void {
-    this.#runs.restoreOrder(session, order);
+  /** Resume the queue frontier above restored submissions and finals. */
+  restoreSubmissionOrder(session: WorkflowSessionId, submitted: number, started: number): void {
+    this.#runs.restoreOrder(session, submitted, started);
+  }
+
+  /** Follow the jobs restored workflows left with ComfyUI, without submitting anything. */
+  resumeJobs(jobs: readonly RestoredWorkflowJob[]): void {
+    if (this.#disposed) return;
+    this.#queue?.resume(jobs);
+    this.progress.refresh();
   }
 
   /** Capture only currently accepted live associations for checkpoint reachability and cancellation fencing. */

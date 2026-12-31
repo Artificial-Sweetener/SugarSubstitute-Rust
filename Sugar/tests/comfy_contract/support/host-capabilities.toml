@@ -4510,7 +4510,7 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["pending-job-cancellation"]
+outcomes.required = ["pending-job-cancellation", "restored-workflow-jobs"]
 consumers = [
   "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
@@ -4564,6 +4564,7 @@ outcomes.required = [
   "native-clear-completed-history",
   "native-clear-waiting-jobs",
   "native-remove-finished-job",
+  "restored-workflow-jobs",
 ]
 consumers = [
   "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",

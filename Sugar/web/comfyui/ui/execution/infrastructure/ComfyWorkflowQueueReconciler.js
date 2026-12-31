@@ -14,21 +14,30 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /**
- * Retire known waiting jobs that ComfyUI no longer holds.
+ * Bring the known jobs in line with what ComfyUI holds, when its events alone cannot.
  *
  * A job deleted from ComfyUI's queue produces no execution event, so its workflow would report a
  * waiting job forever. ComfyUI does report how many jobs remain for every client. When that count
- * is below the jobs known here, or falls by more than the known jobs that ended, the queue is read
- * and each known waiting job that a complete queue reply does not hold and the history confirms
- * was never run is ended as cancelled. A reply that cannot be read in full ends nothing.
+ * is below the jobs known here, or falls by more than the known jobs that ended, the queue is read.
+ * A restored workflow's jobs were accepted before this page was loaded, and whatever ComfyUI
+ * reported about them meanwhile is gone, so taking them up reads the queue as well.
+ *
+ * A job the queue holds goes on as it stands there. One it does not hold is over: a job the history
+ * records gives its outputs and its end from there, and one the history has no record of ended
+ * without having run. A reply that cannot be read in full ends nothing.
  */
 import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
-import { comfyPromptHistoryEntry } from '../../core/ComfyPromptHistory.js';
-import { comfyQueueHoldings } from '../../core/ComfyQueuedPrompts.js';
+import { comfyPromptHistoryEntry, } from '../../core/ComfyPromptHistory.js';
+import { comfyQueueHoldings, comfySubmittedPrompt, } from '../../core/ComfyQueuedPrompts.js';
 import { COMFY_PROMPT_QUEUE, comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
-/** Read ComfyUI's queue only when its own count shows a known job may be gone. */
+import { decodeComfyPromptSources } from './ComfyPromptSourceDecoder.js';
+/** Read ComfyUI's queue only when a known job may be gone or a restored one is taken up. */
 export class ComfyWorkflowQueueReconciler {
     options;
+    /** Restored jobs that delivered before, until ComfyUI says whether they had more to deliver. */
+    #delivered = new Map();
+    /** Restored jobs whose sources are only those their receipts name. */
+    #receipts = new Set();
     #reading = false;
     #follow = 'nothing';
     /** ComfyUI's latest count, beside the known jobs it was compared with. */
@@ -41,6 +50,25 @@ export class ComfyWorkflowQueueReconciler {
     constructor(options) {
         this.options = options;
         this.#api = new ComfyApiRequests(options.api);
+    }
+    /**
+     * Take up the jobs a restored workflow left with ComfyUI and ask what became of them.
+     *
+     * A job that delivered nothing yet waits from now on. One that delivered is most likely over, so
+     * nothing changes about it unless ComfyUI still knows it.
+     */
+    resume(jobs) {
+        if (!jobs.length)
+            return;
+        for (const { promptId, submission, delivered } of jobs)
+            if (delivered)
+                this.#delivered.set(promptId, submission);
+            else
+                this.#takeUp(promptId, submission);
+        if (this.#reading)
+            this.#follow = 'read';
+        else
+            this.#read();
     }
     /** Receive ComfyUI's count of jobs still running or waiting, for every client. */
     remaining(count) {
@@ -81,10 +109,11 @@ export class ComfyWorkflowQueueReconciler {
                 this.#read();
         });
     }
-    /** End each job that was waiting before the read and is in neither the queue nor the history. */
+    /** Settle each job known before the read by what the queue, and then the history, hold of it. */
     async #reconcile() {
-        const waiting = this.options.runs.outstanding().filter((run) => run.status === 'queued');
-        if (!waiting.length)
+        const known = this.options.runs.outstanding().filter(unfinished);
+        const delivered = [...this.#delivered];
+        if (!known.length && !delivered.length)
             return;
         const holdings = comfyQueueHoldings(await this.#api.timedJson(COMFY_PROMPT_QUEUE));
         if (!holdings.recognized) {
@@ -92,40 +121,99 @@ export class ComfyWorkflowQueueReconciler {
             return;
         }
         let recognized = true;
-        for (const run of waiting) {
-            const raw = run.promptId.slice('prompt:'.length);
-            if (holdings.ids.has(raw) || !this.#waits(run))
-                continue;
-            const history = comfyPromptHistoryEntry(await this.#api.timedJson(comfyPromptHistoryPath(raw)), raw);
-            if (history.kind === 'unrecognized') {
+        for (const [promptId, submission] of delivered) {
+            const held = holdings.jobs.get(comfyJobId(promptId));
+            const history = held ? null : await this.#history(promptId);
+            if (history?.kind === 'unrecognized') {
                 recognized = false;
-                this.#report("ComfyUI's history reply for a waiting job was not recognized.");
-            }
-            // A job that already ran is in the history: its own events, not this owner, settle it.
-            if (history.kind !== 'absent' || !this.#waits(run))
                 continue;
-            // The count that led here already fell for this job.
-            this.#counted.delete(run.promptId);
-            this.options.ingestor.terminal(run.promptId, 'cancelled');
+            }
+            this.#delivered.delete(promptId);
+            if (history?.kind === 'absent')
+                continue;
+            this.#takeUp(promptId, submission);
+            if (held)
+                this.#held(promptId, held);
+            else
+                await this.#recorded(promptId, history?.entry.prompt);
+        }
+        for (const run of known) {
+            const { promptId } = run;
+            if (!this.#unchanged(run))
+                continue;
+            const held = holdings.jobs.get(comfyJobId(promptId));
+            if (held) {
+                this.#held(promptId, held);
+                continue;
+            }
+            const history = await this.#history(promptId);
+            if (history.kind === 'unrecognized')
+                recognized = false;
+            else if (this.#unchanged(run)) {
+                // The count that led here already fell for this job.
+                this.#counted.delete(promptId);
+                if (history.kind === 'recorded')
+                    await this.#recorded(promptId, history.entry.prompt);
+                else {
+                    this.#receipts.delete(promptId);
+                    this.options.ingestor.terminal(promptId, 'cancelled');
+                }
+            }
         }
         if (recognized)
             this.#reported = null;
+    }
+    /** Follow a restored job again under the sources its receipt names. */
+    #takeUp(promptId, submission) {
+        this.#receipts.add(promptId);
+        this.options.ingestor.resumed(submission, promptId);
+    }
+    /** Go on with a job the queue holds, which may have started without its notice arriving here. */
+    #held(promptId, { running, row }) {
+        this.#attribute(promptId, row);
+        if (running && this.options.runs.read(promptId)?.status === 'queued')
+            this.options.ingestor.started(promptId);
+    }
+    /** Finish a job that ran: what it delivered and how it ended is only in the history now. */
+    async #recorded(promptId, row) {
+        this.#attribute(promptId, row);
+        this.options.ingestor.started(promptId);
+        await this.options.recover(promptId);
+    }
+    /** Name a restored job's sources as its submission did, inner nodes with previews included. */
+    #attribute(promptId, row) {
+        if (!this.#receipts.delete(promptId))
+            return;
+        const submitted = comfySubmittedPrompt(row);
+        if (submitted)
+            this.options.runs.attribute(promptId, decodeComfyPromptSources(submitted));
+    }
+    /** Read what the history says about one job, reporting a reply that cannot be read. */
+    async #history(promptId) {
+        const id = comfyJobId(promptId);
+        const history = comfyPromptHistoryEntry(await this.#api.timedJson(comfyPromptHistoryPath(id)), id);
+        if (history.kind === 'unrecognized')
+            this.#report("ComfyUI's history reply for a job it no longer holds was not recognized.");
+        return history;
     }
     /** The known jobs ComfyUI's count includes. */
     #known() {
         return new Set(this.options.runs
             .outstanding()
-            .filter((run) => run.status === 'queued' || run.status === 'running')
+            .filter(unfinished)
             .map((run) => run.promptId));
     }
     /**
-     * Whether this very run is still waiting.
+     * Whether a run stands as it did when the read began.
      *
-     * The registry replaces a run when its status changes and drops it when its workflow closes, so
-     * a job accepted later under the same id is another run and is not this read's to end.
+     * One that started or ended meanwhile is left to its own events, and a job accepted later under
+     * the same id for another workflow is not this read's to end.
      */
-    #waits(run) {
-        return this.options.runs.read(run.promptId) === run;
+    #unchanged({ promptId, session, status }) {
+        const current = this.options.runs.read(promptId);
+        return (current?.status === status &&
+            current.session.sessionId === session.sessionId &&
+            current.session.generation === session.generation);
     }
     /** Report a reply that could end nothing, once until ComfyUI answers readably again. */
     #report(reason) {
@@ -134,4 +222,12 @@ export class ComfyWorkflowQueueReconciler {
         this.#reported = reason;
         this.options.logger.error('SugarCubes left its waiting jobs as they were.', { reason });
     }
+}
+/** Whether ComfyUI still has to finish a run. */
+function unfinished({ status }) {
+    return status === 'queued' || status === 'running';
+}
+/** The id ComfyUI knows a job by. */
+function comfyJobId(promptId) {
+    return promptId.slice('prompt:'.length);
 }

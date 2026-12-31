@@ -33,6 +33,7 @@ import type { WorkflowResultSession } from '../domain/WorkflowResultSession.js';
 import { WorkflowSceneOutputs } from './WorkflowSceneOutputs.js';
 import { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
 import {
+  restoredOutputHolds,
   restoredWorkflowOutput,
   type RetainedWorkflowOutput,
   type RestoredWorkflowResults,
@@ -246,7 +247,11 @@ export class WorkflowResultStore {
       return false;
     const sameRun = previous?.output.provenance.promptId === update.run.promptId;
     const delivery = JSON.stringify([update.delivery, update.merge]);
-    if (sameRun && previous.delivery === delivery) return false;
+    if (
+      sameRun &&
+      (previous.delivery === delivery || restoredOutputHolds(previous, update.payload))
+    )
+      return false;
     const inputPreview =
       previous &&
       previous.payload.images.length > 0 &&
@@ -331,17 +336,18 @@ export class WorkflowResultStore {
     );
     if (all.size !== imported.outputs.reduce((count, output) => count + output.items.length, 0))
       throw new TypeError('Restored final identity was reused.');
-    session.scenes.restore(context, imported.scenes, imported.runOrder);
+    // Only a job that delivered is known to have started: every newer one is still to be asked about.
+    session.scenes.restore(context, imported.scenes, imported.presentedRunOrder);
     session.outputs.clear();
     for (const output of retained) session.outputs.set(output.output.source.id, output);
-    session.timeline.restore(imported.runOrder);
+    session.timeline.restore(imported.presentedRunOrder);
     this.#publish(
       session,
       {
         ...session.snapshot,
         outputs: Object.freeze(retained.map((output) => output.output)),
         scenes: session.scenes.snapshot(null, session.timeline),
-        runOrder: imported.runOrder,
+        runOrder: imported.presentedRunOrder,
         presentedRunOrder: imported.presentedRunOrder,
         runStatus: 'idle',
         preview: null,

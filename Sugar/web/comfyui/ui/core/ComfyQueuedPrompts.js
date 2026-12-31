@@ -47,7 +47,7 @@ export function* comfyQueuedPrompts(queue) {
 export function comfyQueueHoldings(queue) {
     if (!isRecord(queue))
         return { recognized: false, reason: 'the reply is not an object' };
-    const ids = new Set();
+    const jobs = new Map();
     for (const key of ['queue_running', 'queue_pending']) {
         const entries = queue[key];
         if (!Array.isArray(entries))
@@ -55,10 +55,21 @@ export function comfyQueueHoldings(queue) {
         for (const entry of entries) {
             if (!isQueueRow(entry))
                 return { recognized: false, reason: `${key} holds a row without a job id` };
-            ids.add(entry[1]);
+            jobs.set(entry[1], { running: key === 'queue_running', row: entry });
         }
     }
-    return { recognized: true, ids };
+    return { recognized: true, jobs };
+}
+/**
+ * Read what a job was sent with from its queue row, or from the copy of that row its history record
+ * keeps.
+ */
+export function comfySubmittedPrompt(row) {
+    if (!isQueueRow(row))
+        return null;
+    const [, , output, extraData] = row;
+    const png = isRecord(extraData) ? extraData.extra_pnginfo : null;
+    return { output, workflow: isRecord(png) ? png.workflow : null };
 }
 /** A queue row carries its job id second, after its queue number. */
 function isQueueRow(entry) {

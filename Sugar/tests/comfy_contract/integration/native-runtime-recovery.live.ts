@@ -187,6 +187,184 @@ test('the workflow history adapter restores only its exact native output and can
   }
 });
 
+/** Queue a small picture whose saved workflow names the node that shows it. */
+async function namedPicture(request: APIRequestContext, title: string) {
+  const received = await request.post('/api/prompt', {
+    data: {
+      prompt: {
+        '1': {
+          class_type: 'EmptyImage',
+          inputs: { width: 16, height: 16, batch_size: 1, color: 0x2277aa },
+        },
+        '2': { class_type: 'PreviewImage', inputs: { images: ['1', 0] } },
+      },
+      extra_data: {
+        extra_pnginfo: { workflow: { nodes: [{ id: 2, type: 'PreviewImage', title }], links: [] } },
+      },
+    },
+  });
+  await expect(received).toBeOK();
+  return (await received.json()).prompt_id as string;
+}
+
+test('a restored workflow learns what became of each job it left with Comfy', async ({
+  loaded: page,
+  request,
+}, info) => {
+  const recorded = (id: string) =>
+    expect
+      .poll(async () => Object.hasOwn(await (await request.get('/api/history/' + id)).json(), id))
+      .toBe(true);
+  const completed = await namedPicture(request, 'Completed picture');
+  await recorded(completed);
+  const cancelled = await withHeldNativeQueue(
+    request,
+    async (id) => {
+      await expect(await request.post('/api/interrupt', { data: { prompt_id: id } })).toBeOK();
+      await recorded(id);
+      return id;
+    },
+    { behavior: 'interrupt' },
+  );
+  const failed = await withHeldNativeQueue(
+    request,
+    async (id, _submit, release) => {
+      await release();
+      await recorded(id);
+      return id;
+    },
+    { behavior: 'error' },
+  );
+  await withHeldNativeQueue(request, async (running) => {
+    const waiting = await namedPicture(request, 'Waiting picture');
+    const deleted = await namedPicture(request, 'Deleted picture');
+    await expect(await request.post('/api/queue', { data: { delete: [deleted] } })).toBeOK();
+    const jobs = { completed, cancelled, failed, running, waiting, deleted };
+    const restored = await page.evaluate(async (jobs) => {
+      const base = '/extensions/SugarCubes/comfyui/ui/execution/';
+      const { api } = await import('/scripts/api.js');
+      const {
+        WorkflowRunRegistry,
+      }: typeof import('../../../frontend/comfyui/ui/execution/application/WorkflowRunRegistry.js') =
+        await import(base + 'application/WorkflowRunRegistry.js');
+      const {
+        WorkflowResultStore,
+      }: typeof import('../../../frontend/comfyui/ui/execution/application/WorkflowResultStore.js') =
+        await import(base + 'application/WorkflowResultStore.js');
+      const {
+        WorkflowExecutionIngestor,
+      }: typeof import('../../../frontend/comfyui/ui/execution/application/WorkflowExecutionIngestor.js') =
+        await import(base + 'application/WorkflowExecutionIngestor.js');
+      const {
+        ComfyWorkflowHistoryAdapter,
+      }: typeof import('../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.js') =
+        await import(base + 'infrastructure/ComfyWorkflowHistoryAdapter.js');
+      const {
+        ComfyWorkflowQueueReconciler,
+      }: typeof import('../../../frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.js') =
+        await import(base + 'infrastructure/ComfyWorkflowQueueReconciler.js');
+      const {
+        promptId,
+        workflowSessionId,
+      }: typeof import('../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js') =
+        await import(base + 'domain/ExecutionIdentity.js');
+      const errors: string[] = [];
+      const logger = {
+        error: (...values: unknown[]) =>
+          errors.push(values.map((value) => JSON.stringify(value)).join(' ')),
+        warn: () => {},
+      };
+      const results = new WorkflowResultStore(),
+        runs = new WorkflowRunRegistry();
+      const ingestor = new WorkflowExecutionIngestor({
+        results,
+        runs,
+        clock: {
+          now: () => Date.now(),
+          later: (ms, fn) => {
+            const timer = setTimeout(fn, ms);
+            return () => clearTimeout(timer);
+          },
+        },
+        logger,
+        recover: () => {},
+      });
+      const history = new ComfyWorkflowHistoryAdapter({ api, runs, results, ingestor, logger });
+      const queue = new ComfyWorkflowQueueReconciler({
+        api,
+        runs,
+        ingestor,
+        logger,
+        recover: (id) => history.reconcile(id),
+      });
+      // Each job belongs to its own workflow, so one job's end cannot speak for another's.
+      const left = Object.entries(jobs).map(([name, id], order) => ({
+        name,
+        promptId: promptId(id),
+        delivered: false,
+        submission: {
+          session: { sessionId: workflowSessionId(name), title: name, path: '', generation: 1 },
+          sources: [],
+          order,
+        },
+      }));
+      results.synchronize(left.map((job) => job.submission.session));
+      // A finished job leaves the run list; its workflow keeps how it ended and what it made.
+      const read = () =>
+        Object.fromEntries(
+          left.map(({ name, promptId, submission }) => {
+            const result = results.read(submission.session.sessionId);
+            return [
+              name,
+              {
+                status: result?.runStatus ?? 'closed',
+                waitsFor: runs.read(promptId)?.sources.map((source) => source.label) ?? [],
+                made:
+                  result?.outputs.map((output) => [output.source.label, output.items.length]) ?? [],
+              },
+            ];
+          }),
+        );
+      try {
+        queue.resume(left);
+        const settled = () => {
+          const now = read();
+          return (
+            now.running?.status === 'running' &&
+            ['completed', 'cancelled', 'failed', 'deleted'].every(
+              (name) => !['queued', 'running'].includes(now[name]?.status ?? ''),
+            )
+          );
+        };
+        for (let turn = 0; turn < 100 && !settled(); turn++)
+          await new Promise((resolve) => setTimeout(resolve, 100));
+        return { jobs: read(), errors };
+      } finally {
+        history.dispose();
+        ingestor.dispose();
+        runs.dispose();
+        results.dispose();
+      }
+    }, jobs);
+    await observeInstalledBehavior(info, { ids: jobs, restored }, restored);
+    expect(
+      restored,
+      'S205: the queue holds the running and the waiting job with what they were sent with, the history tells how the completed, the cancelled and the failed job ended, and a job in neither ended without running',
+    ).toEqual({
+      jobs: {
+        completed: { status: 'complete', waitsFor: [], made: [['Completed picture', 1]] },
+        cancelled: { status: 'cancelled', waitsFor: [], made: [] },
+        failed: { status: 'error', waitsFor: [], made: [] },
+        running: { status: 'running', waitsFor: ['SugarCompatibilityQueueHold'], made: [] },
+        waiting: { status: 'queued', waitsFor: ['EmptyImage', 'Waiting picture'], made: [] },
+        // It never ran, so its workflow is as it was before the job.
+        deleted: { status: 'idle', waitsFor: [], made: [] },
+      },
+      errors: [],
+    });
+  });
+});
+
 /** Observe the real workflow progress store while its installed Comfy event adapter handles native jobs. */
 async function watchWorkflowEvents(page: Page, standalone: boolean) {
   return page.evaluateHandle(async (standalone) => {

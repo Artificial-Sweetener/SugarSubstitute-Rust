@@ -18,7 +18,7 @@ import { outputResultId, snapshotOutputResultId, } from '../domain/ExecutionIden
 import { combineWorkflowMedia, freezeWorkflowMedia } from '../domain/WorkflowMedia.js';
 import { WorkflowSceneOutputs } from './WorkflowSceneOutputs.js';
 import { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
-import { restoredWorkflowOutput, } from './WorkflowResultRestoration.js';
+import { restoredOutputHolds, restoredWorkflowOutput, } from './WorkflowResultRestoration.js';
 import { admitsWorkflowSourceFinal } from '../domain/WorkflowOutput.js';
 /** Retain bounded source descriptors and a monotonic visual handoff for each workflow. */
 export class WorkflowResultStore {
@@ -174,7 +174,8 @@ export class WorkflowResultStore {
             return false;
         const sameRun = previous?.output.provenance.promptId === update.run.promptId;
         const delivery = JSON.stringify([update.delivery, update.merge]);
-        if (sameRun && previous.delivery === delivery)
+        if (sameRun &&
+            (previous.delivery === delivery || restoredOutputHolds(previous, update.payload)))
             return false;
         const inputPreview = previous &&
             previous.payload.images.length > 0 &&
@@ -233,16 +234,17 @@ export class WorkflowResultStore {
         const all = new Map(imported.outputs.flatMap((output) => output.items.map((item) => [item.id, item])));
         if (all.size !== imported.outputs.reduce((count, output) => count + output.items.length, 0))
             throw new TypeError('Restored final identity was reused.');
-        session.scenes.restore(context, imported.scenes, imported.runOrder);
+        // Only a job that delivered is known to have started: every newer one is still to be asked about.
+        session.scenes.restore(context, imported.scenes, imported.presentedRunOrder);
         session.outputs.clear();
         for (const output of retained)
             session.outputs.set(output.output.source.id, output);
-        session.timeline.restore(imported.runOrder);
+        session.timeline.restore(imported.presentedRunOrder);
         this.#publish(session, {
             ...session.snapshot,
             outputs: Object.freeze(retained.map((output) => output.output)),
             scenes: session.scenes.snapshot(null, session.timeline),
-            runOrder: imported.runOrder,
+            runOrder: imported.presentedRunOrder,
             presentedRunOrder: imported.presentedRunOrder,
             runStatus: 'idle',
             preview: null,

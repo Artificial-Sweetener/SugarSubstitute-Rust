@@ -24,7 +24,6 @@ export class WorkflowSceneOutputs {
             this.#scenes = {
                 run: member.run,
                 outputs: new Map(),
-                failures: new Map(),
                 running: member.key,
                 order: run.order,
             };
@@ -34,20 +33,19 @@ export class WorkflowSceneOutputs {
             this.#scenes.order = run.order;
         }
     }
-    /** Remember the outcome only for the displayed group, including jobs removed while queued. */
-    observeStatus(run) {
-        if (run.scene)
-            this.#submitted.get(run.scene.run.id)?.set(run.scene.key, 'accepted');
-        const scenes = this.#scenes;
-        if (!scenes || run.scene?.run.id !== scenes.run.id)
+    /**
+     * Remember how a scene's job stands, also for a group still waiting for its turn on the display.
+     *
+     * A group submitted before this page was loaded is first heard of here: each of its scenes had
+     * a job.
+     */
+    observeStatus({ scene, status }) {
+        if (!scene)
             return;
-        const key = run.scene.key;
-        if (run.status === 'error')
-            scenes.failures.set(key, 'failed');
-        else if (run.status === 'cancelled')
-            scenes.failures.set(key, 'cancelled');
-        else if (run.status !== 'queued')
-            scenes.failures.delete(key);
+        const scenes = this.#submitted.get(scene.run.id) ??
+            new Map(scene.run.scenes.map(({ key }) => [key, 'accepted']));
+        scenes.set(scene.key, status === 'error' ? 'failed' : status === 'cancelled' ? 'cancelled' : 'accepted');
+        this.#submitted.set(scene.run.id, scenes);
     }
     /** Late deliveries can still fill a slot until a different group takes over. */
     owns(member) {
@@ -85,7 +83,6 @@ export class WorkflowSceneOutputs {
                         restoredWorkflowOutput(context, output),
                     ])),
                 ])),
-                failures: new Map(),
                 running: null,
                 order: frontier,
             }
@@ -101,7 +98,7 @@ export class WorkflowSceneOutputs {
             ...scene,
             emptyReason: pending.has(scene.key)
                 ? 'pending'
-                : (scenes.failures.get(scene.key) ?? this.#withoutJob(scenes.run.id, scene.key)),
+                : this.#withoutImage(scenes.run.id, scene.key),
             outputs: Object.freeze([...(scenes.outputs.get(scene.key)?.values() ?? [])]
                 .map(({ output }) => output)
                 .sort((a, b) => a.source.order - b.source.order)),
@@ -124,8 +121,8 @@ export class WorkflowSceneOutputs {
             scenes: Object.freeze(next),
         });
     }
-    /** Explain an empty scene no job accounts for. Restored runs name only scenes that had one. */
-    #withoutJob(run, scene) {
+    /** Explain a scene no job is working on. Restored runs name only scenes that had one. */
+    #withoutImage(run, scene) {
         const submitted = this.#submitted.get(run);
         if (!submitted)
             return 'missing';

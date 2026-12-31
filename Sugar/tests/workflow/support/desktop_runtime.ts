@@ -51,8 +51,12 @@ export async function desktopRuntimeFixture(
   );
   const errors: unknown[] = [];
   const api = Object.assign(new WorkflowEventApi(), {
-    fetchApi: async () => {
-      throw new Error('Unexpected history request.');
+    /** A ComfyUI that holds no job and has a record of none; anything else is not expected. */
+    fetchApi: async (path: string) => {
+      const idle = { queue_running: [], queue_pending: [] };
+      if (path !== '/queue' && !path.startsWith('/history/'))
+        throw new Error(`Unexpected request: ${path}`);
+      return { ok: true, json: async () => (path === '/queue' ? idle : {}) };
     },
   });
   let sequence = firstIdentity;

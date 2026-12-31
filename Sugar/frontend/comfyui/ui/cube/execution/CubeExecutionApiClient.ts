@@ -124,7 +124,7 @@ export class CubeExecutionApiClient {
   async #presence(id: string): Promise<JobPresence> {
     try {
       const holdings = comfyQueueHoldings(await this.#api.timedJson(COMFY_PROMPT_QUEUE));
-      if (holdings.recognized && holdings.ids.has(id)) return 'present';
+      if (holdings.recognized && holdings.jobs.has(id)) return 'present';
       const history = comfyPromptHistoryEntry(
         await this.#api.timedJson(comfyPromptHistoryPath(id)),
         id,

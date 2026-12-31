@@ -17,6 +17,7 @@
 import { WorkflowSubmissionSnapshots } from '../../../frontend/comfyui/ui/execution/application/WorkflowSubmissionSnapshots.js';
 import type { SessionSubmission } from '../../../integrations/contracts/SessionProtocol.generated.js';
 import { WorkflowRunRegistry } from '../../../frontend/comfyui/ui/execution/application/WorkflowRunRegistry.js';
+import { promptId } from '../../../frontend/comfyui/ui/execution/domain/ExecutionIdentity.js';
 import { workflowSubmission } from '../support/workflow_results.js';
 
 const entry = '00000000-0000-4000-8000-000000000001';
@@ -113,9 +114,19 @@ test('the receipts of a workflow end when its tab loads another one', () => {
 test('a new accepted run starts above the restored frontier without resurrecting previous jobs', () => {
   const runs = new WorkflowRunRegistry();
   const context = workflowSubmission();
-  runs.restoreOrder(context.session.sessionId, 44);
+  runs.restoreOrder(context.session.sessionId, 44, 44);
   expect(runs.outstanding()).toEqual([]);
   expect(runs.reserve(context).order).toBe(45);
-  runs.restoreOrder(context.session.sessionId, 2);
+  runs.restoreOrder(context.session.sessionId, 2, 2);
   expect(runs.latestOrder(context.session.sessionId)).toBe(45);
+});
+
+test('a restored job that starts after a newer one delivered becomes the newest run', () => {
+  const runs = new WorkflowRunRegistry();
+  const context = workflowSubmission();
+  // The seventh submission was moved to the front and delivered before the page was loaded again.
+  runs.restoreOrder(context.session.sessionId, 7, 7);
+  const waited = runs.accept({ ...context, order: 3 }, promptId('waited'));
+  expect(waited.order).toBe(3);
+  expect(runs.setStatus(waited.promptId, 'running')?.order).toBe(8);
 });

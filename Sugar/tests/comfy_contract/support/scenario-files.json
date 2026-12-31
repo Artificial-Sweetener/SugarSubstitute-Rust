@@ -518,7 +518,8 @@
   "native-runtime-recovery.live.ts": [
     "installed-workflow-event-owner-replacement",
     "installed-workflow-exact-history",
-    "installed-workflow-owned-events"
+    "installed-workflow-owned-events",
+    "restored-workflow-jobs"
   ],
   "native-save-source-identity.live.ts": [
     "native-save-active-source-canvas",

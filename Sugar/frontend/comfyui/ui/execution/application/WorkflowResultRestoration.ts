@@ -14,6 +14,8 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prepare immutable restored result descriptors without constructing a live job or editor delivery. */
+import type { PromptId } from '../domain/ExecutionIdentity.js';
+import type { WorkflowOrderedSubmission } from '../domain/WorkflowSubmission.js';
 import type { WorkflowOutputSet } from '../domain/WorkflowOutput.js';
 import type { WorkflowMediaPayload, WorkflowMediaReference } from '../domain/WorkflowMedia.js';
 import { freezeWorkflowMedia } from '../domain/WorkflowMedia.js';
@@ -27,11 +29,21 @@ export interface RetainedWorkflowOutput {
   readonly completedPreviewRunOrder: number;
 }
 
+/** One job a restored workflow left with ComfyUI, whose end its checkpoint does not tell. */
+export interface RestoredWorkflowJob {
+  readonly promptId: PromptId;
+  readonly submission: WorkflowOrderedSubmission;
+  /** Whether the checkpoint already holds an output of it, so it may as well be over. */
+  readonly delivered: boolean;
+}
+
 /** Describe the semantic publication accepted by the result owner for one fresh runtime generation. */
-export type RestoredWorkflowResults = Pick<
-  WorkflowResultSession,
-  'outputs' | 'scenes' | 'runOrder' | 'presentedRunOrder'
->;
+export interface RestoredWorkflowResults
+  extends Pick<WorkflowResultSession, 'outputs' | 'scenes' | 'presentedRunOrder'> {
+  /** The order of the newest submission, which the next one follows. */
+  readonly submittedOrder: number;
+  readonly jobs: readonly RestoredWorkflowJob[];
+}
 
 /** Copy imported references and preserve sparse batch positions for the next genuine live result update. */
 export function restoredWorkflowOutput(
@@ -109,4 +121,24 @@ export function restoredWorkflowOutput(
       -1,
     ),
   };
+}
+
+/** Whether a restored output already shows exactly the files its own job delivers again. */
+export function restoredOutputHolds(
+  restored: RetainedWorkflowOutput,
+  delivered: WorkflowMediaPayload,
+): boolean {
+  return (
+    restored.output.provenance.kind === 'desktop-session' &&
+    mediaFiles(restored.payload) === mediaFiles(delivered)
+  );
+}
+
+/** Name a payload's files in batch order; a checkpoint keeps every kind of media in one batch. */
+function mediaFiles({ images, videos, models }: WorkflowMediaPayload): string {
+  return JSON.stringify(
+    [...images, ...videos, ...models].map(
+      (entry) => entry && [entry.file.type, entry.file.subfolder, entry.file.filename],
+    ),
+  );
 }

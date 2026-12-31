@@ -50,6 +50,24 @@ export class WorkflowExecutionIngestor {
         }
         const run = this.options.runs.accept(context, promptId);
         this.options.generation?.publish({ type: 'accepted', submission: context, run });
+        this.#follow(run);
+    }
+    /**
+     * Follow a job again that was accepted before this page was loaded.
+     *
+     * Its acceptance was published then and its receipt restored, so nothing new was submitted.
+     */
+    resumed(submission, promptId) {
+        if (this.#disposed)
+            return;
+        const current = this.options.results.read(submission.session.sessionId);
+        if (current?.context.generation !== submission.session.generation)
+            return;
+        this.#follow(this.options.runs.accept(submission, promptId));
+    }
+    /** Publish an accepted run and replay whatever ComfyUI reported about it before it was known. */
+    #follow(run) {
+        const { promptId } = run;
         this.options.results.updateRun(run);
         this.#expire();
         const early = this.#early.get(promptId);

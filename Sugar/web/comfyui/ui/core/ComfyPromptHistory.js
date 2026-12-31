@@ -31,3 +31,22 @@ export function comfyPromptHistoryEntry(history, id) {
     const entry = history[id];
     return isRecord(entry) && !Array.isArray(entry) ? { kind: 'recorded', entry } : UNRECOGNIZED;
 }
+/**
+ * Tell how a recorded job ended, or null when its record does not say.
+ *
+ * ComfyUI records a job it stopped as an error too; only the messages it sent about the job tell a
+ * job someone cancelled from one that failed.
+ */
+export function comfyPromptEnding(entry) {
+    const status = entry.status;
+    if (!isRecord(status))
+        return null;
+    if (status.status_str === 'success')
+        return status.completed === true ? 'complete' : null;
+    if (status.status_str !== 'error')
+        return null;
+    const messages = Array.isArray(status.messages) ? status.messages : [];
+    return messages.some((message) => Array.isArray(message) && message[0] === 'execution_interrupted')
+        ? 'cancelled'
+        : 'error';
+}

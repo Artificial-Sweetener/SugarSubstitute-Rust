@@ -257,6 +257,46 @@ test('disposal settles pending callers and ignores late responses and future rec
   expect(f.errors).toEqual([]);
 });
 
+test.each([
+  [
+    'error',
+    'failed',
+    [
+      ['execution_start', {}],
+      ['execution_error', {}],
+    ],
+  ],
+  [
+    'cancelled',
+    'cancelled',
+    [
+      ['execution_start', {}],
+      ['execution_interrupted', {}],
+    ],
+  ],
+] as const)(
+  'reconnect ends a job ComfyUI recorded as %s while the page was disconnected',
+  async (status, reason, messages) => {
+    const f = fixture();
+    const run = { id: 'batch', scenes: [{ key: 'only', title: 'Only', order: 0 }] };
+    const id = promptId('scene');
+    f.ingestor.accepted(f.ingestor.submitting({ ...f.b, scene: { run, key: 'only' } }), id);
+    f.ingestor.started(id);
+    f.ingestor.disconnected();
+    f.history.reconnect();
+    f.api.request(0).respond({});
+    // ComfyUI records a job it stopped or that failed as an error that did not complete.
+    f.api.request(1).respond({
+      scene: { outputs: {}, status: { status_str: 'error', completed: false, messages } },
+    });
+    await settleWorkflowHistory();
+    expect(f.results.read(f.b.session.sessionId)?.runStatus).toBe(status);
+    expect(f.results.read(f.b.session.sessionId)?.scenes?.scenes[0]?.emptyReason).toBe(reason);
+    expect(f.runs.read(id)).toBeNull();
+    f.history.dispose();
+  },
+);
+
 test('reconnect recovers a terminal notification missed during disconnection and retires its known job', async () => {
   const f = fixture();
   f.ingestor.started(f.id);

@@ -55,3 +55,12 @@ export function restoredWorkflowOutput(context, value) {
             : latest, -1),
     };
 }
+/** Whether a restored output already shows exactly the files its own job delivers again. */
+export function restoredOutputHolds(restored, delivered) {
+    return (restored.output.provenance.kind === 'desktop-session' &&
+        mediaFiles(restored.payload) === mediaFiles(delivered));
+}
+/** Name a payload's files in batch order; a checkpoint keeps every kind of media in one batch. */
+function mediaFiles({ images, videos, models }) {
+    return JSON.stringify([...images, ...videos, ...models].map((entry) => entry && [entry.file.type, entry.file.subfolder, entry.file.filename]));
+}

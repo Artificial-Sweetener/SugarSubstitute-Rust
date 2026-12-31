@@ -26,9 +26,21 @@ interface QueuedPrompt {
   readonly extraData: unknown;
 }
 
-/** The jobs ComfyUI's queue holds, or why its reply cannot say. */
+/** One job of ComfyUI's queue: whether it is the one being run, and the row it was read from. */
+export interface ComfyHeldJob {
+  readonly running: boolean;
+  readonly row: unknown;
+}
+
+/** The compiled prompt a job was sent with and the workflow it was compiled from. */
+export interface ComfySubmittedPrompt {
+  readonly output: unknown;
+  readonly workflow: unknown;
+}
+
+/** The jobs ComfyUI's queue holds by id, or why its reply cannot say. */
 export type ComfyQueueHoldings =
-  | { readonly recognized: true; readonly ids: ReadonlySet<string> }
+  | { readonly recognized: true; readonly jobs: ReadonlyMap<string, ComfyHeldJob> }
   | { readonly recognized: false; readonly reason: string };
 
 /** Visit running before pending, reading extra data only when a consumer requests it. */
@@ -56,17 +68,28 @@ export function* comfyQueuedPrompts(queue: unknown): IterableIterator<QueuedProm
  */
 export function comfyQueueHoldings(queue: unknown): ComfyQueueHoldings {
   if (!isRecord(queue)) return { recognized: false, reason: 'the reply is not an object' };
-  const ids = new Set<string>();
+  const jobs = new Map<string, ComfyHeldJob>();
   for (const key of ['queue_running', 'queue_pending'] as const) {
     const entries: unknown = queue[key];
     if (!Array.isArray(entries)) return { recognized: false, reason: `${key} is not a list` };
     for (const entry of entries) {
       if (!isQueueRow(entry))
         return { recognized: false, reason: `${key} holds a row without a job id` };
-      ids.add(entry[1]);
+      jobs.set(entry[1], { running: key === 'queue_running', row: entry });
     }
   }
-  return { recognized: true, ids };
+  return { recognized: true, jobs };
+}
+
+/**
+ * Read what a job was sent with from its queue row, or from the copy of that row its history record
+ * keeps.
+ */
+export function comfySubmittedPrompt(row: unknown): ComfySubmittedPrompt | null {
+  if (!isQueueRow(row)) return null;
+  const [, , output, extraData] = row;
+  const png = isRecord(extraData) ? extraData.extra_pnginfo : null;
+  return { output, workflow: isRecord(png) ? png.workflow : null };
 }
 
 /** A queue row carries its job id second, after its queue number. */

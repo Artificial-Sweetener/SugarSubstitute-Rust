@@ -89,6 +89,7 @@ export class ComfyWorkflowExecutionRuntime {
     #adapter = null;
     #events = null;
     #history = null;
+    #queue = null;
     #loads = null;
     #construction = null;
     #lifecycle = null;
@@ -165,7 +166,9 @@ export class ComfyWorkflowExecutionRuntime {
                 runs: this.#runs,
                 ingestor: this.#ingestor,
                 logger: this.options.logger,
+                recover: (id) => history.reconcile(id),
             });
+            this.#queue = queue;
             this.#loads = createComfyWorkflowLoadObserver(this.options.app, this.sessions, adapter, this.options.logger);
             this.#construction = createComfyPromptConstructionObserver(this.options.app, this.sessions, this.#contexts, this.options.logger, (context) => this.#documentRevision?.(context.sessionId));
             this.#lifecycle = new WorkflowResultLifecycle({
@@ -269,9 +272,16 @@ export class ComfyWorkflowExecutionRuntime {
     latestSubmissionOrder(session) {
         return this.#runs.latestOrder(session);
     }
-    /** Resume the queue frontier above restored finals without manufacturing live jobs or generation events. */
-    restoreSubmissionOrder(session, order) {
-        this.#runs.restoreOrder(session, order);
+    /** Resume the queue frontier above restored submissions and finals. */
+    restoreSubmissionOrder(session, submitted, started) {
+        this.#runs.restoreOrder(session, submitted, started);
+    }
+    /** Follow the jobs restored workflows left with ComfyUI, without submitting anything. */
+    resumeJobs(jobs) {
+        if (this.#disposed)
+            return;
+        this.#queue?.resume(jobs);
+        this.progress.refresh();
     }
     /** Capture only currently accepted live associations for checkpoint reachability and cancellation fencing. */
     outstandingRuns() {

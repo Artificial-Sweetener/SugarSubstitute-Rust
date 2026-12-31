@@ -34,11 +34,18 @@ export class WorkflowRunRegistry {
     latestOrder(session) {
         return this.#orders.get(session) ?? 0;
     }
-    /** Resume queue ordering above restored presentation without recreating a job or replaying execution. */
-    restoreOrder(session, order) {
-        if (!Number.isSafeInteger(order) || order < 0)
+    /**
+     * Resume queue ordering above the restored submissions, and starting order above the newest of
+     * them known to have started.
+     */
+    restoreOrder(session, order, started) {
+        if (!Number.isSafeInteger(order) ||
+            !Number.isSafeInteger(started) ||
+            started < 0 ||
+            order < started)
             throw new RangeError('Restored workflow submission order is invalid.');
         this.#orders.set(session, Math.max(this.#orders.get(session) ?? 0, order));
+        this.#started.set(session, Math.max(this.#started.get(session) ?? 0, started));
     }
     /** Register a validated queue acceptance once while preserving its captured submission order. */
     accept(context, promptId) {
@@ -58,6 +65,16 @@ export class WorkflowRunRegistry {
         this.#runs.set(promptId, run);
         this.#submitted.set(promptId, context.order);
         return run;
+    }
+    /** Name a job's sources from the prompt ComfyUI holds, when its own submission is long gone. */
+    attribute(promptId, sources) {
+        const current = this.#runs.get(promptId);
+        if (!current || !sources.length)
+            return;
+        this.#runs.set(promptId, Object.freeze({
+            ...current,
+            ...freezeWorkflowSubmissionContext({ ...current, sources }),
+        }));
     }
     /** Resolve only a known accepted job rather than inferring from currently visible node IDs. */
     read(promptId) {

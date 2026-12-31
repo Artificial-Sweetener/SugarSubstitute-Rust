@@ -190,6 +190,30 @@ test('failure and cancellation belong to the current group and survive later suc
   expect(scenes()?.map((scene) => scene.emptyReason)).toEqual(['pending', 'missing', 'missing']);
 });
 
+test('a scene taken out of the queue before its batch had its turn says it was cancelled', () => {
+  const store = new WorkflowResultStore();
+  const runs = new WorkflowRunRegistry();
+  store.synchronize([session]);
+  const run = {
+    id: 'behind',
+    scenes: ['first', 'second'].map((key, order) => ({ key, title: key, order })),
+  };
+  const [first, second] = run.scenes.map(({ key }) => {
+    const submission = runs.reserve({ session, sources: [source], scene: { run, key } });
+    store.submitted(submission);
+    const accepted = runs.accept(submission, promptId(key));
+    store.updateRun(accepted);
+    return accepted;
+  });
+  store.updateRun(runs.setStatus(second!.promptId, 'cancelled')!);
+  expect(store.read(session.sessionId)?.scenes).toBeNull();
+  store.updateRun(runs.setStatus(first!.promptId, 'running')!);
+  expect(store.read(session.sessionId)?.scenes?.scenes.map((scene) => scene.emptyReason)).toEqual([
+    'pending',
+    'cancelled',
+  ]);
+});
+
 test('every submitted scene waits from the press on, and one that became no job says why', () => {
   const store = new WorkflowResultStore();
   const runs = new WorkflowRunRegistry();

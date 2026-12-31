@@ -24,6 +24,7 @@ import type { ComfyWorkflowExecutionRuntime } from '../../execution/infrastructu
 import type { WorkflowOutputIdentities } from '../../execution/application/WorkflowOutputIdentities.js';
 import type { WorkflowSubmissionSnapshots } from '../../execution/application/WorkflowSubmissionSnapshots.js';
 import { restoreDesktopResults } from '../../execution/application/WorkflowDesktopResultImport.js';
+import type { RestoredWorkflowJob } from '../../execution/application/WorkflowResultRestoration.js';
 import type { DesktopOutputArtifacts } from '../../execution/domain/DesktopOutputArtifacts.js';
 import { decodeComfyWorkflowSources } from '../../execution/infrastructure/ComfyWorkflowSourceDecoder.js';
 import type { CanvasSessionSnapshots } from '../../output_canvas/application/CanvasSessionSnapshots.js';
@@ -159,6 +160,7 @@ export class ComfyDesktopMaterialization {
       this.#phase = 'outputs';
       await this.options.publishObservation();
       this.options.assertCurrent(cancellation);
+      const jobs: RestoredWorkflowJob[] = [];
       for (const entry of entries) {
         this.options.assertCurrent(cancellation);
         const context = contexts.get(entry.id);
@@ -179,7 +181,12 @@ export class ComfyDesktopMaterialization {
             'stale',
             'A genuine live run superseded desktop materialization.',
           );
-        this.options.execution.restoreSubmissionOrder(context.sessionId, restored.runOrder);
+        this.options.execution.restoreSubmissionOrder(
+          context.sessionId,
+          restored.submittedOrder,
+          restored.presentedRunOrder,
+        );
+        jobs.push(...restored.jobs);
         this.options.presentation.restore(context.sessionId, {
           canvas: entry.view.canvasEnabled,
           masonry: entry.view.masonryEnabled,
@@ -212,6 +219,8 @@ export class ComfyDesktopMaterialization {
         }
         this.options.assertCurrent(cancellation);
       }
+      // Taken up before the refresh, which lets go of the receipts nothing shown or running needs.
+      this.options.execution.resumeJobs(jobs);
       this.#phase = null;
       this.options.refresh(true);
       const restored = new Set(entries.map((entry) => entry.id));

@@ -29,12 +29,11 @@ import type { WorkflowRunTimeline } from './WorkflowRunTimeline.js';
 interface SceneOutputs {
   readonly run: WorkflowSceneRun;
   readonly outputs: Map<string, Map<OutputSourceId, RetainedWorkflowOutput>>;
-  readonly failures: Map<string, 'failed' | 'cancelled'>;
   running: string | null;
   order: number;
 }
 
-/** What became of a scene that was submitted: on its way, a job, or neither. */
+/** What became of a scene that was submitted: on its way, a job, or ended without an image. */
 type SceneSubmission = 'sending' | 'accepted' | WorkflowSubmissionRefusal;
 
 /** Preserve accepted-scene handoff while a newer ordinary run still awaits its first final. */
@@ -64,7 +63,6 @@ export class WorkflowSceneOutputs {
       this.#scenes = {
         run: member.run,
         outputs: new Map(),
-        failures: new Map(),
         running: member.key,
         order: run.order,
       };
@@ -74,15 +72,22 @@ export class WorkflowSceneOutputs {
     }
   }
 
-  /** Remember the outcome only for the displayed group, including jobs removed while queued. */
-  observeStatus(run: WorkflowRun): void {
-    if (run.scene) this.#submitted.get(run.scene.run.id)?.set(run.scene.key, 'accepted');
-    const scenes = this.#scenes;
-    if (!scenes || run.scene?.run.id !== scenes.run.id) return;
-    const key = run.scene.key;
-    if (run.status === 'error') scenes.failures.set(key, 'failed');
-    else if (run.status === 'cancelled') scenes.failures.set(key, 'cancelled');
-    else if (run.status !== 'queued') scenes.failures.delete(key);
+  /**
+   * Remember how a scene's job stands, also for a group still waiting for its turn on the display.
+   *
+   * A group submitted before this page was loaded is first heard of here: each of its scenes had
+   * a job.
+   */
+  observeStatus({ scene, status }: WorkflowRun): void {
+    if (!scene) return;
+    const scenes =
+      this.#submitted.get(scene.run.id) ??
+      new Map<string, SceneSubmission>(scene.run.scenes.map(({ key }) => [key, 'accepted']));
+    scenes.set(
+      scene.key,
+      status === 'error' ? 'failed' : status === 'cancelled' ? 'cancelled' : 'accepted',
+    );
+    this.#submitted.set(scene.run.id, scenes);
   }
 
   /** Late deliveries can still fill a slot until a different group takes over. */
@@ -133,7 +138,6 @@ export class WorkflowSceneOutputs {
               ),
             ]),
           ),
-          failures: new Map(),
           running: null,
           order: frontier,
         }
@@ -153,7 +157,7 @@ export class WorkflowSceneOutputs {
         ...scene,
         emptyReason: pending.has(scene.key)
           ? ('pending' as const)
-          : (scenes.failures.get(scene.key) ?? this.#withoutJob(scenes.run.id, scene.key)),
+          : this.#withoutImage(scenes.run.id, scene.key),
         outputs: Object.freeze(
           [...(scenes.outputs.get(scene.key)?.values() ?? [])]
             .map(({ output }) => output)
@@ -184,8 +188,8 @@ export class WorkflowSceneOutputs {
     });
   }
 
-  /** Explain an empty scene no job accounts for. Restored runs name only scenes that had one. */
-  #withoutJob(run: string, scene: string): WorkflowSceneResult['emptyReason'] {
+  /** Explain a scene no job is working on. Restored runs name only scenes that had one. */
+  #withoutImage(run: string, scene: string): WorkflowSceneResult['emptyReason'] {
     const submitted = this.#submitted.get(run);
     if (!submitted) return 'missing';
     const submission = submitted.get(scene);

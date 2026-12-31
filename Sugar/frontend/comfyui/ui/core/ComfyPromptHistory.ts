@@ -22,6 +22,9 @@ export type ComfyPromptHistoryEntry =
   | { readonly kind: 'absent' }
   | { readonly kind: 'unrecognized' };
 
+/** How a job ComfyUI has a record of ended. */
+export type ComfyPromptEnding = 'complete' | 'cancelled' | 'error';
+
 const ABSENT: ComfyPromptHistoryEntry = Object.freeze({ kind: 'absent' });
 const UNRECOGNIZED: ComfyPromptHistoryEntry = Object.freeze({ kind: 'unrecognized' });
 
@@ -36,4 +39,25 @@ export function comfyPromptHistoryEntry(history: unknown, id: string): ComfyProm
   if (!Object.hasOwn(history, id)) return Object.keys(history).length === 0 ? ABSENT : UNRECOGNIZED;
   const entry = history[id];
   return isRecord(entry) && !Array.isArray(entry) ? { kind: 'recorded', entry } : UNRECOGNIZED;
+}
+
+/**
+ * Tell how a recorded job ended, or null when its record does not say.
+ *
+ * ComfyUI records a job it stopped as an error too; only the messages it sent about the job tell a
+ * job someone cancelled from one that failed.
+ */
+export function comfyPromptEnding(
+  entry: Readonly<Record<string, unknown>>,
+): ComfyPromptEnding | null {
+  const status = entry.status;
+  if (!isRecord(status)) return null;
+  if (status.status_str === 'success') return status.completed === true ? 'complete' : null;
+  if (status.status_str !== 'error') return null;
+  const messages: unknown[] = Array.isArray(status.messages) ? status.messages : [];
+  return messages.some(
+    (message) => Array.isArray(message) && message[0] === 'execution_interrupted',
+  )
+    ? 'cancelled'
+    : 'error';
 }

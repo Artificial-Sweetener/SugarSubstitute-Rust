@@ -15,7 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Recover exact known-job outputs through bounded, cancellable public history requests. */
 import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
-import { comfyPromptHistoryEntry } from '../../core/ComfyPromptHistory.js';
+import { comfyPromptEnding, comfyPromptHistoryEntry } from '../../core/ComfyPromptHistory.js';
 import { comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
 import { isRecord } from '../../types/common.js';
 import { decodeComfyMedia } from './ComfyMediaDecoder.js';
@@ -165,12 +165,9 @@ export class ComfyWorkflowHistoryAdapter {
                 }
             }
             this.options.results.updateRecovery(job.run, 'ready');
-            if (isRecord(entry) && isRecord(entry.status) && entry.status.completed === true) {
-                if (entry.status.status_str === 'success')
-                    this.options.ingestor.recovered(job.run.promptId, 'complete');
-                else if (entry.status.status_str === 'error')
-                    this.options.ingestor.recovered(job.run.promptId, 'error');
-            }
+            const ending = isRecord(entry) ? comfyPromptEnding(entry) : null;
+            if (ending)
+                this.options.ingestor.recovered(job.run.promptId, ending);
             job.resolve(count);
         }
         catch (error) {

@@ -70,6 +70,9 @@ function fixture() {
     runs: f.runs,
     ingestor: f.ingestor,
     logger: { error: (...args: unknown[]) => errors.push(args) },
+    recover: async (id) => {
+      f.ingestor.recovered(id, 'complete');
+    },
   });
   f.ingestor.accepted(f.ingestor.submitting(f.a), f.id);
   return {
@@ -339,7 +342,7 @@ test('fifty install and dispose cycles leave no subscription of an earlier cycle
   expect(f.errors).toEqual([]);
 });
 
-test('a waiting job deleted from the queue ends, while one still held or already run is left alone', async () => {
+test('a waiting job deleted from the queue ends, one that ran ends by its record, and one still held goes on waiting', async () => {
   const f = fixture();
   f.adapter.install();
   const session = f.a.session.sessionId;
@@ -360,8 +363,8 @@ test('a waiting job deleted from the queue ends, while one still held or already
   expect(f.requests[0]).toBe('/queue');
   expect(f.runs.read(f.id)).toBeNull();
   expect(f.runs.read(held)?.status).toBe('queued');
-  expect(f.runs.read(ran)?.status).toBe('queued');
+  expect(f.runs.read(ran)).toBeNull();
   expect(f.results.read(session)?.runStatus).toBe('queued');
-  expect(f.results.read(session)?.runOrder).toBe(0);
+  expect(f.results.read(session)?.runOrder).toBe(3);
   expect(f.errors).toEqual([]);
 });
