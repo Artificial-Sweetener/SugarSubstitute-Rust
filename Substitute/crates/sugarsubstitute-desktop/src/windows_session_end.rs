@@ -22,27 +22,30 @@
 //!
 //! Nothing blocks or waits inside a window procedure. Every call runs on the UI thread that
 //! owns these windows.
-use crate::{DesktopError, windows_subclass};
+use crate::{
+    DesktopError, windows_subclass,
+    windows_thread_windows::{all as thread_windows, class_name},
+};
 use std::{
     cell::{Cell, RefCell},
     rc::Rc,
 };
 use windows::{
     Win32::{
-        Foundation::{HMODULE, HWND, LPARAM, LRESULT, TRUE, WPARAM},
+        Foundation::{HMODULE, HWND, LPARAM, LRESULT, WPARAM},
         System::{
             LibraryLoader::GetModuleHandleW, Shutdown::ShutdownBlockReasonCreate,
-            Shutdown::ShutdownBlockReasonDestroy, Threading::GetCurrentThreadId,
+            Shutdown::ShutdownBlockReasonDestroy,
         },
         UI::{
             Shell::DefSubclassProc,
             WindowsAndMessaging::{
-                EnumThreadWindows, GCLP_HMODULE, GetClassLongPtrW, GetClassNameW, GetParent,
-                IsWindowVisible, WM_ENDSESSION, WM_NCDESTROY, WM_QUERYENDSESSION,
+                GCLP_HMODULE, GetClassLongPtrW, GetParent, IsWindowVisible, WM_ENDSESSION,
+                WM_NCDESTROY, WM_QUERYENDSESSION,
             },
         },
     },
-    core::{BOOL, PCWSTR},
+    core::PCWSTR,
 };
 
 /// The class Tao 0.37 registers for the hidden window whose WM_ENDSESSION exits the process.
@@ -248,31 +251,6 @@ fn watch(
     // as the State this registration retains and releases it on final destruction.
     unsafe { windows_subclass::install(hwnd, procedure, &registration)? };
     Ok(Watched { hwnd, registration })
-}
-
-/// Every top-level window of the calling thread.
-fn thread_windows() -> Vec<HWND> {
-    unsafe extern "system" fn collect(hwnd: HWND, found: LPARAM) -> BOOL {
-        // SAFETY: `found` is the Vec this call lends for the synchronous enumeration only.
-        unsafe { (*(found.0 as *mut Vec<HWND>)).push(hwnd) };
-        TRUE
-    }
-    let mut found = Vec::new();
-    // SAFETY: The enumeration is synchronous and `found` outlives it. A thread without
-    // windows reports failure, which is the empty result.
-    let _ = unsafe {
-        EnumThreadWindows(GetCurrentThreadId(), Some(collect), LPARAM(&raw mut found as isize))
-    };
-    found
-}
-
-/// The class name of `hwnd`, or `None` when it cannot be read.
-fn class_name(hwnd: HWND) -> Option<String> {
-    let mut buffer = [0_u16; 256];
-    // SAFETY: The buffer outlives the call and its length bounds the copy.
-    let length = unsafe { GetClassNameW(hwnd, &mut buffer) };
-    let length = usize::try_from(length).ok().filter(|length| *length > 0)?;
-    String::from_utf16(&buffer[..length]).ok()
 }
 
 /// Shared answer for every watched window. `holds_reason` windows show the block reason.

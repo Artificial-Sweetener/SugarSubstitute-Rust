@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Copyright (C) 2026 Artificial Sweetener and contributors
 //! Show the file dialog the Main page asked for over the main window, with the loop's shell
-//! picker, and tell the page what the person chose.
+//! picker, and tell the page what the person chose. A dialog still open once the window is
+//! leaving is declined, so the page can save and the window can end.
 use super::*;
 use crate::file_dialog::{Picker, SelectionKind};
 use std::path::{Path, PathBuf};
@@ -17,14 +18,24 @@ pub(in crate::startup_runtime) struct ShownChoice {
     folder: PathBuf,
 }
 
-/// Settle a showing dialog, then show the next one the page asked for.
+/// Settle a showing dialog, then show the next one the page asked for. A leaving window declines
+/// what is open and shows nothing more.
 pub(super) fn turn(
     session: &mut Session,
     content: &mut impl StartupWindowContent,
     proxy: &EventLoopProxy<NativeAction>,
 ) -> Result<(), DesktopError> {
-    settle(session, content)?;
-    if session.file_choice.is_some() || session.main.is_none() {
+    let leaving = session.closing
+        || content.closing()
+        || session.main.as_ref().is_none_or(MainActor::closing);
+    settle(session, content, leaving)?;
+    if session.file_choice.is_some() {
+        return Ok(());
+    }
+    if leaving {
+        if let Some(window) = session.main.as_ref().and_then(MainActor::activity_window) {
+            session.page_dialogs.decline_front(native(window));
+        }
         return Ok(());
     }
     let mut asked = None;
@@ -59,9 +70,8 @@ fn show(
         .main
         .as_ref()
         .and_then(MainActor::activity_window)
+        .map(|window| native(window))
         .ok_or(FileChoiceFailure::Unavailable)?;
-    use tao::platform::windows::WindowExtWindows;
-    let window = ::windows::Win32::Foundation::HWND(window.hwnd() as *mut _);
     // An open report holds the picker for its own dialogs.
     let picker = session.picker.take().ok_or(FileChoiceFailure::Busy)?;
     let extension = asked.extension.as_str().to_owned();
@@ -91,18 +101,23 @@ fn show(
     Ok(())
 }
 
-/// Close a showing dialog when its window is closing, and answer the page once it returns.
+/// The native window behind `window`.
+fn native(window: &tao::window::Window) -> ::windows::Win32::Foundation::HWND {
+    use tao::platform::windows::WindowExtWindows;
+    ::windows::Win32::Foundation::HWND(window.hwnd() as *mut _)
+}
+
+/// Close a showing dialog when its window is leaving, and answer the page once it returns.
 /// The main window is not destroyed while its dialog exists.
 fn settle(
     session: &mut Session,
     content: &mut impl StartupWindowContent,
+    leaving: bool,
 ) -> Result<(), DesktopError> {
     let Some(shown) = session.file_choice.take() else {
         return Ok(());
     };
-    if (session.closing || session.main.as_ref().is_none_or(MainActor::closing))
-        && let Err(cause) = shown.picker.cancel()
-    {
+    if leaving && let Err(cause) = shown.picker.cancel() {
         session.retain(cause);
     }
     let Some(result) = shown.picker.take_result() else {

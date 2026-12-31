@@ -140,6 +140,10 @@ impl<B: StartupBackend> StartupWindowContent for StartupHost<B> {
         }
     }
 
+    fn closing(&self) -> bool {
+        self.closing
+    }
+
     fn close_save_settled(&self) -> bool {
         self.close_save_outcome().is_some()
     }

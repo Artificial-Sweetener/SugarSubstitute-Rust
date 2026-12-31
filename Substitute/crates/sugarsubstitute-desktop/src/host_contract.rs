@@ -674,6 +674,12 @@ pub trait StartupWindowContent: WindowContent {
         self.request_shutdown()
     }
 
+    /// Whether the content began to close. The window stays up until its close save settled, but
+    /// nothing the page still has open over it, such as a file dialog, will be used any more.
+    fn closing(&self) -> bool {
+        false
+    }
+
     /// Whether the close save has settled, so a session end may proceed. Content without a
     /// close save holds nothing.
     fn close_save_settled(&self) -> bool {

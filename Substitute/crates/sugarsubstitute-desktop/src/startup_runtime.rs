@@ -45,6 +45,8 @@ struct Session {
     picker: Option<crate::file_dialog::Picker>,
     /// The file dialog showing for the Main page, until it has returned.
     file_choice: Option<events::ShownChoice>,
+    /// The dialogs the browser itself showed for the page, once the window is leaving.
+    page_dialogs: crate::windows_page_dialogs::PageDialogs,
     main_fence: main_fence::MainFence,
     closing: bool,
     failure: Option<DesktopError>,
@@ -213,6 +215,7 @@ pub fn run_startup(
         report: None,
         picker: Some(picker),
         file_choice: None,
+        page_dialogs: crate::windows_page_dialogs::PageDialogs::default(),
         report_over_splash: false,
         main_fence: main_fence::MainFence::new(),
         closing: false,

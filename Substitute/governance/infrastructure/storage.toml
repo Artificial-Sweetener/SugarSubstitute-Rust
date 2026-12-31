@@ -4981,7 +4981,7 @@ rationale = "An owned temporary workspace is seeded with a previous run's checkp
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/close_save_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:70e5b5d1c69b3524c47a2a109a6f95664b894b74a9812243f0fbf8686834fe70"
+source_sha256 = "sha256:5c2be2afe695165e87c214906af87e2de6bbdd08247e21b20fcf6814b7257a3c"
 capabilities = ["std::fs::remove_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "The owned temporary workspace's checkpoint folder is replaced by a file to inject a failed final publication, which the close save must record before the exit intent."

@@ -184,7 +184,9 @@ fn a_session_end_closes_through_the_close_save_and_is_settled_only_with_its_outc
     fixture.host.workspace.as_mut().ok_or("Workspace")?.driver = None;
     fixture.host.input_probe = Some(InputSaveProbe::default());
     assert!(!fixture.host.close_save_settled(), "nothing has been saved before a close");
+    assert!(!fixture.host.closing(), "a page's open dialog is the user's until a close");
     fixture.host.request_session_close(false)?;
+    assert!(fixture.host.closing(), "the window declines the page's dialogs before the save ends");
     let budget = fixture.host.shutdown.budget()?;
     fixture.poll()?;
     let probe = fixture.host.input_probe.as_ref().ok_or("Probe")?;

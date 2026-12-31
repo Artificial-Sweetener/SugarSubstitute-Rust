@@ -17,6 +17,12 @@ kind = "fixture"
 rationale = "Behavioral fixture explicitly exercises native presentation, input validation, or original dynamic text; it grants no production text route. Verify original real scope custody and no-effect rejection before native admission."
 
 [[records]]
+path = "crates/sugarsubstitute-desktop/src/windows_page_dialogs_tests.rs"
+source_sha256 = "sha256:c204b24dcd2b19d8ded9aa09832e06392ebd7481915a87fa85877dc918a3b6a4"
+kind = "fixture"
+rationale = "Behavioral fixture creates untitled hidden owner windows and dialog templates without controls to prove which dialogs a leaving window declines; it shows nothing and grants no production text route."
+
+[[records]]
 path = "crates/sugarsubstitute-desktop/src/windows_thread_target_tests.rs"
 source_sha256 = "sha256:1d949de5c7f92ea48aad43868624d690d77fc71d9300cc8ab65b439795b27fb4"
 kind = "fixture"
@@ -132,7 +138,7 @@ rationale = "Behavioral fixture explicitly exercises native presentation, input 
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/lib.rs"
-source_sha256 = "sha256:5a98fd3d08180c525534cc0cdd545c5804a05a9ee22f67a5a0b55e298a310558"
+source_sha256 = "sha256:ae0d41bbe6bdadeed7f6e6bbba8a4202a5d533e20e4cac0a4fc18dcedd21d382"
 kind = "native"
 rationale = "Native boundary: Own native window lifetime and CPU frame presentation independently of UI content.. Product labels arrive from the typed catalog or host-provided presentation, OS class/control names are technical identities, and original console/diagnostic data is preserved without translation."
 
@@ -426,13 +432,13 @@ rationale = "Validate existing control labels for emptiness/NUL and unique ident
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/host_contract.rs"
-source_sha256 = "sha256:b033d7e01d97b5f7916e969d0eaae0a05e1735d9d9a3ce11049629de79fbaa4f"
+source_sha256 = "sha256:b875544a30d078a88f705a0f9a7242de7ba9451415b3ff4ed1f94190185e9564"
 kind = "native"
 rationale = "Main caption/recovery contracts borrow localized labels from the host. They define presentation data and no catalog or fallback policy."
 
 [[records]]
 path = "crates/sugarsubstitute-desktop/src/startup_runtime.rs"
-source_sha256 = "sha256:6cd95a0093e2c048a2cec390aec415929fe0a91877da3b12b4098e2e7c78deb5"
+source_sha256 = "sha256:1115abc1e9182b9d2841565162832d73e4fa61ad7ec636f1e82c66644353cff7"
 kind = "native"
 rationale = "The native startup session retains DesktopOptions from the host and passes them to the owned splash surface; it does not create product copy."
 

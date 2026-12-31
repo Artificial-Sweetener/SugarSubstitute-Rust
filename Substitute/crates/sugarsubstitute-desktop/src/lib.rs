@@ -206,6 +206,9 @@ mod windows_move_state;
 mod windows_open_link;
 #[cfg(target_os = "windows")]
 #[allow(unsafe_code)]
+mod windows_page_dialogs;
+#[cfg(target_os = "windows")]
+#[allow(unsafe_code)]
 mod windows_scroll;
 #[cfg(target_os = "windows")]
 #[allow(unsafe_code)]
@@ -221,6 +224,9 @@ mod windows_text;
 #[cfg(target_os = "windows")]
 #[allow(unsafe_code)]
 mod windows_thread_target;
+#[cfg(target_os = "windows")]
+#[allow(unsafe_code)]
+mod windows_thread_windows;
 
 pub use contract::{
     AccessibleControl, ControlBounds, DesktopError, DesktopOptions, DesktopReceipt,

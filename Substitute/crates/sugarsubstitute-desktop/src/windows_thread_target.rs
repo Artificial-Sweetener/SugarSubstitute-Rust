@@ -12,19 +12,15 @@
 //! Queued WM_PAINT is never sent, so a sent WM_PAINT carries nothing Tao needs: this subclass
 //! validates it and answers without reaching Tao. Everything else passes through unchanged.
 //! Install it on the UI thread right after every event loop is built.
+use crate::windows_thread_windows::{all as thread_windows, class_name};
 use windows::Win32::{
-    Foundation::{HWND, LPARAM, LRESULT, TRUE, WPARAM},
+    Foundation::{HWND, LPARAM, LRESULT, WPARAM},
     Graphics::Gdi::ValidateRect,
-    System::Threading::GetCurrentThreadId,
     UI::{
         Shell::{DefSubclassProc, RemoveWindowSubclass, SetWindowSubclass},
-        WindowsAndMessaging::{
-            EnumThreadWindows, GetClassNameW, ISMEX_NOSEND, InSendMessageEx, WM_CLOSE,
-            WM_NCDESTROY, WM_PAINT,
-        },
+        WindowsAndMessaging::{ISMEX_NOSEND, InSendMessageEx, WM_CLOSE, WM_NCDESTROY, WM_PAINT},
     },
 };
-use windows::core::BOOL;
 
 /// The class Tao 0.37 registers for its hidden thread-target window.
 const TAO_THREAD_TARGET_CLASS: &str = "Tao Thread Event Target";
@@ -98,29 +94,6 @@ unsafe extern "system" fn procedure(
     }
     // SAFETY: Every other message keeps the window's own procedure chain.
     unsafe { DefSubclassProc(hwnd, message, wparam, lparam) }
-}
-
-/// Every top-level window of the calling thread.
-fn thread_windows() -> Vec<HWND> {
-    unsafe extern "system" fn collect(hwnd: HWND, found: LPARAM) -> BOOL {
-        // SAFETY: `found` is the Vec this call lends for the synchronous enumeration only.
-        unsafe { (*(found.0 as *mut Vec<HWND>)).push(hwnd) };
-        TRUE
-    }
-    let mut found = Vec::new();
-    // SAFETY: The enumeration is synchronous and `found` outlives it.
-    let _ = unsafe {
-        EnumThreadWindows(GetCurrentThreadId(), Some(collect), LPARAM(&raw mut found as isize))
-    };
-    found
-}
-
-fn class_name(hwnd: HWND) -> Option<String> {
-    let mut buffer = [0_u16; 256];
-    // SAFETY: The buffer outlives the call and its length bounds the copy.
-    let length = unsafe { GetClassNameW(hwnd, &mut buffer) };
-    let length = usize::try_from(length).ok().filter(|length| *length > 0)?;
-    String::from_utf16(&buffer[..length]).ok()
 }
 
 #[cfg(test)]
