@@ -254,7 +254,8 @@ fn a_canvas_frame_runs_while_every_other_blocking_worker_is_held() -> TestResult
         (1, JobClass::InfrastructureOrdinary),
         (2, JobClass::InfrastructureLifecycle),
         (3, JobClass::ImageAcquisition),
-        (4, JobClass::Presentation),
+        (4, JobClass::WorkspaceSave),
+        (5, JobClass::Presentation),
     ] {
         let started = Arc::new(Gate::default());
         let (entered, wait) = (started.clone(), release.clone());
@@ -265,10 +266,10 @@ fn a_canvas_frame_runs_while_every_other_blocking_worker_is_held() -> TestResult
         started.wait()?;
     }
     let mut next =
-        rig.client.submit_blocking(&rig.scope, spec(5, JobClass::Presentation, 0)?, |_| {
+        rig.client.submit_blocking(&rig.scope, spec(6, JobClass::Presentation, 0)?, |_| {
             Ok::<_, String>(())
         })?;
-    assert_eq!(rig.scope.snapshot().running, 4);
+    assert_eq!(rig.scope.snapshot().running, 5);
     assert_eq!(next.status().phase, JobPhase::Queued);
     release.open();
     for job in &mut held {

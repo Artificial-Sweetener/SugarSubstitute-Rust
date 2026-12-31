@@ -89,9 +89,9 @@ impl ExecutionLimits {
             native_scopes: if cfg!(any(windows, test)) { 132 } else { 0 },
             native_workers: usize::from(cfg!(any(windows, test))),
             async_workers: 2,
-            // One image import may wait on backend reads for the entire overview, and one canvas
-            // frame may wait for the graphics device.
-            blocking_workers: Self::INFRASTRUCTURE_WORKERS + 2,
+            // One image import may wait on backend reads for the entire overview, one canvas frame
+            // for the graphics device, and one workspace save for the disk.
+            blocking_workers: Self::INFRASTRUCTURE_WORKERS + 3,
             cpu_workers,
             io_running: 12,
             io_ordinary: 8,

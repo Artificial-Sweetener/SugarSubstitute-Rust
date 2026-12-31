@@ -283,7 +283,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: fro
 [[records]]
 path = "crates/sugarsubstitute-execution/src/admission_submit.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:227bbbedb67e15f743b90de70d54520481c60f1b96e28fb0a9b319cbf4b35c9f"
+source_sha256 = "sha256:2a4e382e7e6d3de6ec226ac69c5bb54a7dda131936f871db9493708428d2fc49"
 capabilities = ["method metadata"]
 disposition = "consumer"
 rationale = "Execution clock, admitted memory or retained task metadata for: Admit factories and native permits atomically before ownership or external effects transfer. This receiver does not inspect filesystem state."
@@ -546,7 +546,7 @@ boundary = "native_custody"
 [[records]]
 path = "crates/sugarsubstitute-execution/src/file_lock_tests.rs"
 owner = "sugarsubstitute-execution"
-source_sha256 = "sha256:14f933105c2907d58b50284b61534b3b1d6d25f9fa9c0c75ca3f6c4a718f171c"
+source_sha256 = "sha256:bbae3c3d2a3083781b3640d46f6300a922f9b46ad1fb35ce9f9776305530cbe4"
 capabilities = ["std::fs::File", "std::fs::OpenOptions", "std::fs::OpenOptions::new", "std::fs::create_dir", "std::fs::remove_dir_all"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Prove real kernel lock waits wake on release, time out and cancel on the job's own clock. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -3144,7 +3144,7 @@ rationale = "Native fixture setup, deliberate corruption or observation for: Adm
 [[records]]
 path = "crates/sugarsubstitute/src/diagnostics/service/tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:d9a7a52674c1c8bcba03afefbe69e9b0a39dcd1e1932aa8080c560fccbc13d09"
+source_sha256 = "sha256:b67416cb20c643190e33b54b019d4c9770b2808393e382411b74f57781bd1842"
 capabilities = ["std::fs::read", "std::fs::read_dir", "std::fs::rename", "tempfile::tempdir"]
 disposition = "fixture"
 rationale = "Native fixture setup, deliberate corruption or observation for: Qualify routing, overload, original memory custody and actual native sink retirement. The exact listed capabilities serve these qualification assertions, not runtime storage acquisition."
@@ -4973,7 +4973,7 @@ rationale = "Stage the Python export and its image in a temporary native profile
 [[records]]
 path = "crates/sugarsubstitute/src/startup/workspace/admission_tests.rs"
 owner = "sugarsubstitute"
-source_sha256 = "sha256:5ea29046dbc0c0415e5f527dc42603a5bd35d5a519c054f30a605f8b8a24e0d0"
+source_sha256 = "sha256:9cb07b24ad4a9d8df6ddcd4f4fac58fbf6970e02027fb2ababaea53889749224"
 capabilities = ["std::fs::create_dir_all", "std::fs::write"]
 disposition = "fixture"
 rationale = "An owned temporary workspace is seeded with a previous run's checkpoint so a real restore begins, proving inadmissible restore encoding ends instead of waiting."

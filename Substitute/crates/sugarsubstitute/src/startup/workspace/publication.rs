@@ -128,7 +128,7 @@ impl WorkspaceWork {
                 sugarsubstitute_comfy::output_media::OUTPUT_TRANSFER_BYTES + 8 * 1024 * 1024,
             )
             .ok_or("Workspace transfer admission overflow")?;
-        let spec = self.job(bytes, until)?;
+        let spec = self.save_job(bytes, until)?;
         let ticket = input.ticket.clone();
         let closing = ticket.closing;
         let set_aside =

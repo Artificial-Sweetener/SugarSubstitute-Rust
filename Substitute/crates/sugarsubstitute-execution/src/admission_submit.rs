@@ -357,8 +357,8 @@ impl Core {
 #[path = "admission_construction_tests.rs"]
 mod construction_tests;
 
-/// Lend bounded helpers to CPU work, ordinary storage transfers and canvas frames. Lifecycle jobs
-/// stay isolated.
+/// Lend bounded helpers to CPU work, storage transfers, workspace saves and canvas frames. Lifecycle
+/// jobs stay isolated.
 fn resources(
     class: sugarsubstitute_contracts::execution::JobClass,
     memory: MemoryLease,
@@ -374,6 +374,7 @@ fn resources(
             | JobClass::InfrastructureOrdinary
             | JobClass::ImageAcquisition
             | JobClass::Presentation
+            | JobClass::WorkspaceSave
     ) {
         resources.with_fork_join(helpers.clone())
     } else {

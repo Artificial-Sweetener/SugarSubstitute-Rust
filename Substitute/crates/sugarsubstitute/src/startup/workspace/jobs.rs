@@ -277,7 +277,11 @@ impl WorkspaceWork {
         if until.is_some_and(|until| now >= until) {
             return Ok(());
         }
-        let spec = self.job(WorkspaceStore::reservation_bytes(), until)?;
+        let bytes = WorkspaceStore::reservation_bytes();
+        let spec = match event {
+            DriverEvent::EncodeRestore { .. } => self.job(bytes, until)?,
+            DriverEvent::DecodeCapture { .. } => self.save_job(bytes, until)?,
+        };
         let client = self.client.as_ref().ok_or("Workspace execution absent")?;
         let scope = self.scope.as_ref().ok_or("Workspace scope absent")?;
         let request = match event {

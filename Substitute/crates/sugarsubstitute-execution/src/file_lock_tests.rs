@@ -352,13 +352,16 @@ fn byte_ranges_past_the_end_lock_independently_and_wait_only_on_overlap() -> Tes
     Ok(())
 }
 
-/// Image acquisition blocks its worker like other storage work, so it may take a turn too.
+/// Image acquisition, canvas frames and workspace saves block their workers like other storage
+/// work, so they may take a turn too.
 #[test]
 fn every_blocking_job_class_may_wait_for_a_lock() -> TestResult {
     for class in [
         JobClass::InfrastructureOrdinary,
         JobClass::InfrastructureLifecycle,
         JobClass::ImageAcquisition,
+        JobClass::Presentation,
+        JobClass::WorkspaceSave,
     ] {
         let harness = Harness::new()?;
         let path = harness.path();

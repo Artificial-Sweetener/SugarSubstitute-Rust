@@ -282,6 +282,12 @@ impl WorkspaceWork {
             replacement: None,
         })
     }
+    /// Bind one worker of a save. Reading the page's capture and writing it wait for the disk, and
+    /// for ComfyUI where an original is new; what a person does in the canvas meanwhile never
+    /// waits for them.
+    fn save_job(&self, bytes: u64, until: Option<Moment>) -> Result<JobSpec, Box<dyn Error>> {
+        Ok(JobSpec { class: JobClass::WorkspaceSave, ..self.job(bytes, until)? })
+    }
     pub(super) fn take_ready(
         &mut self,
     ) -> Option<(

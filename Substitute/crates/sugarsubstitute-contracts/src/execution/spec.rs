@@ -42,6 +42,9 @@ pub enum JobClass {
     /// Finite blocking preparation and presentation of canvas frames, independent of save and
     /// lifecycle work.
     Presentation,
+    /// Finite blocking reading and publication of a workspace capture, including the originals it
+    /// still has to fetch, independent of the storage work a person waits for.
+    WorkspaceSave,
     /// Interactive presentation preparation capacity.
     CpuInteractive,
     /// Background image decoding and graph evaluation capacity.
@@ -60,6 +63,7 @@ impl JobClass {
                 | Self::InfrastructureLifecycle
                 | Self::ImageAcquisition
                 | Self::Presentation
+                | Self::WorkspaceSave
         )
     }
 }
@@ -102,14 +106,17 @@ pub struct JobSpec {
 }
 
 impl JobSpec {
-    /// Output reads use ordinary storage or the dedicated image acquisition capacity.
+    /// Output reads use ordinary storage, a workspace save or the dedicated image acquisition
+    /// capacity.
     /// Callers also verify their deadline, owner and memory reservation.
     pub const fn allows_output_read(&self) -> bool {
         matches!(
             (self.operation, self.class),
             (
                 Operation::Infrastructure,
-                JobClass::InfrastructureOrdinary | JobClass::ImageAcquisition
+                JobClass::InfrastructureOrdinary
+                    | JobClass::ImageAcquisition
+                    | JobClass::WorkspaceSave
             )
         )
     }
@@ -149,6 +156,7 @@ impl JobSpec {
                     JobClass::IoOrdinary
                         | JobClass::ImageAcquisition
                         | JobClass::Presentation
+                        | JobClass::WorkspaceSave
                         | JobClass::InfrastructureOrdinary
                         | JobClass::InfrastructureLifecycle
                 )
@@ -184,6 +192,7 @@ mod tests {
                     JobClass::IoOrdinary,
                     JobClass::ImageAcquisition,
                     JobClass::Presentation,
+                    JobClass::WorkspaceSave,
                     JobClass::InfrastructureOrdinary,
                     JobClass::InfrastructureLifecycle,
                 ],
@@ -196,6 +205,7 @@ mod tests {
             JobClass::InfrastructureLifecycle,
             JobClass::ImageAcquisition,
             JobClass::Presentation,
+            JobClass::WorkspaceSave,
             JobClass::CpuInteractive,
             JobClass::CpuDecode,
             JobClass::NativeObservation,
@@ -213,8 +223,12 @@ mod tests {
                 assert_eq!(
                     spec.allows_output_read(),
                     operation == Operation::Infrastructure
-                        && [JobClass::InfrastructureOrdinary, JobClass::ImageAcquisition]
-                            .contains(&class)
+                        && [
+                            JobClass::InfrastructureOrdinary,
+                            JobClass::ImageAcquisition,
+                            JobClass::WorkspaceSave,
+                        ]
+                        .contains(&class)
                 );
                 assert_eq!(
                     spec.validates_class(),
@@ -238,6 +252,7 @@ mod tests {
             JobClass::InfrastructureLifecycle,
             JobClass::ImageAcquisition,
             JobClass::Presentation,
+            JobClass::WorkspaceSave,
             JobClass::CpuInteractive,
             JobClass::CpuDecode,
             JobClass::NativeObservation,

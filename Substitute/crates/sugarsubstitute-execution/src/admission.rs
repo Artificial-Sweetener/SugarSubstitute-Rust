@@ -397,7 +397,8 @@ impl Core {
             JobClass::CpuInteractive
             | JobClass::CpuDecode
             | JobClass::ImageAcquisition
-            | JobClass::Presentation => !running.contains(&class),
+            | JobClass::Presentation
+            | JobClass::WorkspaceSave => !running.contains(&class),
             JobClass::NativeObservation => {
                 running.iter().filter(|class| **class == JobClass::NativeObservation).count() < 384
             }

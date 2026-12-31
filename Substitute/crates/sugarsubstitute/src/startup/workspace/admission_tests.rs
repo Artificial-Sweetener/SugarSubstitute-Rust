@@ -7,6 +7,7 @@ use super::*;
 use crate::completion_wake::Wake;
 use sha2::{Digest, Sha256};
 use sugarsubstitute_application::workspace_session::close_save::{SaveFailure, SaveVerdict};
+use sugarsubstitute_contracts::execution::JobPhase;
 use sugarsubstitute_execution::ExecutionOwner;
 
 type TestResult<T = ()> = Result<T, Box<dyn Error>>;
@@ -127,6 +128,76 @@ fn the_workspace_is_saved_while_no_comfyui_answers() -> TestResult {
         "the save ended as {:?}",
         answer.operation
     );
+    Ok(())
+}
+
+#[test]
+fn storage_work_of_the_canvas_runs_while_the_workspace_is_written() -> TestResult {
+    let mut fixture = Fixture::new(true)?;
+    let now = fixture.host.clock.now();
+    decoded_final_capture(&mut fixture)?;
+    let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
+    // A save needs the profile before it writes its checkpoint, so holding it holds the save.
+    let profile = work.profile.clone().ok_or("Profile")?;
+    let held = profile.lock().map_err(|_| "Profile lock")?;
+    work.offer_inputs(no_inputs()?, None, now)?;
+    work.submit_publication(now)?;
+    assert!(matches!(work.active, Some(Active::Publish { .. })));
+    // What opening an input picture, editing a mask and dragging a picture out are admitted as.
+    let canvas = work.job(1024, None)?;
+    // Work submitted after the canvas work has run, so that has its worker or is held up.
+    let later = JobSpec { class: JobClass::InfrastructureLifecycle, ..work.job(1024, None)? };
+    let client = work.client.clone().ok_or("Client")?;
+    let scope = work.scope.as_ref().ok_or("Scope")?;
+    let canvas = client.submit_blocking(scope, canvas, |_| Ok::<_, StoreError>(()))?;
+    let later = client.submit_blocking(scope, later, |_| Ok::<_, StoreError>(()))?;
+    assert!(matches!(terminal(&client, &fixture.wake, later)?, JobOutcome::Success(())));
+    assert_ne!(canvas.status().phase, JobPhase::Queued, "the canvas waits for the save");
+    assert!(matches!(terminal(&client, &fixture.wake, canvas)?, JobOutcome::Success(())));
+    drop(held);
+    pump(&mut fixture, now, |work| work.publish_input.is_none() && work.active.is_none())?;
+    let driver =
+        fixture.host.workspace.as_mut().and_then(|work| work.driver.as_mut()).ok_or("Driver")?;
+    let answer = driver.next_message().ok_or("The save was not acknowledged")?;
+    assert!(
+        matches!(&answer.operation, SessionOperation::Acknowledged { phase, .. } if phase == "durable"),
+        "the save ended as {:?}",
+        answer.operation
+    );
+    Ok(())
+}
+
+#[test]
+fn a_capture_is_read_apart_from_the_storage_work_of_the_canvas() -> TestResult {
+    let mut fixture = Fixture::new(true)?;
+    let event = final_capture(&mut fixture)?;
+    let now = fixture.host.clock.now();
+    let work = fixture.host.workspace.as_mut().ok_or("Workspace")?;
+    let client = work.client.clone().ok_or("Client")?;
+    let canvas = work.job(1024, None)?;
+    let scope = work.scope.as_ref().ok_or("Scope")?;
+    // The canvas works until the test ends it.
+    let working = Arc::new(Mutex::new(()));
+    let held = working.lock().map_err(|_| "Canvas lock")?;
+    let ended = working.clone();
+    let canvas = client.submit_blocking(scope, canvas, move |_| {
+        ended.lock().map(|_| ()).map_err(|_| StoreError::Changed)
+    })?;
+    work.pending = Some(event);
+    work.advance(now)?;
+    // Work submitted after the reading has run, so that has its worker or is held up.
+    let later = JobSpec { class: JobClass::InfrastructureLifecycle, ..work.job(1024, None)? };
+    let scope = work.scope.as_ref().ok_or("Scope")?;
+    let later = client.submit_blocking(scope, later, |_| Ok::<_, StoreError>(()))?;
+    assert!(matches!(terminal(&client, &fixture.wake, later)?, JobOutcome::Success(())));
+    let work = fixture.host.workspace.as_ref().ok_or("Workspace")?;
+    let Some(Active::Decode { job, .. }) = &work.active else {
+        return Err("The capture is not being read".into());
+    };
+    assert_ne!(job.status().phase, JobPhase::Queued, "the save and the canvas share one worker");
+    pump(&mut fixture, now, |work| work.capture.is_some() && work.active.is_none())?;
+    drop(held);
+    assert!(matches!(terminal(&client, &fixture.wake, canvas)?, JobOutcome::Success(())));
     Ok(())
 }
 
