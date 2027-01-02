@@ -18441,7 +18441,8 @@
           "tests/surface/integration/substitute_frame_plugin_strips.test.ts::rgthree follows the dock only while the frame is mounted",
           "tests/comfy_contract/integration/host.live.ts::the Substitute frame docks a third-party strip below the live workspace and restores its native position",
           "tests/surface/unit/frame_queue_notices.test.ts::only the reported scene owns delayed failure banners until the next unrelated failure",
-          "tests/surface/unit/frame_queue_notices.test.ts::coalesced history and scene reports suppress duplicate banners in either arrival order"
+          "tests/surface/unit/frame_queue_notices.test.ts::coalesced history and scene reports suppress duplicate banners in either arrival order",
+          "tests/surface/unit/frame_queue_notices.test.ts::a queued failure can reach the scene notice before the execution event, exactly once"
         ],
         "contracts": [
           "installed-framed-queue-banner",

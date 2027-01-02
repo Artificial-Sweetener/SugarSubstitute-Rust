@@ -137,11 +137,20 @@ export class ComfySceneErrorPresentation {
       if (oldest !== undefined) this.#recent.delete(oldest);
     }
     if (this.#queue) this.#queue.refresh();
-    else if (this.#document)
-      this.#queue = new ComfyQueueNotifications(this.#document, (raw) => {
+    else this.watchQueue();
+  }
+
+  /** Follow the first scene's history even if its execution event has not arrived yet. */
+  watchQueue(): void {
+    if (!this.#document || this.#queue || this.#disposed) return;
+    this.#queue = new ComfyQueueNotifications(
+      this.#document,
+      (raw) => {
         const key = decodeComfyPromptId(raw);
         return key !== null && this.#recent.has(key);
-      });
+      },
+      (detail) => this.#display(detail),
+    );
   }
 
   /** Only suppress a display after a notice took responsibility for this exact prompt. */

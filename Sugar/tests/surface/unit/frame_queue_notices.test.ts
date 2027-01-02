@@ -64,10 +64,10 @@ function mountFailureBanner(queue: object) {
   return { icon, failure, hidden: () => getComputedStyle(banner).display === 'none' };
 }
 
-test('coalesced history and scene reports suppress duplicate banners in either arrival order', () => {
+function observedQueue() {
   const listeners = new Set<() => void>();
   const queue = {
-    historyTasks: [] as { status: string; jobId: string }[],
+    historyTasks: [] as { status: string; jobId: string; executionError?: unknown }[],
     $subscribe(listener: () => void, options: object) {
       expect(options).toEqual({ detached: true, flush: 'sync', deep: 1 });
       listeners.add(listener);
@@ -75,16 +75,58 @@ test('coalesced history and scene reports suppress duplicate banners in either a
     },
   };
   const { hidden } = mountFailureBanner(queue);
+  const publish = (jobId: string, executionError?: unknown, status = 'failed') => {
+    queue.historyTasks = [{ status, jobId, executionError }, ...queue.historyTasks];
+    for (const update of listeners) update();
+  };
+  return { hidden, publish, listeners };
+}
+
+test('a queued failure can reach the scene notice before the execution event, exactly once', () => {
+  const { hidden, publish } = observedQueue();
+  const reports: unknown[] = [];
+  const guard = new ComfySceneErrorPresentation(
+    () => null,
+    (id, detail) => {
+      if (id === 'prompt:ordinary') return false;
+      reports.push(detail);
+      return true;
+    },
+  );
+  guard.install(document);
+  guard.watchQueue();
+  const failure = (id: string) => ({ prompt_id: id, exception_message: 'Invalid expression' });
+  const first = failure('first');
+  const second = failure('second');
+  publish('first', first);
+  expect(hidden()).toBe(true);
+  expect(reports).toEqual([first]);
+  expect(guard.claim('prompt:first', first)).toBe(true);
+  publish('second', second);
+  expect(hidden()).toBe(true);
+  publish('second', second);
+  expect(guard.claim('prompt:second', second)).toBe(true);
+  expect(reports).toEqual([first, second]);
+  publish('ordinary', failure('ordinary'));
+  expect(hidden()).toBe(false);
+  publish('mismatch', failure('different'));
+  expect(hidden()).toBe(false);
+  publish('incomplete', { prompt_id: 'incomplete' });
+  expect(hidden()).toBe(false);
+  publish('stopped', failure('stopped'), 'cancelled');
+  expect(hidden()).toBe(false);
+  expect(reports).toEqual([first, second]);
+  guard.dispose();
+});
+
+test('coalesced history and scene reports suppress duplicate banners in either arrival order', () => {
+  const { hidden, publish, listeners } = observedQueue();
   const guard = new ComfySceneErrorPresentation(
     () => null,
     () => true,
   );
   guard.install(document);
   // Comfy's in-flight refresh consumes the next update internally, without an action callback.
-  const publish = (jobId: string) => {
-    queue.historyTasks = [{ status: 'failed', jobId }, ...queue.historyTasks];
-    for (const update of listeners) update();
-  };
   guard.handled('prompt:first');
   expect(hidden()).toBe(false);
   publish('first');
@@ -120,7 +162,13 @@ test('only the reported scene owns delayed failure banners until the next unrela
     for (const listener of listeners) listener({ name: 'update', after: (callback) => callback() });
   };
   const { hidden, icon, failure } = mountFailureBanner(queue);
-  const owner = new ComfyQueueNotifications(document, (job) => job === 'scene');
+  const owner = new ComfyQueueNotifications(
+    document,
+    (job) => job === 'scene',
+    () => {
+      throw new Error('A history entry without diagnostics cannot report a failure.');
+    },
+  );
   expect(hidden()).toBe(false);
   queue.historyTasks.unshift({ status: 'failed', jobId: 'scene' });
   refresh();

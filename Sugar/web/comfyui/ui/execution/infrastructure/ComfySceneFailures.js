@@ -83,8 +83,10 @@ export class ComfySceneFailures {
     /** Preserve the distinction between one selected scene and the entire script. */
     planned(payloads) {
         const member = queuedScene(payloads[0]);
-        if (member)
-            this.#reports.planned(member.run, payloads.length);
+        if (!member)
+            return;
+        this.#reports.planned(member.run, payloads.length);
+        this.#presentation.watchQueue();
     }
     /** A WebSocket failure may be delivered while the corresponding HTTP request is still open. */
     sending(payload, id) {

@@ -31,7 +31,19 @@ function latestFailure(history) {
             continue;
         if (task.status !== 'failed' && task.status !== 'cancelled')
             return null;
-        return typeof task.jobId === 'string' ? task.jobId : null;
+        const id = task.jobId;
+        if (typeof id !== 'string')
+            return null;
+        const detail = task.status === 'failed' ? task.executionError : null;
+        return {
+            id,
+            detail: isRecord(detail) &&
+                detail.prompt_id === id &&
+                typeof detail.exception_message === 'string' &&
+                detail.exception_message.trim()
+                ? detail
+                : null,
+        };
     }
     return null;
 }
@@ -68,7 +80,7 @@ export class ComfyQueueNotifications {
     #latest = null;
     #disposed = false;
     /** Observe the existing queue refresh. No additional history requests or reactive deep watches. */
-    constructor(document, owns) {
+    constructor(document, owns, report) {
         this.document = document;
         this.owns = owns;
         this.#style = document.createElement('style');
@@ -78,7 +90,13 @@ export class ComfyQueueNotifications {
             if (!isRecord(store))
                 return;
             const sync = (history) => {
-                this.#latest = latestFailure(history);
+                if (this.#disposed)
+                    return;
+                const failure = latestFailure(history);
+                this.#latest = failure?.id ?? null;
+                // The jobs snapshot can beat the WebSocket event, even while an older banner is queued.
+                if (failure?.detail && !this.owns(failure.id))
+                    report(failure.detail);
                 this.refresh();
             };
             const stop = observeHistory(store, sync);
@@ -87,7 +105,9 @@ export class ComfyQueueNotifications {
             this.#unsubscribe = () => {
                 stop();
             };
-            sync(store.historyTasks);
+            // A history already on screen is not a new failure.
+            this.#latest = latestFailure(store.historyTasks)?.id ?? null;
+            this.refresh();
         });
     }
     /** History and a report for its newest failure may arrive in either order. */

@@ -23,13 +23,25 @@ export const COMFY_QUEUE_NOTIFICATION = '[data-testid="queue-notification-banner
 const failureIcon = '[data-testid="notification-icon"][class~="icon-[lucide--circle-alert]"]';
 
 /** The banner carries a count, without a prompt ID. Check the queue's own newest-first snapshot. */
-function latestFailure(history: unknown): string | null {
+function latestFailure(history: unknown): { id: string; detail: UnknownRecord | null } | null {
   if (!Array.isArray(history)) return null;
   for (const task of history as unknown[]) {
     if (!isRecord(task)) return null;
     if (task.status === 'completed') continue;
     if (task.status !== 'failed' && task.status !== 'cancelled') return null;
-    return typeof task.jobId === 'string' ? task.jobId : null;
+    const id = task.jobId;
+    if (typeof id !== 'string') return null;
+    const detail = task.status === 'failed' ? task.executionError : null;
+    return {
+      id,
+      detail:
+        isRecord(detail) &&
+        detail.prompt_id === id &&
+        typeof detail.exception_message === 'string' &&
+        detail.exception_message.trim()
+          ? detail
+          : null,
+    };
   }
   return null;
 }
@@ -68,6 +80,7 @@ export class ComfyQueueNotifications {
   constructor(
     private readonly document: Document,
     private readonly owns: (id: string) => boolean,
+    report: (detail: UnknownRecord) => void,
   ) {
     this.#style = document.createElement('style');
     this.#style.textContent =
@@ -75,7 +88,11 @@ export class ComfyQueueNotifications {
     this.#release = whenHostComfyStore(document, 'queue', (store) => {
       if (!isRecord(store)) return;
       const sync = (history: unknown) => {
-        this.#latest = latestFailure(history);
+        if (this.#disposed) return;
+        const failure = latestFailure(history);
+        this.#latest = failure?.id ?? null;
+        // The jobs snapshot can beat the WebSocket event, even while an older banner is queued.
+        if (failure?.detail && !this.owns(failure.id)) report(failure.detail);
         this.refresh();
       };
       const stop = observeHistory(store, sync);
@@ -83,7 +100,9 @@ export class ComfyQueueNotifications {
       this.#unsubscribe = () => {
         stop();
       };
-      sync(store.historyTasks);
+      // A history already on screen is not a new failure.
+      this.#latest = latestFailure(store.historyTasks)?.id ?? null;
+      this.refresh();
     });
   }
 
