@@ -392,8 +392,8 @@ describe('compatibility workflow', () => {
   }
   const STARTS = {
     release: { github: github('workflow_dispatch'), inputs: { fresh: true } },
-    dispatch: { github: github('workflow_dispatch'), inputs: { fresh: false } },
-    watch: { github: github('schedule', { schedule: '13 * * * *' }), inputs: {} },
+    dispatch: { github: github('workflow_dispatch'), inputs: { fresh: false, watch: false } },
+    watch: { github: github('workflow_dispatch'), inputs: { fresh: false, watch: true } },
     sample: { github: github('schedule', { schedule: '43 5 * * *' }), inputs: {} },
     weekly: { github: github('schedule', { schedule: '43 6 * * 0' }), inputs: {} },
     push: { github: github('push'), inputs: {} },
@@ -430,8 +430,7 @@ describe('compatibility workflow', () => {
     const output = join(temp, 'output');
     const files = { GITHUB_OUTPUT: output, GITHUB_STEP_SUMMARY: join(temp, 'summary') };
     writeFileSync(output, '');
-    // No other run is proving the commit.
-    run(step('mode').run, { ...step('mode').env, ...files }, contexts, 'gh() { echo 0; }\n');
+    run(step('mode').run, { ...step('mode').env, ...files }, contexts);
     const mode = Object.fromEntries(
       readFileSync(output, 'utf8')
         .trim()
@@ -509,17 +508,24 @@ describe('compatibility workflow', () => {
       'browser-plan',
       'diagnose',
     ]);
-    // A watch run with nothing to add reports nothing; a release call is never one.
-    assert.deepEqual(scheduled('watch', { ...pending, cached: 'true' }), []);
-    assert.equal(
-      render(discover.outputs.cached, {
-        ...STARTS.release,
-        steps: { releases: { outputs: { pending: 'true' } }, mode: { outputs: { busy: 'false' } } },
-      }),
-      'false',
-    );
     // A failed discovery leaves no outputs, and the trusted report still runs to say so.
     assert.ok(scheduled('release', {}).includes('diagnose'));
+  });
+
+  it('skips a completed comparison only for an incremental watch', () => {
+    assert.equal(compatibility.on.workflow_call.inputs.watch, undefined);
+    assert.equal(compatibility.on.workflow_dispatch.inputs.watch.default, false);
+    for (const start of ['release', 'dispatch', 'watch', 'sample', 'weekly']) {
+      for (const complete of ['true', 'false', '']) {
+        const cached = render(discover.outputs.cached, {
+          ...STARTS[start],
+          steps: { releases: { outputs: { complete } } },
+        });
+        const jobs = scheduled(start, { cached, pending: 'false' });
+        const skip = start === 'watch' && complete === 'true';
+        assert.deepEqual(jobs, skip ? [] : ['browser-plan', 'diagnose'], `${start}: ${complete}`);
+      }
+    }
   });
 
   it('runs no host and reports nothing for a change that selects no host proof', () => {
@@ -548,10 +554,33 @@ describe('compatibility workflow', () => {
       );
       const last = job.steps.at(-1);
       assert.equal(last.run, 'exit 1');
-      const fails = (outputs) => evaluate(last.if, { steps: { result: { outputs } } });
+      const fails = (outputs) => {
+        const steps = { result: { outcome: 'success', outputs } };
+        if (job === diagnose) steps.comparison_artifact = { outcome: 'success' };
+        return evaluate(last.if, { steps });
+      };
       assert.equal(fails({ failed: 'true', verdict: 'Incompatible', complete: 'true' }), true);
       assert.equal(fails({ failed: 'true', verdict: 'Inconclusive', complete: 'false' }), true);
       assert.equal(fails({ failed: 'false', verdict: 'Compatible', complete: 'true' }), false);
+    }
+  });
+
+  it('blocks publication when a compatible report or its evidence is incomplete', () => {
+    const gate = diagnose.steps.at(-1);
+    const compatible = { failed: 'false', verdict: 'Compatible', complete: 'true' };
+    const result = { outcome: 'success', outputs: compatible };
+    const artifact = { outcome: 'success' };
+    const blocks = (report, evidence) =>
+      evaluate(gate.if, { steps: { result: report, comparison_artifact: evidence } });
+    assert.equal(blocks(result, artifact), false);
+    for (const outcome of ['failure', 'skipped', 'cancelled', '']) {
+      assert.equal(blocks({ ...result, outcome }, artifact), true);
+      assert.equal(blocks(result, { outcome }), true);
+    }
+    for (const field of Object.keys(compatible)) {
+      const outputs = { ...compatible };
+      delete outputs[field];
+      assert.equal(blocks({ ...result, outputs }, artifact), true, field);
     }
   });
 
