@@ -22,6 +22,11 @@ describe('resolveCubeInputBoundaryType', () => {
     expect(resolveCubeInputBoundaryType([{ type: 'IMAGE' }, { type: 'IMAGE' }])).toBe('IMAGE');
   });
 
+  test('preserves the full type of a socket that accepts images and masks', () => {
+    expect(resolveCubeInputBoundaryType([{ type: 'IMAGE,MASK' }])).toBe('IMAGE,MASK');
+    expect(resolveCubeInputBoundaryType([{ type: 'IMAGE,MASK' }, { type: 'IMAGE' }])).toBe('*');
+  });
+
   test('uses wildcard when target types disagree or are absent', () => {
     expect(resolveCubeInputBoundaryType([{ type: 'IMAGE' }, { type: 'MASK' }])).toBe('*');
     expect(resolveCubeInputBoundaryType([{ type: null }])).toBe('*');

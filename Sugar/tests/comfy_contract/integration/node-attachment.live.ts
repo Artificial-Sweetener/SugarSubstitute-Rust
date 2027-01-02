@@ -15,7 +15,9 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise SugarCubes membership against live root and nested Comfy nodes. */
 import { test, expect } from '../support/LiveComfy.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { importIntoBlank, setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
+import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
 test('reopening a Cube transfers its catalog identity to the replacement node and preserves its nested graph scope', async ({
   loaded: page,
@@ -168,9 +170,20 @@ test('leaf and proximity endpoints retain their socket name, display label and o
 
 test('Cube wiring preserves native socket types through boundary, proximity and link projection', async ({
   loaded: page,
+  request,
 }, info) => {
   await waitForWorkflowRestore(page);
   await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/Invert.cube" as Inverter');
+  const response = await request.get('/api/object_info/ImageInvert');
+  await expect(response).toBeOK();
+  const definitions: unknown = await response.json();
+  const invert = isRecord(definitions) ? definitions.ImageInvert : undefined;
+  const inputs = isRecord(invert) ? invert.input : undefined;
+  const required = isRecord(inputs) ? inputs.required : undefined;
+  const declaredInput = isRecord(required) ? required.image : undefined;
+  if (!Array.isArray(declaredInput)) throw new Error('ImageInvert must declare its image input');
+  const matchType = declaredInput[0] === 'COMFY_MATCHTYPE_V3';
+  const expectedBoundary = matchType ? 'IMAGE,MASK' : 'IMAGE';
   const observed = await page.evaluate(async () => {
     const { app } = await import('/scripts/app.js');
     const base = '/extensions/SugarCubes/comfyui/ui/';
@@ -276,12 +289,19 @@ test('Cube wiring preserves native socket types through boundary, proximity and 
       targetFallback: links.find((wire) => wire.id === 8)?.type,
     };
   });
-  await info.attach('measured-host-state', {
-    body: JSON.stringify(observed),
-    contentType: 'application/json',
-  });
+  const { boundary, ...projections } = observed;
+  await observeInstalledBehavior(
+    info,
+    { ...observed, declaredInput },
+    { ...projections, preservedInput: boundary === expectedBoundary },
+  );
+  if (matchType) {
+    expect(declaredInput[1]).toMatchObject({ template: { allowed_types: expectedBoundary } });
+  } else {
+    expect(declaredInput[0]).toBe('IMAGE');
+  }
   expect(observed).toEqual({
-    boundary: 'IMAGE',
+    boundary: expectedBoundary,
     originalEndpoint: 'IMAGE',
     keptChoices: true,
     restoredEndpoint: 'IMAGE',
