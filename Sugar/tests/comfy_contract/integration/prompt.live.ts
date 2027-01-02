@@ -136,10 +136,24 @@ test(
     await watch.dispose();
     await content.focus();
     const released = await measure();
+    // A host-wide transition can keep the previous height until the next paint. Sample
+    // inside each event, after the resize handler and before Playwright can miss that frame.
+    const heights = await grip.evaluateHandle((handle) => {
+      const editor = handle.closest('.sc-cube-prompt-editor')!;
+      const samples: number[] = [];
+      const sample = () => samples.push(editor.getBoundingClientRect().height);
+      handle.addEventListener('keydown', sample, { once: true });
+      handle.addEventListener('dblclick', sample, { once: true });
+      return samples;
+    });
     await grip.press('ArrowUp');
-    const shrunk = await measure();
+    const keyboard = await measure();
     await grip.dblclick();
-    const reset = await measure();
+    const fitted = await measure();
+    const [onKey, onDoubleClick] = await heights.jsonValue();
+    await heights.dispose();
+    const shrunk = { ...keyboard, immediate: onKey };
+    const reset = { ...fitted, immediate: onDoubleClick };
     const follows = (m: typeof initial, dy: number) =>
       Math.abs(m.editor - initial.editor - dy) < 1 && Math.abs(m.card - initial.card - dy) < 1;
     const start = drag.frames[0]!;
@@ -157,8 +171,8 @@ test(
         drag.frames.every((frame) => frame.animations === 0),
       follows: follows(during, 72),
       retained: follows(released, 240),
-      keyboard: follows(shrunk, 224),
-      reset: follows(reset, 0),
+      keyboard: follows(shrunk, 224) && shrunk.immediate === shrunk.editor,
+      reset: follows(reset, 0) && reset.immediate === reset.editor,
       isolated: [initial, during, released, shrunk, reset].every(
         (m) => !m.graphOwner && m.value === 'sunlit garden',
       ),

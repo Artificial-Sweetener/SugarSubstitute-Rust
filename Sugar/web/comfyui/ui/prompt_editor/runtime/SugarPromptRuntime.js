@@ -33,10 +33,10 @@ import {
 } from "./chunk-FQCCUXRN.js";
 import {
   sizePromptEditor
-} from "./chunk-VDG4AP5V.js";
+} from "./chunk-KQZIQB23.js";
 import {
   installSugarPromptStyles
-} from "./chunk-SKHHJHME.js";
+} from "./chunk-GPO32ROX.js";
 import {
   PromptLineGutter,
   promptDocumentKind,

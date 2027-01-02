@@ -63,6 +63,9 @@ ${COMFY_NODE_WIDGET} * > label:is(.sc-cube-prompt-editor ~ *, :has(~ .sc-cube-pr
   box-sizing: border-box;
   --sugarprompt-selection-background: var(--sc-accent-selection, Highlight);
 }
+/* PromptFieldSize sets the field height synchronously. Even Comfy's reduced transition
+   duration can leave Firefox displaying the previous height for one paint. */
+.sugarprompt-editor:not(.sc-prompt-document) { transition-property:none; }
 .sugarprompt-editor .cm-scroller { overflow-x: hidden; }
 .sugarprompt-editor .cm-editor.cm-focused { outline: none; }
 .sugarprompt-editor .cm-content:focus { outline: none; }
