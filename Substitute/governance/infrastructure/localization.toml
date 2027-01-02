@@ -384,7 +384,7 @@ rationale = "Pure invalid-dimension qualification uses an empty title and unreac
 
 [[records]]
 path = "crates/sugarsubstitute/src/lib.rs"
-source_sha256 = "sha256:a527f0c6ed91e16fdc3200e39ad476d88b9146f1cd6dee536ba8ce9d5928d5d2"
+source_sha256 = "sha256:0b794465bcc07b3c6952afb0675067e81213a930111f1b39c9f5d054dae2fa7e"
 kind = "presentation"
 rationale = "The explicit splash demo composes DesktopOptions.title from messages(options.locale).loading; diagnostic and protocol values do not become UI labels."
 

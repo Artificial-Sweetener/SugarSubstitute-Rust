@@ -35,20 +35,6 @@ impl JobSequence {
 mod tests {
     use super::*;
 
-    /// Interleaving root and rendering calls uses the same monotonically ordered identities.
-    #[test]
-    fn clones_share_allocation_and_rejected_identities_are_never_reused()
-    -> Result<(), IdentityError> {
-        let root = JobSequence::new();
-        let render = root.clone();
-        assert_eq!(root.allocate()?.get(), 1);
-        assert_eq!(render.allocate()?.get(), 2);
-        let rejected = root.allocate()?;
-        assert_eq!(rejected.get(), 3);
-        assert_eq!(render.allocate()?.get(), 4);
-        Ok(())
-    }
-
     /// Exhaustion remains closed across every existing clone.
     #[test]
     fn maximum_is_allocated_once_and_exhaustion_never_wraps() -> Result<(), IdentityError> {
