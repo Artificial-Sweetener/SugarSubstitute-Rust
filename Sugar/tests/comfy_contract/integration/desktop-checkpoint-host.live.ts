@@ -1030,6 +1030,7 @@ test(
     await command(page, 'SugarCubes.ToggleMasonry');
     await expect.poll(height).toBe(manual);
     const afterCollapse = await height();
+    await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
     const a = 'workflows/Height A ' + crypto.randomUUID() + '.json';
     const b = 'workflows/Height B ' + crypto.randomUUID() + '.json';
     await promptFile(page, a, 'save');
@@ -1055,7 +1056,9 @@ test(
     await expect.poll(height).toBe(original);
     const sibling = await height();
     const tab = (path: string) =>
-      page.getByRole('tab', { name: path.slice('workflows/'.length, -5), exact: true });
+      page
+        .locator('[data-sc-workflow-tab]')
+        .getByText(path.slice('workflows/'.length, -5), { exact: true });
     await tab(a).click();
     await expect.poll(async () => (await promptDocumentState(page)).path).toBe(a);
     await expect.poll(height).toBe(original + 32);

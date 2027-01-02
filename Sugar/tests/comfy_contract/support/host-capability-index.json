@@ -1287,6 +1287,9 @@
     "host control landmark showErrorOverlay": [
       "scene-error-presentation"
     ],
+    "host control landmark showErrorOverlayIfViewed": [
+      "scene-error-presentation"
+    ],
     "host control landmark showExecutionError": [
       "scene-error-presentation"
     ],
@@ -5985,7 +5988,8 @@
       "follow-native-job-execution-progress-and-preview",
       "native-queue-notifications",
       "read-comfy-s-native-command-keybinding-and",
-      "scene-error-presentation"
+      "scene-error-presentation",
+      "subscribe-to-comfy-store-changes-with-the"
     ],
     "scene-notice-reconnect": [
       "follow-native-job-execution-progress-and-preview",
@@ -5999,7 +6003,8 @@
     "scene-notice-unrelated": [
       "native-queue-notifications",
       "read-comfy-s-native-command-keybinding-and",
-      "scene-error-presentation"
+      "scene-error-presentation",
+      "subscribe-to-comfy-store-changes-with-the"
     ],
     "scene-press-order-at-front": [
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
@@ -6433,7 +6438,8 @@
       "locate-the-native-selection-toolbox"
     ],
     "frontend/comfyui/ui/core/ComfyQueueNotifications.ts": [
-      "read-comfy-s-native-command-keybinding-and"
+      "read-comfy-s-native-command-keybinding-and",
+      "subscribe-to-comfy-store-changes-with-the"
     ],
     "frontend/comfyui/ui/core/ComfyRecordedChanges.ts": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
@@ -18434,7 +18440,8 @@
           "tests/comfy_contract/integration/scene-notices.live.ts::one scene notice groups a hundred real failures and keeps every job accessible",
           "tests/surface/integration/substitute_frame_plugin_strips.test.ts::rgthree follows the dock only while the frame is mounted",
           "tests/comfy_contract/integration/host.live.ts::the Substitute frame docks a third-party strip below the live workspace and restores its native position",
-          "tests/surface/unit/frame_queue_notices.test.ts::only the reported scene owns delayed failure banners until the next unrelated failure"
+          "tests/surface/unit/frame_queue_notices.test.ts::only the reported scene owns delayed failure banners until the next unrelated failure",
+          "tests/surface/unit/frame_queue_notices.test.ts::coalesced history and scene reports suppress duplicate banners in either arrival order"
         ],
         "contracts": [
           "installed-framed-queue-banner",
@@ -26417,6 +26424,7 @@
         "host control landmark promptExecutionError",
         "host control landmark showDialog",
         "host control landmark showErrorOverlay",
+        "host control landmark showErrorOverlayIfViewed",
         "host control landmark showExecutionError"
       ],
       "proof": {
@@ -26426,7 +26434,8 @@
           "tests/comfy_contract/integration/scene-notices.live.ts::the host still presents ordinary failures with a scene notice on screen",
           "tests/comfy_contract/integration/scene-notices.live.ts::a scene failure before its HTTP reply stays dismissed for the rest of that run",
           "tests/comfy_contract/integration/scene-notices.live.ts::a refused submission and earlier failed jobs update one open scene report",
-          "tests/comfy_contract/integration/scene-lifetime.live.ts::reconnecting recovers one missed scene error from the exact job history"
+          "tests/comfy_contract/integration/scene-lifetime.live.ts::reconnecting recovers one missed scene error from the exact job history",
+          "tests/execution/unit/scene_error_presentation.test.ts::separate overlay actions keep automatic scene errors scoped to the job and graph"
         ],
         "contracts": [
           "scene-fails",
@@ -27101,6 +27110,7 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui/core/ComfyAppMode.ts",
+        "frontend/comfyui/ui/core/ComfyQueueNotifications.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
         "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",
@@ -27110,7 +27120,9 @@
       "operation": "subscribe",
       "outcomes": {
         "required": [
-          "native-workflow-tab-reorder"
+          "native-workflow-tab-reorder",
+          "scene-notice-hundred",
+          "scene-notice-unrelated"
         ]
       },
       "safety": "read-only",
@@ -27122,10 +27134,13 @@
         "fixtures": [
           "tests/frontend_core/unit/comfy_app_mode.test.ts::captured subscriptions keep the store receiver, flush phase and raw teardown",
           "tests/frontend_core/unit/comfy_app_mode.test.ts::reads initial and active modes and ignores unrelated workflow mutations",
-          "tests/comfy_contract/integration/host-storage.live.ts::dragging the selected frame tab reorders the native workflows and keeps its graph active"
+          "tests/comfy_contract/integration/host-storage.live.ts::dragging the selected frame tab reorders the native workflows and keeps its graph active",
+          "tests/surface/unit/frame_queue_notices.test.ts::coalesced history and scene reports suppress duplicate banners in either arrival order"
         ],
         "contracts": [
-          "native-workflow-tab-reorder"
+          "native-workflow-tab-reorder",
+          "scene-notice-hundred",
+          "scene-notice-unrelated"
         ]
       },
       "aliases": []

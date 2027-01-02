@@ -104,6 +104,47 @@ test('a job-aware host can request display first without blocking later manual i
   expect(reported).toEqual(['prompt:ours']);
 });
 
+test('separate overlay actions keep automatic scene errors scoped to the job and graph', () => {
+  const { guard, presented, reported, refuse, dialog } = fixture();
+  const nodes = () => ({ '9': { errors: [{ type: 'bad_input', message: 'Check width' }] } });
+  const diagnostics = {
+    nodeErrorsFor: (graph: string) => (graph === 'validation' ? nodes() : null),
+    promptErrorFor: (graph: string) => (graph === 'rejected' ? { message: 'Rejected' } : null),
+    showErrorOverlayIfViewed(graph: string) {
+      presented.push(graph);
+    },
+  };
+  const overlay = {
+    showExecutionError(graph: string, event: { prompt_id: string }) {
+      presented.push(graph + ':' + event.prompt_id);
+    },
+  };
+  guard.bind('executionError', diagnostics);
+  guard.bind('errorOverlay', overlay);
+  overlay.showExecutionError('active', { prompt_id: 'ours' });
+  overlay.showExecutionError('active', { prompt_id: 'ordinary' });
+  expect(reported).toEqual(['prompt:ours']);
+  expect(dialog.showDialog({ key: 'global-execution-error' })).toBe('opened');
+  refuse({ response: { error: { message: 'Rejected' } } });
+  diagnostics.showErrorOverlayIfViewed('rejected');
+  diagnostics.showErrorOverlayIfViewed('other');
+  refuse({ response: { node_errors: nodes() } });
+  diagnostics.showErrorOverlayIfViewed('validation');
+  diagnostics.showErrorOverlayIfViewed('unrelated');
+  refuse(null);
+  diagnostics.showErrorOverlayIfViewed('rejected');
+  expect(presented).toEqual([
+    'active:ordinary',
+    'global-execution-error',
+    'other',
+    'unrelated',
+    'rejected',
+  ]);
+  guard.dispose();
+  overlay.showExecutionError('active', { prompt_id: 'ours' });
+  expect(presented.at(-1)).toBe('active:ours');
+});
+
 test('deferred presentation uses a job ID while a native refusal is scoped to its own prompt', () => {
   const { guard, dialog, errors, presented, refuse } = fixture();
   guard.claim('prompt:ours', {});

@@ -78,6 +78,10 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
     titles = set(chromium)
     assert titles
     contracts = load_contracts()
+    inventory = json.loads((SUPPORT / "host-behaviors.json").read_bytes())
+    bindings = {
+        row["id"]: row["contracts"] for rows in inventory.values() for row in rows
+    }
     expected_images = set()
     for title in titles:
         matches = [c for c in contracts if c["test"] in title]
@@ -109,7 +113,16 @@ def test_live_outcomes_have_repair_pointers(tmp_path: Path) -> None:
             name.removesuffix("-alternate.png") + ".png" for name in alternates
         } <= expected_images, browser
     for contract in contracts:
-        assert any(contract["test"] in title for title in titles), contract["id"]
+        cases = {title for title in titles if contract["test"] in title}
+        assert cases, contract["id"]
+        if len(cases) > 1:
+            assert contract.keys() & {
+                "case_prefixes",
+                "case_prefix_source",
+                "recorded_profile_directory",
+            }, f"{contract['id']} needs distinct cases for {sorted(cases)}"
+        for behavior in contract.get("absences", {}):
+            assert contract["id"] in bindings.get(behavior, []), behavior
         assert all((ROOT / owner).is_file() for owner in contract["owners"])
         assert contract["assumption"] and contract["repair"]
 

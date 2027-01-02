@@ -74,6 +74,19 @@ test(
           independent: second.getAnimations().some((effect) => effect.playState === 'running'),
         };
       };
+      // Baseline the mounted cards after row styling and the initial masonry placement finish.
+      await document.fonts.ready;
+      const mounted = () =>
+        surface
+          .getAnimations({ subtree: true })
+          .filter(
+            (animation) =>
+              animation.playState === 'running' &&
+              animation.effect?.getTiming().iterations !== Infinity,
+          );
+      for (let pending = mounted(); pending.length; pending = mounted()) {
+        await Promise.allSettled(pending.map((animation) => animation.finished));
+      }
       const initial = read();
       const toggle = async (reverse = false, click = () => footer()!.click()) => {
         const frames = [read()];

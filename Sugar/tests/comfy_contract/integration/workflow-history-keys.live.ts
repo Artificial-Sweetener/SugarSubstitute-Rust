@@ -113,15 +113,26 @@ test(
       const { app } = await import('/scripts/app.js');
       const host = app as unknown as Host;
       const tracker = () => host.extensionManager.workflow.activeWorkflow.changeTracker;
+      const graph = '/extensions/SugarCubes/comfyui/ui/graph/';
+      const {
+        captureComfyGraphEdit,
+      }: typeof import('../../../frontend/comfyui/ui/graph/ComfyGraphHistory.js') = await import(
+        graph + 'ComfyGraphHistory.js'
+      );
+      // Commit the edit in the same turn. Comfy can fold an unrecorded move into the
+      // previous step while Playwright is finding the next click target.
+      const edit = captureComfyGraphEdit(host.graph);
       return {
         steps: () => [tracker().undoQueue.length, tracker().redoQueue.length],
         // A Cube file may hold a node smaller than its content; ComfyUI enlarges it at every load.
-        shrink: () => {
-          host.graph._nodes[0]!.subgraph!._nodes[0]!.size = [1, 1];
-        },
-        move: () => {
-          host.graph._nodes[0]!.pos = [host.graph._nodes[0]!.pos[0] + 40, 90];
-        },
+        shrink: () =>
+          edit(() => {
+            host.graph._nodes[0]!.subgraph!._nodes[0]!.size = [1, 1];
+          }),
+        move: () =>
+          edit(() => {
+            host.graph._nodes[0]!.pos = [host.graph._nodes[0]!.pos[0] + 40, 90];
+          }),
         // The command ends once ComfyUI has loaded the step; a click before that records nothing.
         walk: async (command: 'Comfy.Undo' | 'Comfy.Redo') => {
           await host.extensionManager.command.execute(command);

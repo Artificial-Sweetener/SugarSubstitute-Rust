@@ -718,6 +718,7 @@
     "host selector or token [data-testid=\"notification-icon\"]",
     "host selector or token [data-testid=\"queue-notification-banner\"]",
     "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
+    "owner import frontend/comfyui/ui/core/ComfyStoreSubscription.ts",
     "style selector atom .icon-[lucide--circle-alert]"
   ],
   "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": [
@@ -2031,6 +2032,7 @@
     "host control landmark promptExecutionError",
     "host control landmark showDialog",
     "host control landmark showErrorOverlay",
+    "host control landmark showErrorOverlayIfViewed",
     "host control landmark showExecutionError",
     "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
     "owner import frontend/comfyui/ui/core/ComfyQueueNotifications.ts"

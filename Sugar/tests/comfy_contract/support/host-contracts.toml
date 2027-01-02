@@ -8,7 +8,7 @@ repair = "If editsBeforeReactivation drops from one to zero, inspect loadedGraph
 
 [[contract]]
 id = "workflow-draft-owner"
-evidence = { kind = "measured", states = [{ opened = "object", kept = "object" }], outcomes = [{ opened = "object", kept = "object" }] }
+evidence = { kind = "measured", states = [{ opened = "object", kept = "object" }], outcomes = [{ opened = "object", kept = "object" }], relation = "identity" }
 test = "opening a workflow whose picture is still being checked leaves the previous tab its own draft"
 owners = ["frontend/comfyui/ui/cube/HostGraphConfigurationSequence.ts", "frontend/comfyui/ui/input_canvas/infrastructure/CanvasInputComposition.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputBinding.ts"]
 assumption = "Comfy shows a loaded graph, waits for every extension's afterConfigureGraph, and only then makes the graph's tab the active one, while its delayed draft save stores the shown graph under the active tab. SugarCubes answers that hook without waiting for its pictures, so the opened tab becomes active at once and the edited previous tab finds its own graph again after a reload."
@@ -370,6 +370,7 @@ repair = "Compare the asked modules with the dropped one. A missing component na
 id = "native-components-reconnect"
 evidence = { kind = "measured", states = [{ view = "string", before = "number", after = "number" }], outcomes = [{ shown = "boolean", lost = "number" }] }
 test = "stay mounted when ComfyUI loses its connection and returns"
+case_prefixes = ["cards on Cubes", "cards on the wall"]
 owners = ["frontend/comfyui/ui/surface/ComfyNativeNodeAssets.ts", "frontend/comfyui/ui/surface/ComfyRuntimeDiscovery.ts", "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts"]
 assumption = "ComfyUI keeps its page, Vue application and node stores while its connection is lost and returns. The native cards SugarCubes shows on Cubes and on the wall stay the same mounted elements, also after the next edit."
 repair = "Compare the cards mounted before and after. When they are lost, check whether the entry script, the Vue application or a node store changed identity on reconnect; only such a replacement retires what SugarCubes loaded."
@@ -1324,7 +1325,7 @@ repair = "Read the last measured phase. If the original editor is missing, inspe
 
 [[contract]]
 id = "native-socket-type-projection"
-evidence = { kind = "measured", states = [{ declaredInput = "array", boundary = "string", originalEndpoint = "string", keptChoices = "boolean", restoredEndpoint = "string", trimmed = "string", mixed = "string", choices = "string", missing = "string", signals = "array", resourceReads = "number", linkReads = "number", retainedOutput = "boolean", targetFallback = "string" }] }
+evidence = { kind = "measured", states = [{ declaredInput = "array", boundary = "string", originalEndpoint = "string", keptChoices = "boolean", restoredEndpoint = "string", trimmed = "string", mixed = "string", choices = "string", missing = "string", signals = "array", resourceReads = "number", linkReads = "number", retainedOutput = "boolean", targetFallback = "string" }], outcomes = [{ preservedInput = "boolean", originalEndpoint = "string", keptChoices = "boolean", restoredEndpoint = "string", trimmed = "string", mixed = "string", choices = "string", missing = "string", signals = "array", resourceReads = "number", linkReads = "number", retainedOutput = "boolean", targetFallback = "string" }] }
 test = "Cube wiring preserves native socket types through boundary, proximity and link projection"
 owners = ["frontend/comfyui/ui/graph/ComfySocketType.ts", "frontend/comfyui/ui/graph/GraphQuery.ts", "frontend/comfyui/ui/cube/CubeBoundaryTypeResolver.ts", "frontend/comfyui/ui/cube/connection/NativeCubeProximityEndpointSource.ts", "frontend/comfyui/ui/surface/CubeFaceNodeSemantics.ts", "frontend/comfyui/ui/graph/ComfyLinkEndpoints.ts"]
 assumption = "The imported Invert Cube preserves the ImageInvert input type declared by the host, IMAGE for a fixed input and IMAGE,MASK for its match-type template. Its unconnected proximity output remains IMAGE. Preserve raw choice values on proximity endpoints and reconstructed links. Ambiguous and nontext input types use a wildcard. Resource labels normalize text on the second getter read. An untyped output inherits the connected input type."
@@ -1882,6 +1883,7 @@ repair = "Each failure names the measurement that drifted, this host's value and
 id = "card-look-control"
 evidence = { kind = "measured", states = [{ graph = "object", wall = "object", settings = "object" }], outcomes = [{ graph = "object", wall = "object", settings = "object" }], relation = "identity" }
 test = "cards and settings keep the look of the control"
+case_prefixes = ["fluent", "spectrum", "photopro", "gimp"]
 owners = ["frontend/comfyui/ui/surface/appearance/FluentThemeRuntime.ts", "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts", "tools/compatibility/references.py"]
 assumption = "In every SugarCubes style, native cards on the graph and on the wall, their captions, controls and prompts, and the settings window are painted with the same colours, type, size and place on every ComfyUI. Every host is compared with the control's card-look-<style>.json, never with a reference of its own. The Comfy style is ComfyUI's own look and is not held."
 repair = "Each failure names the surface, the card and the part that drifted, with this host's value beside the control's. A moved row means a host margin or gap the card styles do not reset. Another colour or type means a host rule outranks the style's own, or an element the style does not reach."
@@ -4107,7 +4109,7 @@ repair = "Compare the real graph container, native socket IDs, pointer recipient
 
 [[contract]]
 id = "native-settings-select"
-evidence = { kind = "measured", states = [{ selected = "string", remaining = "number", frame = "object", primeVue = "boolean", settingsPrimeVue = "boolean" }], outcomes = [{ selected = "string", remaining = "number", frame = "object", primeVue = "boolean", settingsPrimeVue = "boolean" }], relation = "identity" }
+evidence = { kind = "measured", states = [{ selected = "string", remaining = "number", frame = "object", primeVue = "boolean", settingsPrimeVue = "boolean" }], outcomes = [{ selected = "string", remaining = "number", frame = "object", matchesSettings = "boolean" }] }
 test = "a SugarCubes settings select offers its options through the installed select"
 owners = ["frontend/comfyui/ui/controls/ComfySettingsSelect.ts", "frontend/comfyui/ui/controls/ComfySettingsSession.ts", "frontend/comfyui/ui/surface/ComfySettingsComponents.ts"]
 assumption = "A SugarCubes settings select is drawn by the select the installed Comfy draws its own Settings panel with, though a Comfy may ship two (S203). It has the same frame on every Comfy. Opening it lists the given options, and choosing one reports that option's value."
@@ -4482,7 +4484,7 @@ repair = "Compare the requested ID with the job and priority in the queue and hi
 id = "scene-notice-hundred"
 evidence = { kind = "measured", states = [{ mounts = "object", errors = "array", ids = "array", banners = "array" }], outcomes = [{ notices = "number", overlays = "number", dialogs = "number", toasts = "number", jobs = "number", counts = "array" }] }
 test = "one scene notice groups a hundred real failures"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/core/ComfyQueueNotifications.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureDetails.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts", "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts", "frontend/comfyui/ui/surface/appearance/CommandButtonMount.ts"]
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/core/ComfyQueueNotifications.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureDetails.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts", "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts", "frontend/comfyui/ui/surface/appearance/CommandButtonMount.ts", "frontend/comfyui/ui/core/ComfyStoreSubscription.ts"]
 assumption = "A hundred failing jobs keep their own history and error events. One summary presents two causes with a disclosure for every job. The native queue still confirms submission."
 repair = "Compare the failed prompt IDs with history, the notice mount count, error overlays, dialogs, toasts and delayed queue banners. Check which store presents the error and which action records its details."
 
@@ -4490,7 +4492,7 @@ repair = "Compare the failed prompt IDs with history, the notice mount count, er
 id = "scene-notice-unrelated"
 evidence = { kind = "measured", states = [{ before = "object", after = "object" }], outcomes = [{ notices = "number", ordinary = "boolean" }] }
 test = "the host still presents ordinary failures with a scene notice"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/core/ComfyQueueNotifications.ts", "frontend/comfyui/ui/core/ComfyPiniaStores.ts"]
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/core/ComfyQueueNotifications.ts", "frontend/comfyui/ui/core/ComfyPiniaStores.ts", "frontend/comfyui/ui/core/ComfyStoreSubscription.ts"]
 assumption = "The classic renderer can show one scene report with the errors tab disabled. The next ordinary job still opens its own native error dialog for the very same node error."
 repair = "Inspect the error store and the dialog key. Only the scene job IDs belong to the report."
 

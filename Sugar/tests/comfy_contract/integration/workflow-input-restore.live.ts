@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify installed workflow lifecycle hooks across two native loads with reused node IDs. */
 import { expect, test } from '../support/LiveComfy.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
 import { LINKED_IMAGES_WORKFLOW, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 import type { ComfyNode } from '../../../frontend/comfyui/ui/types/graph.js';
 
@@ -293,10 +294,7 @@ test(
       expect(measured.kept).toEqual({ owner: 'Edited tab', opened: 'Opened tab' });
     } finally {
       answer();
-      await info.attach('measured-host-state', {
-        body: JSON.stringify(measured),
-        contentType: 'application/json',
-      });
+      await observeInstalledBehavior(info, measured, measured);
     }
   },
 );

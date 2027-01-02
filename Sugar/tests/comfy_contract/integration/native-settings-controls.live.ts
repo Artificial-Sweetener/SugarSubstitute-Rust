@@ -100,7 +100,11 @@ test(
     ).toBeVisible();
     const settingsPrimeVue = (await settings.locator('.p-select').count()) > 0;
     const measured = { ...result, frame, primeVue, settingsPrimeVue };
-    await observeInstalledBehavior(test.info(), measured, measured);
+    await observeInstalledBehavior(test.info(), measured, {
+      ...result,
+      frame,
+      matchesSettings: primeVue === settingsPrimeVue,
+    });
     expect(result).toEqual({ selected: 'shared', remaining: 0 });
     expect(primeVue, 'S203: it is the select Comfy draws its Settings with').toBe(settingsPrimeVue);
     expect(frame, 'S203: it has the same frame on every Comfy').toEqual({

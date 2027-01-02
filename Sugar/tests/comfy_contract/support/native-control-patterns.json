@@ -1,5 +1,5 @@
 {
-  "host control landmark": "^(?:global-execution-error|global-error|promptExecutionError|showErrorOverlay|showExecutionError|showDialog)$",
+  "host control landmark": "^(?:global-execution-error|global-error|promptExecutionError|showErrorOverlay|showErrorOverlayIfViewed|showExecutionError|showDialog)$",
   "host dialog class": "(?<![\\w-])p-dialog(?:-(?:header|title|content|footer))?(?![\\w-])",
   "host control class": "(?<![\\w-])p-(?:button(?:-[\\w-]+)?|component|disabled|inputtext(?:area)?)(?![\\w-])",
   "host tooltip class": "(?<![\\w-])p-tooltip(?:-[\\w-]+)?(?![\\w-])",

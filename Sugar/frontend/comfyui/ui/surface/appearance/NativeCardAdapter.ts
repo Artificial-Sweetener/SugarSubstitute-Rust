@@ -185,7 +185,9 @@ export class NativeCardAdapter {
       mark(container, 'fields', annotated);
       const containerFields: NativeFieldDescriptor[] = [];
       const candidates = indexFieldComponents(widgets);
-      this.#growing.follow(container, growingRows(container, candidates));
+      // Only graph rows share a node's remaining height. Projected cards size to their content.
+      if (root.dataset.cubeFacePresentation !== 'true')
+        this.#growing.follow(container, growingRows(container, candidates));
       const rows = new Map<string, HTMLElement>();
       for (const child of Array.from(container.children)) {
         if (!(child instanceof HTMLElement)) continue;

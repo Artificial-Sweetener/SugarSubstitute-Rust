@@ -16,18 +16,21 @@
 /** Leave native diagnostics, queue state and events intact when a scene notice owns presentation. */
 import { whenHostComfyStore } from '../../core/ComfyPiniaStores.js';
 import { ComfyQueueNotifications } from '../../core/ComfyQueueNotifications.js';
+import { comfySubmissionErrors } from '../../core/ComfyErrorDetails.js';
 import { backendFailure } from '../../core/BackendFailure.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
 import type { PromptId } from '../domain/ExecutionIdentity.js';
 import { decodeComfyPromptId } from './ComfyExecutionEventDecoder.js';
 
-type ErrorStore = 'executionError' | 'dialog';
+type ErrorStore = 'executionError' | 'errorOverlay' | 'dialog';
 
 /** Match the diagnostics recorded by the host for this rejection, including node-only validation. */
-function recordedRefusal(store: UnknownRecord, error: unknown): boolean {
+function recordedRefusal(store: UnknownRecord, error: unknown, graph?: unknown): boolean {
   if (!isRecord(error) || !isRecord(error.response)) return false;
+  const submission = comfySubmissionErrors(store, graph);
+  if (!submission) return false;
   const nodes = error.response.node_errors;
-  const recorded = store.lastNodeErrors;
+  const recorded = submission.nodes;
   if (isRecord(nodes) && Object.keys(nodes).length) {
     return (
       isRecord(recorded) &&
@@ -55,7 +58,7 @@ function recordedRefusal(store: UnknownRecord, error: unknown): boolean {
     );
   }
   const message = backendFailure(error.response).message;
-  return !!message && isRecord(store.lastPromptError) && store.lastPromptError.message === message;
+  return !!message && isRecord(submission.prompt) && submission.prompt.message === message;
 }
 
 /** Intercept just the automatic display actions. An explicit request for a job stays native. */
@@ -77,7 +80,7 @@ export class ComfySceneErrorPresentation {
   /** Attach to existing stores or to a lazily created store before its first use. */
   install(document: Document): void {
     this.#document = document;
-    for (const name of ['executionError', 'dialog'] as const)
+    for (const name of ['executionError', 'errorOverlay', 'dialog'] as const)
       this.#release.push(whenHostComfyStore(document, name, (store) => this.bind(name, store)));
   }
 
@@ -101,8 +104,14 @@ export class ComfySceneErrorPresentation {
       });
       return;
     }
-    this.#errors = store;
     this.#guard(store, 'showExecutionError', (args) => args.some((arg) => this.#display(arg)));
+    if (name === 'errorOverlay') return;
+    this.#errors = store;
+    this.#guard(
+      store,
+      'showErrorOverlayIfViewed',
+      ([graph]) => typeof graph === 'string' && recordedRefusal(store, this.rejection(), graph),
+    );
     this.#guard(
       store,
       'showErrorOverlay',
@@ -127,8 +136,9 @@ export class ComfySceneErrorPresentation {
       const oldest = this.#recent.values().next().value;
       if (oldest !== undefined) this.#recent.delete(oldest);
     }
-    if (this.#document)
-      this.#queue ??= new ComfyQueueNotifications(this.#document, (raw) => {
+    if (this.#queue) this.#queue.refresh();
+    else if (this.#document)
+      this.#queue = new ComfyQueueNotifications(this.#document, (raw) => {
         const key = decodeComfyPromptId(raw);
         return key !== null && this.#recent.has(key);
       });

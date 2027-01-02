@@ -5540,9 +5540,10 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["native-workflow-tab-reorder"]
+outcomes.required = ["native-workflow-tab-reorder", "scene-notice-hundred", "scene-notice-unrelated"]
 consumers = [
   "frontend/comfyui/ui/core/ComfyAppMode.ts",
+  "frontend/comfyui/ui/core/ComfyQueueNotifications.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowSessionAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyFrameWorkflowAdapter.ts",
   "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts",

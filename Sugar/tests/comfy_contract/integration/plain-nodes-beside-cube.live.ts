@@ -200,7 +200,14 @@ test(
     await importIntoBlank(page, `${BASE}NestedSwatch.cube" as Swatch`);
     await expect(overlay).toBeHidden();
     const withCube = await refuse();
-    await observeInstalledBehavior(info, { plain, withCube }, { plain, withCube });
+    // Comfy can add a heading to both overlays. Keep both texts and compare the diagnostic body across hosts.
+    const diagnostic = (text: string) => text.replace(/^Error\r?\n/, '');
+    await observeInstalledBehavior(
+      info,
+      { plain, withCube },
+      { plain: diagnostic(plain), withCube: diagnostic(withCube) },
+    );
+    expect(plain).toContain('Preview Image is missing a required input: images');
     expect(withCube).toBe(plain);
   },
 );

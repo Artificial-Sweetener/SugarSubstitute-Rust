@@ -20,13 +20,13 @@
       "id": "S14",
       "behavior": "Route only the tagged direct prompt through the temporary Comfy transport",
       "owners": [
-        "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"
+        "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts"
       ],
       "contracts": [
         "browser-tagged-direct-handoff"
       ],
       "upstream": [
-        "CubeHostExecutionComposition passes the public API client to ComfyDirectPromptTransport. Its installer temporarily wraps fetchApi, calls the original for untagged requests, and restores it only while it owns the slot."
+        "CubeHostExecutionComposition passes the public API client to ComfyPromptTransport. It wraps fetchApi while submissions are pending, forwards untagged requests and restores the original only while it owns the slot."
       ],
       "applicability": "Installed frontend execution runtime and a real queue. Select the prompt, scene, observer or workflow listener named in the outcome.",
       "evidence": "Drive the installed frontend queue path while observing a tagged Cube request, an unrelated request, and restoration of a later replacement. The direct backend queue test bypasses this wrapper."
@@ -3303,6 +3303,22 @@
     }
   ],
   "Native Vue cards, masonry layout and rendered appearance": [
+    {
+      "id": "S193",
+      "behavior": "Resizing a prompt row grows its card and preserves its neighbor's height",
+      "owners": [
+        "frontend/comfyui/ui/surface/appearance/NativeGrowingRows.ts",
+        "frontend/comfyui/ui/surface/ComfyProjectedWidget.ts"
+      ],
+      "contracts": [
+        "dragged-row-height"
+      ],
+      "upstream": [
+        "ComfyUI Vue prompt row heights and resize handles"
+      ],
+      "applicability": "A native card with two prompts in a SugarCubes style on a host that exposes individual row resize handles.",
+      "evidence": "Measure both rows and the card before and after a 60-pixel drag. On hosts without a handle, record the handle count and the measured heights."
+    },
     {
       "id": "S46",
       "behavior": "Reserve native card space for still or animated media",

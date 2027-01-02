@@ -18,7 +18,7 @@ var _a;
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { raiseHostSurface } from '../menus/FloatingSurface.js';
 import { hostComfyStore } from '../core/ComfyPiniaStores.js';
-import { comfyErrorDetails } from '../core/ComfyErrorDetails.js';
+import { comfyErrorDetails, comfySubmissionErrors } from '../core/ComfyErrorDetails.js';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog.js';
 import { isRecord } from '../types/common.js';
 const overlaySelector = '[data-testid="error-overlay"]';
@@ -30,25 +30,26 @@ function currentErrors(document) {
     if ('executionErrorFor' in errors || 'viewedDiagnostics' in errors) {
         const viewed = errors.viewedDiagnostics;
         const id = isRecord(viewed) ? viewed.rootGraphId : null;
+        const submission = comfySubmissionErrors(errors, id);
         const overlay = hostComfyStore(document, 'errorOverlay');
         if (typeof id !== 'string' ||
             !id ||
             typeof errors.executionErrorFor !== 'function' ||
-            typeof errors.promptErrorFor !== 'function' ||
-            typeof errors.nodeErrorsFor !== 'function' ||
+            !submission ||
             !isRecord(overlay) ||
             typeof overlay.dismissErrorOverlay !== 'function')
             return null;
         return {
-            message: comfyErrorDetails(errors.executionErrorFor(id), errors.promptErrorFor(id), errors.nodeErrorsFor(id)),
+            message: comfyErrorDetails(errors.executionErrorFor(id), submission.prompt, submission.nodes),
             dismiss: () => {
                 if (typeof overlay.dismissErrorOverlay === 'function')
                     overlay.dismissErrorOverlay(id);
             },
         };
     }
+    const submission = comfySubmissionErrors(errors);
     return {
-        message: comfyErrorDetails(errors.lastExecutionError, errors.lastPromptError, errors.lastNodeErrors),
+        message: comfyErrorDetails(errors.lastExecutionError, submission?.prompt, submission?.nodes),
         dismiss: () => {
             if (typeof errors.dismissErrorOverlay === 'function')
                 errors.dismissErrorOverlay();

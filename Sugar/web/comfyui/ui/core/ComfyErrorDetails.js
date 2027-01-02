@@ -15,6 +15,20 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read diagnostics shared by native workflow errors and individual scene details. */
 import { isRecord } from '../types/common.js';
+/** Graph-aware hosts retain separate diagnostics for each workflow, including background tabs. */
+export function comfySubmissionErrors(store, graph) {
+    if (graph === undefined)
+        return { prompt: store.lastPromptError, nodes: store.lastNodeErrors };
+    if (typeof graph !== 'string' ||
+        !graph ||
+        typeof store.promptErrorFor !== 'function' ||
+        typeof store.nodeErrorsFor !== 'function')
+        return null;
+    return {
+        prompt: store.promptErrorFor(graph),
+        nodes: store.nodeErrorsFor(graph),
+    };
+}
 /** Display only diagnostic fields. Execution inputs can include the entire workflow. */
 function diagnostic(value) {
     if (!isRecord(value))

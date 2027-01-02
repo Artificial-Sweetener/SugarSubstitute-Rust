@@ -16,21 +16,41 @@
 /** Own Comfy's queue status banner in the frame and in the native editor. */
 import { isRecord, type UnknownRecord } from '../types/common.js';
 import { whenHostComfyStore } from './ComfyPiniaStores.js';
+import { captureComfyStoreSubscription } from './ComfyStoreSubscription.js';
 
 /** Both generation surfaces target the same host queue notification. */
 export const COMFY_QUEUE_NOTIFICATION = '[data-testid="queue-notification-banner"]';
 const failureIcon = '[data-testid="notification-icon"][class~="icon-[lucide--circle-alert]"]';
 
 /** The banner carries a count, without a prompt ID. Check the queue's own newest-first snapshot. */
-function latestFailure(store: UnknownRecord): string | null {
-  if (!Array.isArray(store.historyTasks)) return null;
-  for (const task of store.historyTasks as unknown[]) {
+function latestFailure(history: unknown): string | null {
+  if (!Array.isArray(history)) return null;
+  for (const task of history as unknown[]) {
     if (!isRecord(task)) return null;
     if (task.status === 'completed') continue;
     if (task.status !== 'failed' && task.status !== 'cancelled') return null;
     return typeof task.jobId === 'string' ? task.jobId : null;
   }
   return null;
+}
+
+/** Comfy coalesces in-flight actions. Its internal refresh replaces history without an action. */
+function observeHistory(store: UnknownRecord, changed: (history: unknown) => void): unknown {
+  const subscribe = captureComfyStoreSubscription(store, 'top-level');
+  if (subscribe) {
+    let current = store.historyTasks;
+    return subscribe(() => {
+      const next = store.historyTasks;
+      if (next === current) return;
+      current = next;
+      changed(next);
+    }, 'sync');
+  }
+  if (typeof store.$onAction !== 'function') return null;
+  return store.$onAction((action: unknown) => {
+    if (isRecord(action) && action.name === 'update' && typeof action.after === 'function')
+      action.after(() => changed(store.historyTasks));
+  });
 }
 
 /**
@@ -41,6 +61,7 @@ export class ComfyQueueNotifications {
   readonly #style: HTMLStyleElement;
   readonly #release: () => void;
   #unsubscribe: (() => void) | null = null;
+  #latest: string | null = null;
   #disposed = false;
 
   /** Observe the existing queue refresh. No additional history requests or reactive deep watches. */
@@ -52,25 +73,24 @@ export class ComfyQueueNotifications {
     this.#style.textContent =
       COMFY_QUEUE_NOTIFICATION + ':has(' + failureIcon + '){display:none!important}';
     this.#release = whenHostComfyStore(document, 'queue', (store) => {
-      if (!isRecord(store) || typeof store.$onAction !== 'function') return;
-      const sync = () => this.#sync(store);
-      const stop: unknown = store.$onAction((action: unknown) => {
-        if (isRecord(action) && action.name === 'update' && typeof action.after === 'function')
-          action.after(sync);
-      });
-      if (typeof stop === 'function')
-        this.#unsubscribe = () => {
-          stop();
-        };
-      sync();
+      if (!isRecord(store)) return;
+      const sync = (history: unknown) => {
+        this.#latest = latestFailure(history);
+        this.refresh();
+      };
+      const stop = observeHistory(store, sync);
+      if (typeof stop !== 'function') return;
+      this.#unsubscribe = () => {
+        stop();
+      };
+      sync(store.historyTasks);
     });
   }
 
-  /** A missing or changed host shape always leaves the native surface available. */
-  #sync(store: UnknownRecord): void {
+  /** History and a report for its newest failure may arrive in either order. */
+  refresh(): void {
     if (this.#disposed) return;
-    const id = latestFailure(store);
-    if (!id || !this.owns(id)) this.#style.remove();
+    if (!this.#latest || !this.owns(this.#latest)) this.#style.remove();
     else if (!this.#style.isConnected) this.document.head.append(this.#style);
   }
 

@@ -156,8 +156,32 @@ test(
       'fluent-menu-list.sc-context-menu',
       'fluent-menu-list.sc-context-menu fluent-menu-item',
     ]);
+    // Keep every reviewed host binding and require the shared focus rule to cover both edit frames.
+    const expected = JSON.parse(
+      await readFile(test.info().snapshotPath('native-style-selectors.json'), 'utf8'),
+    ) as Record<string, string[]>;
+    const appearance = expected['sugarcubes-native-appearance']!;
+    const ring = appearance.filter((rule) =>
+      rule.endsWith(':first-child:has(> [data-sc-boolean-segments])'),
+    );
+    expect(ring).toHaveLength(1);
+    const editFrames =
+      '[data-sc-style-edit-frame], :has(> [data-sc-style-edit-frame] > :is(input, textarea))';
+    expected['sugarcubes-native-appearance'] = appearance
+      .map((rule) => (rule === ring[0] ? editFrames + ', ' + rule : rule))
+      .sort();
+
+    const corner = page.getByTestId('topbar-comfy-menu-corner');
+    if (await corner.count()) {
+      await expect(corner).toHaveCSS('display', 'none');
+      const frame = expected['sugarcubes-substitute-frame']!;
+      frame.push(
+        ':root[data-sc-substitute-frame] [data-testid="topbar-comfy-menu-corner"]:has(~ .sc-substitute-frame)',
+      );
+      frame.sort();
+    }
     expect(bindings).toHaveProperty(['sugarcubes-accent-theme']);
     expect(bindings).toHaveProperty(['sugarcubes-substitute-frame']);
-    expect(JSON.stringify(bindings, null, 2)).toMatchSnapshot('native-style-selectors.json');
+    expect(bindings).toEqual(expected);
   },
 );

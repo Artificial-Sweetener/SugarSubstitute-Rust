@@ -257,6 +257,10 @@ test(
   { tag: '@browser' },
   async ({ loaded: page }) => {
     const surface = await openPrompt(page);
+    await expect(surface, 'Projected prompts do not share graph row heights').toHaveCSS(
+      '--sc-row-share',
+      '',
+    );
     await expectAppearance(
       page.locator('.sugarcubes-workflow-masonry .cm-editor'),
       'projected-prompt',
