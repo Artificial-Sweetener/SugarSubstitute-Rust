@@ -904,7 +904,7 @@ rationale = "Accept --record to save the conformance kit's transcript as this ho
 [[records]]
 path = "crates/sugarsubstitute-desktop/tests/panel_bridge.mjs"
 owner = "sugarsubstitute-desktop"
-source_sha256 = "sha256:d141e8b6464393fb112d8b26d3a2bc10b290e350b2d1dfdb85b58fd27f4dd96e"
+source_sha256 = "sha256:c7c65cf92da693d3d0e5525019ea60365d6e8e5783108ae0d225f667852dbeaa"
 capabilities = ["arguments"]
 rationale = "Accept an optional source fixture path to prove regressions against the prior transport implementation."
 

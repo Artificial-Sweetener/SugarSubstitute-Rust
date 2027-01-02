@@ -10,7 +10,7 @@ use sugarsubstitute_contracts::{
     update::{
         Channel,
         attempt::{AttemptOutcome, AttemptProgress},
-        status::RecordedUpdates,
+        status::{LaunchVersion, RecordedUpdates},
     },
 };
 
@@ -275,6 +275,10 @@ fn the_page_state_follows_the_updater_status() -> TestResult {
     assert_eq!(current.last_successful_check_ms, Some(9000));
     assert!(current.previous_version_running);
     assert_eq!(current.report, None);
+    updater.status()?.observe_launch(LaunchVersion::Applying("0.5.0".into()));
+    assert!(!shown(&updater)?.previous_version_running);
+    updater.status()?.observe_launch(LaunchVersion::Updated("0.5.0".into()));
+    assert!(!shown(&updater)?.previous_version_running);
     Ok(())
 }
 

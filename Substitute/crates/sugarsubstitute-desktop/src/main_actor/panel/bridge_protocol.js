@@ -31,10 +31,10 @@
       return session;
     },
     control: value => lane(value, 'control'),
-    // A newer control message replaces a queued one of the same protocol and type, except an
-    // update check or restart, a release notes load or a file choice: the host answers each by
-    // its request name, so each one is kept.
+    // Keep each named request and each distinct notice acknowledgement. State announcements
+    // of the same kind can share one queue slot.
     replaces: (queued, value) => queued.protocol === value.protocol && queued.type === value.type &&
+      !(value.protocol === 'sugarcubes.session-notice' && value.type === 'shown' && queued.notice !== value.notice) &&
       !(value.protocol === 'sugarcubes.updates' && ['check', 'restart'].includes(value.type)) &&
       !(value.protocol === 'sugarcubes.release-notes' && value.type === 'load') &&
       value.protocol !== 'sugarcubes.file-choice',

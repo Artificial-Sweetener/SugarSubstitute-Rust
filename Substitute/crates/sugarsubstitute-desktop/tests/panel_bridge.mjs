@@ -481,6 +481,18 @@ test('release notes states, open requests and answers are version-one notificati
   assert.deepEqual(f.received.map(value => value.type), ['state', 'open', 'notes', 'failed']);
 });
 const notice = (type, extra = {}) => ({ protocol: 'sugarcubes.session-notice', version: 1, session, type, ...extra });
+test('a save warning and update lines each keep their acknowledgement while control is busy', () => {
+  const f = fixture();
+  const shown = id => notice('shown', { version: 2, notice: id });
+  for (const id of [1, 2, 1, 3]) f.bridge.send(shown(id));
+  f.receipt('g', 'c', 1);
+  f.receipt('r', 'c', 1);
+  for (let ticket = 2; ticket <= 5; ticket++) {
+    f.receipt('g', 'c', ticket);
+    f.receipt('a', 'c', ticket);
+  }
+  assert.deepEqual(posted(f), [shown(1), shown(1), shown(2), shown(3)]);
+});
 test('session notice messages ride the control lane', () => {
   const f = fixture();
   f.receipt('g', 'c', 1);

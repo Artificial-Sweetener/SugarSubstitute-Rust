@@ -124,13 +124,18 @@ impl UpdateStatus {
     pub fn ready(&self) -> Option<&str> {
         self.recorded.prepared.as_deref()
     }
-    /// The previous version is running after a rollback, per the selection record.
-    pub fn previous_version_running(&self) -> bool {
-        self.recorded.previous_version_running
+    /// A trial runs the replacement even while the selection still describes its fallback.
+    /// A read of that selection can also arrive after the coordinator confirms the trial.
+    fn running_replacement(&self) -> bool {
+        matches!(self.launch, Some(LaunchVersion::Applying(_) | LaunchVersion::Updated(_)))
     }
-    /// The previous version is running while the newer one is repaired, per the selection record.
+    /// The previous version is running after a rollback.
+    pub fn previous_version_running(&self) -> bool {
+        self.recorded.previous_version_running && !self.running_replacement()
+    }
+    /// The previous version is running while the newer one is repaired.
     pub fn repairing(&self) -> bool {
-        self.recorded.repairing
+        self.recorded.repairing && !self.running_replacement()
     }
     /// The version this launch is starting for the first time, until it is confirmed, or the
     /// version it restarts into.
@@ -167,9 +172,9 @@ impl UpdateStatus {
         if let Some(version) = self.updated_to() {
             notices.push(StartupNotice::Updated(version.to_owned()));
         }
-        if self.recorded.repairing {
+        if self.repairing() {
             notices.push(StartupNotice::Repairing);
-        } else if self.recorded.previous_version_running {
+        } else if self.previous_version_running() {
             notices.push(StartupNotice::PreviousVersionRunning);
         }
         if let Some(report) = self.sugarcubes.report()
@@ -506,21 +511,38 @@ mod tests {
         status.observe_launch(LaunchVersion::Applying("2.0.0".into()));
         assert_eq!((status.applying(), status.updated_to()), (None, Some("2.0.0")));
         assert_eq!(status.startup_notices(), [StartupNotice::Updated("2.0.0".into())]);
-        status.reconcile(RecordedUpdates {
-            previous_version_running: true,
-            ..RecordedUpdates::default()
-        });
-        assert_eq!(status.startup_notices()[1], StartupNotice::PreviousVersionRunning);
-        status.reconcile(RecordedUpdates {
-            previous_version_running: true,
-            repairing: true,
-            ..RecordedUpdates::default()
-        });
-        assert_eq!(
-            status.startup_notices(),
-            [StartupNotice::Updated("2.0.0".into()), StartupNotice::Repairing],
-            "the repair line already says the previous version runs"
-        );
+    }
+
+    #[test]
+    fn a_replacement_launch_never_announces_the_fallback_it_replaced()
+    -> Result<(), StatusCodecError> {
+        for (repairing, notice) in
+            [(false, StartupNotice::PreviousVersionRunning), (true, StartupNotice::Repairing)]
+        {
+            let mut status = UpdateStatus::default();
+            let fallback = RecordedUpdates {
+                previous_version_running: true,
+                repairing,
+                ..RecordedUpdates::default()
+            };
+            status.reconcile(fallback.clone());
+            status.observe_launch(LaunchVersion::Restarting("2.0.0".into()));
+            status.withdraw_restart();
+            assert_eq!(status.startup_notices(), [notice]);
+            assert!(status.previous_version_running());
+            assert_eq!(status.repairing(), repairing);
+            status.observe_launch(LaunchVersion::Applying("2.0.0".into()));
+            assert!(status.startup_notices().is_empty());
+            assert!(!status.previous_version_running());
+            status.observe_launch(LaunchVersion::Updated("2.0.0".into()));
+            // A read taken before acceptance can finish after the new version is confirmed.
+            status.reconcile(fallback);
+            let received = UpdateStatus::decode(&status.encode()?)?;
+            assert_eq!(received.startup_notices(), [StartupNotice::Updated("2.0.0".into())]);
+            assert!(!received.previous_version_running());
+            assert!(!received.repairing());
+        }
+        Ok(())
     }
 
     #[test]

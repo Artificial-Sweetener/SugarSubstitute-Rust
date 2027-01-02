@@ -123,17 +123,22 @@ mod tests {
         let mut updates = CoordinatorUpdates::default();
         assert_eq!(updates.take_notice(), None, "nothing before the first snapshot");
         let mut status = UpdateStatus::default();
+        status.reconcile(RecordedUpdates { previous_version_running: true, ..Default::default() });
         status.observe_launch(LaunchVersion::Applying("2.0.0".into()));
         updates.receive(&snapshot(1, WorkflowQueue::Idle, &status.encode()?)?)?;
-        assert_eq!(updates.take_notice(), None, "an unconfirmed version is not announced");
+        assert_eq!(
+            updates.take_notice(),
+            None,
+            "the trial is already running in place of the fallback"
+        );
         status.observe_launch(LaunchVersion::Updated("2.0.0".into()));
-        status.reconcile(RecordedUpdates { repairing: true, ..RecordedUpdates::default() });
+        status.observe_storage_set_aside();
         for revision in [2, 3] {
             updates.receive(&snapshot(revision, WorkflowQueue::Idle, &status.encode()?)?)?;
         }
         assert_eq!(updates.take_notice(), Some(StartupNotice::Updated("2.0.0".into())));
         updates.receive(&snapshot(4, WorkflowQueue::Idle, &status.encode()?)?)?;
-        assert_eq!(updates.take_notice(), Some(StartupNotice::Repairing));
+        assert_eq!(updates.take_notice(), Some(StartupNotice::StorageSetAside));
         assert_eq!(updates.take_notice(), None);
         Ok(())
     }

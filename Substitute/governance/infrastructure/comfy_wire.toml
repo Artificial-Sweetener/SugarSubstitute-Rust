@@ -116,7 +116,7 @@ rationale = "The wire inventory recognizes Comfy's API mount when matching an en
 [[page_scripts]]
 path = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge_protocol.js"
 embedder = "crates/sugarsubstitute-desktop/src/main_actor/panel/bridge.rs"
-source_sha256 = "sha256:fd60c158793e87868764f4b9c61064d81b50b0e4aaf37cb884775eada6a95859"
+source_sha256 = "sha256:b3365144790b583729966ab2e8cab14b080b3b81b1b8c5828caf487897ef9af5"
 reaches = []
 rationale = "The panel protocol policy validates lane descriptions and envelopes for the bridge and installs itself under the host's own global; it names nothing of Comfy's."
 
