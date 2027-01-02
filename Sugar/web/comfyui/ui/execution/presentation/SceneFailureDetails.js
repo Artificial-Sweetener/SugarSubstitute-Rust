@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Show only requested scene diagnostics, keeping reading position while more jobs finish. */
+import { relocateControl } from '../../core/ControlPlacement.js';
 import { ModalShell } from '../../dialogs/ModalShell.js';
 /** Put diagnostic text, including untrusted node messages, into text nodes only. */
 function line(document, tag, text) {
@@ -25,11 +26,12 @@ function line(document, tag, text) {
 export function describeSceneProblem(problem) {
     return [problem.node, problem.kind, problem.message].filter(Boolean).join(' · ');
 }
-/** Append to the open report instead of rebuilding a hundred rows on every update. */
+/** Keep open disclosures intact as more failures arrive through history and execution events. */
 export class SceneFailureDetails {
     document;
     #dialog;
     #lists = new Map();
+    #order = new WeakMap();
     #active = null;
     #body = null;
     #submission = null;
@@ -86,8 +88,7 @@ export class SceneFailureDetails {
                 const list = this.document.createElement('ul');
                 const count = this.document.createElement('p');
                 section.append(line(this.document, 'h3', describeSceneProblem(cause.problem)), count, list);
-                this.#body.append(section);
-                group = { list, count };
+                group = { section, list, count };
                 this.#lists.set(cause, group);
             }
             const { list, count } = group;
@@ -102,9 +103,36 @@ export class SceneFailureDetails {
                 if (entry.trace)
                     details.append(line(this.document, 'pre', entry.trace));
                 item.append(details);
-                list.append(item);
+                this.#place(list, item, entry.order);
+                this.#place(this.#body, group.section, entry.order);
             }
         }
+    }
+    /** Append in the usual case. A late earlier scene can also move its whole cause forward. */
+    #place(parent, element, order) {
+        const previous = this.#order.get(element);
+        if (previous !== undefined && previous <= order)
+            return;
+        let before = null;
+        const last = parent.lastElementChild;
+        if (last && (this.#order.get(last) ?? -1) > order) {
+            // The submission message has no scene position and always precedes the causes.
+            const children = parent.children;
+            let low = 0;
+            let high = children.length - 1;
+            while (low < high) {
+                const middle = Math.floor((low + high) / 2);
+                const child = children.item(middle);
+                if (child && (this.#order.get(child) ?? -1) > order)
+                    high = middle;
+                else
+                    low = middle + 1;
+            }
+            before = children.item(low);
+        }
+        this.#order.set(element, order);
+        if (before !== element)
+            relocateControl(element, parent, before);
     }
     /** Release the modal and its listeners with the owning runtime. */
     dispose() {

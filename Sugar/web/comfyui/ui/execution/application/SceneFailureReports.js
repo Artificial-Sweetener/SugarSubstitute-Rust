@@ -2,16 +2,16 @@
 class RunFailures {
     total;
     id;
-    titles;
+    scenes;
     causes = new Map();
     seen = new Set();
     submission = null;
     needsDisplay = false;
-    /** Index only the titles once, on the first failure. */
+    /** Index scene titles and authored positions once, on the first failure. */
     constructor(run, total) {
         this.total = total;
         this.id = run.id;
-        this.titles = new Map(run.scenes.map((scene) => [scene.key, scene.title]));
+        this.scenes = new Map(run.scenes.map((scene) => [scene.key, scene]));
     }
     /** Count failed executions separately from unconfirmed submissions. */
     get failed() {
@@ -45,7 +45,7 @@ export class SceneFailureReports {
         report.submission = {
             ...problem,
             confirmed,
-            title: member.key ? (report.titles.get(member.key) ?? '') : '',
+            title: member.key ? (report.scenes.get(member.key)?.title ?? '') : '',
         };
         this.#show(report);
     }
@@ -62,7 +62,13 @@ export class SceneFailureReports {
         report.seen.add(key);
         const identity = JSON.stringify([problem.node, problem.kind, problem.message]);
         const cause = report.causes.get(identity) ?? { problem, entries: [] };
-        cause.entries.push({ title: report.titles.get(key) ?? key, job, trace: problem.trace });
+        const scene = report.scenes.get(key);
+        cause.entries.push({
+            title: scene?.title ?? key,
+            order: scene?.order ?? Number.MAX_SAFE_INTEGER,
+            job,
+            trace: problem.trace,
+        });
         report.causes.set(identity, cause);
         this.#show(report);
     }

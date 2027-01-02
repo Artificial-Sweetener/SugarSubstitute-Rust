@@ -48,13 +48,16 @@ import { accentThemeCss } from '../../../frontend/comfyui/ui/surface/appearance/
 import { cubePromptWidgetHeight } from '../../../frontend/comfyui/ui/surface/CubePromptWidgetHeightStore.js';
 import { nativeInteractionCss } from '../../../frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.js';
 
+/** Native DOM widgets can own a non-configurable value that the renderer reads on refresh. */
+export type PromptFixtureSource = string | { readonly value: string; readonly configurable: false };
+
 /** Browser observations expose committed host values and lifecycle counts without private editing access. */
 export interface PromptBrowserProof {
   /** Mount one prompt; `promptControl` wires its text to an encoder that loads written LoRAs. */
   mount(
     renderer: 'nodes-1' | 'nodes-2',
     scale: number,
-    source: string,
+    source: PromptFixtureSource,
     promoted?: boolean,
     promptControl?: boolean,
   ): void;
@@ -436,12 +439,16 @@ window.promptBrowserProof = {
     widget = {
       name: 'text',
       type: 'customtext',
-      value: source,
       options: { multiline: true },
       callback: () => {
         callbacks++;
       },
     };
+    Object.defineProperty(widget, 'value', {
+      enumerable: true,
+      writable: true,
+      ...(typeof source === 'string' ? { value: source, configurable: true } : source),
+    });
     node = {
       id: 'prompt',
       title: 'Positive prompt',

@@ -195,16 +195,20 @@ test(
     await expect(causes).toHaveCount(2);
     const groups = await causes.evaluateAll((elements) =>
       elements.map((group) =>
-        [...group.querySelectorAll('li')].map((row) => row.textContent ?? ''),
+        [...group.querySelectorAll('li')].map((row) => ({
+          title: row.querySelector('summary')?.textContent,
+          job: row.querySelector('code')?.textContent,
+        })),
       ),
     );
-    expect(groups.map((rows) => rows.length).sort((a, b) => a - b)).toEqual([25, 75]);
-    for (const [index, id] of sent.ids.entries()) {
-      const rows = groups[index % 4 ? 1 : 0]!;
-      expect(rows.filter((row) => row.includes(id))).toEqual([
-        expect.stringContaining('Take ' + String(index + 1)),
-      ]);
-    }
+    const expected = sent.ids.map((id, index) => ({
+      title: 'Take ' + String(index + 1),
+      job: 'Job ' + id,
+    }));
+    expect(groups).toEqual([
+      expected.filter((_, index) => index % 4 === 0),
+      expected.filter((_, index) => index % 4 !== 0),
+    ]);
     await expect(details).toContainText('RegexReplace');
     const first = causes.first().locator('details').first();
     await first.locator('summary').click();
@@ -249,7 +253,8 @@ test(
     await command(page, 'Comfy.QueuePrompt');
     sent.stop();
     expect(sent.ids).toHaveLength(3);
-    await sceneHistory(request, sent.ids);
+    const history = await sceneHistory(request, sent.ids);
+    expect(history.at(-1)?.status.messages.at(-1)?.[0]).toBe('execution_error');
     const native = page.getByRole('dialog').filter({ hasText: 'RegexReplace' });
     await expect(native).toBeVisible();
     await page.keyboard.press('Escape');

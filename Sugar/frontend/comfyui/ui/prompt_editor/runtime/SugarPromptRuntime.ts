@@ -481,7 +481,13 @@ export class SugarPromptEditor {
   #observe(snapshot: EditorSnapshot): void {
     markComfyPromptInput(this.element);
     this.#snapshot = snapshot;
-    if (!snapshot.composing && !this.#publishing && !this.#pendingRefresh) {
+    // A selection or focus update can arrive before the renderer adopts a newer widget value.
+    if (
+      !snapshot.composing &&
+      !this.#publishing &&
+      !this.#pendingRefresh &&
+      snapshot.source !== this.#committedSource
+    ) {
       this.#committedSource = snapshot.source;
       this.#options.commit(snapshot.source);
     }

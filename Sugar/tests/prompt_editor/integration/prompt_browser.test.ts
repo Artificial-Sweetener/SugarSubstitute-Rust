@@ -1634,6 +1634,40 @@ test('fractional-scale heavy rich prompts retain decorated chip pickup, banner p
 });
 
 test.each(['nodes-1', 'nodes-2'] as const)(
+  '%s caret movement preserves an external prompt replacement before the next host render',
+  async (renderer) => {
+    const page = await mountPrompt(fixture, renderer, {
+      value: 'sunlit garden',
+      configurable: false,
+    });
+    try {
+      const during = await page.evaluate(() => {
+        const proof = window.promptBrowserProof;
+        proof.replace('replacement');
+        proof.placeCaret(4, 1);
+        const state = proof.read();
+        proof.refresh();
+        return state;
+      });
+      expect(during).toMatchObject({ source: 'replacement', callbacks: 0, before: 0, after: 0 });
+      await page.waitForFunction(
+        () => document.querySelector('.cm-content')?.textContent === 'replacement',
+      );
+      await page.locator('.cm-content').press('Control+End');
+      await page.keyboard.insertText('!');
+      await expectSource(page, 'replacement!');
+      expect(await page.evaluate(() => window.promptBrowserProof.read())).toMatchObject({
+        callbacks: 1,
+        before: 1,
+        after: 1,
+      });
+    } finally {
+      await page.close();
+    }
+  },
+);
+
+test.each(['nodes-1', 'nodes-2'] as const)(
   '%s promoted prompts retain external values, permissions and clean teardown',
   async (renderer) => {
     const page = await browser.newPage();

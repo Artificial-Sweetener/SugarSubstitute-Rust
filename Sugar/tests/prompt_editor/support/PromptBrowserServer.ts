@@ -19,7 +19,7 @@ import { createServer, type Server } from 'node:http';
 import path from 'node:path';
 import { build } from 'esbuild';
 import { chromium, type Browser, type Page } from '@playwright/test';
-import type {} from './BrowserProof.js';
+import type { PromptFixtureSource } from './BrowserProof.js';
 import {
   closeBrowserFixture,
   launchHeadlessBrowser,
@@ -116,7 +116,7 @@ export async function startPromptBrowser(): Promise<PromptBrowserFixture> {
 export async function mountPrompt(
   fixture: PromptBrowserFixture,
   renderer: 'nodes-1' | 'nodes-2',
-  source: string,
+  source: PromptFixtureSource,
   scale = 1,
   promptControl = false,
 ): Promise<Page> {

@@ -48399,7 +48399,7 @@ var SugarPromptEditor = class {
   #observe(snapshot) {
     markComfyPromptInput(this.element);
     this.#snapshot = snapshot;
-    if (!snapshot.composing && !this.#publishing && !this.#pendingRefresh) {
+    if (!snapshot.composing && !this.#publishing && !this.#pendingRefresh && snapshot.source !== this.#committedSource) {
       this.#committedSource = snapshot.source;
       this.#options.commit(snapshot.source);
     }

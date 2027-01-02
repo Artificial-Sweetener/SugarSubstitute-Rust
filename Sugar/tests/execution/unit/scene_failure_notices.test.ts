@@ -20,6 +20,50 @@ import { scrollbarPresentationCss } from '../../../frontend/comfyui/ui/surface/a
 import { SceneFailureReports } from '../../../frontend/comfyui/ui/execution/application/SceneFailureReports.js';
 import { SceneFailureNotices } from '../../../frontend/comfyui/ui/execution/presentation/SceneFailureNotices.js';
 
+test('Details orders causes and jobs by scene even when history beats the first failure event', () => {
+  const notices = new SceneFailureNotices(document, () => false);
+  const reports = new SceneFailureReports((report) =>
+    notices.show(report, () => reports.dismiss(report)),
+  );
+  const run = {
+    id: 'out-of-order',
+    scenes: ['Dawn', 'Noon', 'Dusk', 'Night'].map((title, order) => ({ key: title, title, order })),
+  };
+  const fail = (key: string, message: string) =>
+    reports.failed({ run, key }, key + '-job', {
+      message,
+      kind: 'Error',
+      node: 'Sampler',
+      trace: key,
+    });
+  const rows = () =>
+    [...document.querySelectorAll('.sc-scene-diagnostics section')].map((section) =>
+      [...section.querySelectorAll('summary')].map((item) => item.textContent),
+    );
+  try {
+    fail('Night', 'A');
+    fail('Noon', 'B');
+    fail('Dusk', 'A');
+    expect(document.querySelector('.sc-scene-diagnostics')).toBeNull();
+    document.querySelector<HTMLElement>('.sc-scene-actions > :first-child')!.click();
+    expect(rows()).toEqual([['Noon'], ['Dusk', 'Night']]);
+    const expanded = document.querySelector<HTMLDetailsElement>(
+      '.sc-scene-diagnostics section:last-child details',
+    )!;
+    expanded.open = true;
+    const summary = expanded.querySelector('summary')!;
+    summary.focus();
+    fail('Dawn', 'A');
+    expect(rows()).toEqual([['Dawn', 'Dusk', 'Night'], ['Noon']]);
+    expect(document.activeElement).toBe(summary);
+    expect(expanded.open).toBe(true);
+    expect(expanded.querySelector('code')?.textContent).toBe('Job Dusk-job');
+  } finally {
+    notices.dispose();
+    reports.dispose();
+  }
+});
+
 test.each([true, false])(
   'a failed scene mount respects whether a lasting host notice was shown (%s)',
   (available) => {
