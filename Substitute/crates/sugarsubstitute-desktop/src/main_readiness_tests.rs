@@ -126,6 +126,18 @@ fn panel_attribution_requires_positive_current_top_document_and_closes_on_contex
     assert_eq!(owner.panel_context(), Some(7));
     assert_eq!(owner.context_destroyed(7), Err(ReadinessFault::ContextLost));
     assert_eq!(owner.panel_context(), None);
+    assert_eq!(owner.page_fault(), None);
+    Ok(())
+}
+
+#[test]
+fn failed_navigation_reports_a_page_fault_even_after_a_late_completion() -> Result {
+    let mut owner = owner()?;
+    owner.navigation_started()?;
+    assert_eq!(owner.page_fault(), None);
+    assert_eq!(owner.navigation_completed(false), Err(ReadinessFault::NativeNavigationFailed));
+    assert_eq!(owner.navigation_completed(true), Err(ReadinessFault::NativeNavigationFailed));
+    assert_eq!(owner.page_fault(), Some(ReadinessFault::NativeNavigationFailed));
     Ok(())
 }
 
@@ -151,6 +163,7 @@ fn late_caught_setup_error_defeats_positive_dom_and_barrier() -> Result {
     );
     assert_eq!(owner.barrier_complete(target), Err(ReadinessFault::SetupFailed));
     assert_eq!(owner.poll_probe(anchor()), Err(ReadinessFault::SetupFailed));
+    assert_eq!(owner.page_fault(), Some(ReadinessFault::SetupFailed));
     assert!(!owner.completed);
     Ok(())
 }
@@ -166,6 +179,7 @@ fn disabled_warning_remains_sticky_after_settings_or_globals_appear_positive() -
         owner.dom_result(target, Some(positive(target)?), anchor()),
         Err(ReadinessFault::DisabledExtension)
     );
+    assert_eq!(owner.page_fault(), None);
     Ok(())
 }
 #[test]
