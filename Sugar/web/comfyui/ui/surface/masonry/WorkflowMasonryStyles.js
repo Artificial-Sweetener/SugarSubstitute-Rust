@@ -236,6 +236,13 @@ export function ensureWorkflowMasonryStyles(documentRef) {
       transform-origin:0 0;
     }
     .sugarcubes-workflow-masonry__content { position:relative; width:100%; }
+    /* SurfaceMotion alone owns the scroll extent and placement transforms. A host-wide
+       transition duration can otherwise interpolate even a synchronous resize for one paint. */
+    .sugarcubes-workflow-masonry__content,
+    .sugarcubes-workflow-masonry__content > .sugarcubes-workflow-masonry__section,
+    .sugarcubes-workflow-masonry__content > .sugarcubes-workflow-masonry__card {
+      transition-property:none !important;
+    }
     .sugarcubes-workflow-masonry__tail { display:none !important; }
     /* Retain a measurable scale box with zero flow height, anchored by native scrolling. */
     .sugarcubes-workflow-masonry > .sc-style-scrollbar-layer {

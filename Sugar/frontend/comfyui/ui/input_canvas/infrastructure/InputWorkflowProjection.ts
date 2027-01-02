@@ -39,23 +39,8 @@ export interface InputWorkflowTarget {
   readonly loader: InputLoader;
   apply(files: readonly string[]): void;
 }
-/** Freeze authored sources before asynchronous capture without changing graph topology or native loader settings. */
-export async function inputWorkflowProjection(
-  payload: unknown,
-  loaders: ComfyInputLoaders,
-  resolve: (
-    properties: unknown,
-    loader: InputLoader,
-    files: readonly string[],
-  ) => Promise<InputBinding | null>,
-): Promise<{ payload: unknown; targets: readonly InputWorkflowTarget[] }> {
-  if (!isRecord(payload) || !isRecord(payload.workflow)) return { payload, targets: [] };
-  const copy: unknown = JSON.parse(JSON.stringify(payload));
-  if (!isRecord(copy) || !isRecord(copy.workflow)) return { payload, targets: [] };
-  const workflow = copy.workflow,
-    output = isRecord(copy.output) ? copy.output : null;
-  const targets: InputWorkflowTarget[] = [];
-  const assetPorts = loaders.assetPorts();
+/** Validate stale bindings even when the workflow has no upload fields left. */
+function* inputNodes(workflow: Record<string, unknown>, loaders: ComfyInputLoaders) {
   for (const { node, path: key } of serializedExecutionPaths(workflow, 'inputs')) {
     const fields = loaders.all(typeof node.type === 'string' ? node.type : '');
     const properties = isRecord(node.properties) ? node.properties : {};
@@ -67,6 +52,30 @@ export async function inputWorkflowProjection(
         throw new Error('The bound source loader definition changed.');
       continue;
     }
+    yield { node, key, fields, properties };
+  }
+}
+
+/** Freeze authored sources before asynchronous capture without changing graph topology or native loader settings. */
+export async function inputWorkflowProjection(
+  payload: unknown,
+  loaders: ComfyInputLoaders,
+  resolve: (
+    properties: unknown,
+    loader: InputLoader,
+    files: readonly string[],
+  ) => Promise<InputBinding | null>,
+): Promise<{ payload: unknown; targets: readonly InputWorkflowTarget[] }> {
+  if (!isRecord(payload) || !isRecord(payload.workflow)) return { payload, targets: [] };
+  // Scene prompts already have a snapshot. Only detach it for upload fields we might rewrite.
+  if (inputNodes(payload.workflow, loaders).next().done) return { payload, targets: [] };
+  const copy: unknown = JSON.parse(JSON.stringify(payload));
+  if (!isRecord(copy) || !isRecord(copy.workflow)) return { payload, targets: [] };
+  const workflow = copy.workflow,
+    output = isRecord(copy.output) ? copy.output : null;
+  const targets: InputWorkflowTarget[] = [];
+  const assetPorts = loaders.assetPorts();
+  for (const { node, key, fields, properties } of inputNodes(workflow, loaders)) {
     const savedImages = properties[IMAGE_BINDING_KEY];
     if (
       isRecord(savedImages) &&

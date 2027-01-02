@@ -120,6 +120,7 @@ test('imports exact UUID finals and sparse batch positions with a restore-only p
     f.context,
     f.checkpoint.id,
     new DesktopSessionCancellation(),
+    [],
   );
   expect(store.restoreSession(f.context, imported)).toBe(true);
   const result = store.read(f.context.sessionId);
@@ -157,6 +158,7 @@ test('unavailable and changed artifacts retain exact membership and survive reca
     f.context,
     f.checkpoint.id,
     new DesktopSessionCancellation(),
+    [],
   );
   const item = imported.outputs[0]?.items[0];
   expect(item).toMatchObject({
@@ -195,9 +197,161 @@ test('animation classification follows verified probe facts and does not enter t
     f.context,
     f.checkpoint.id,
     new DesktopSessionCancellation(),
+    [],
   );
   expect(imported.outputs[0]?.items[0]?.mediaKind).toBe('animated');
   expect(imported.outputs[0]?.items[0]?.artifact?.output).not.toHaveProperty('animated');
+});
+
+test('a restored scene follows its own submission order even if inventory and file order differ', async () => {
+  const f = fixture();
+  const finished = f.entry.submissions[0]!;
+  const output = f.entry.outputs[0]!;
+  const upscale = f.entry.sources.find((source) => source.id === output.sourceId)!;
+  const base = {
+    ...upscale,
+    id: '00000000-0000-4000-8000-000000000967',
+    nodeId: 'base',
+    executionPath: 'base',
+  };
+  const imported = await restoreDesktopResults(
+    f.artifacts,
+    {
+      ...f.entry,
+      sources: [upscale, base],
+      submissions: [{ ...finished, sources: [base, upscale] }],
+      outputs: [
+        output,
+        { ...output, id: '00000000-0000-4000-8000-000000000968', sourceId: base.id },
+      ],
+    },
+    f.binding,
+    f.context,
+    f.checkpoint.id,
+    new DesktopSessionCancellation(),
+    [],
+  );
+  const restored = imported.scenes?.scenes[0]?.outputs;
+  expect(restored?.map((item) => item.source.executionPath)).toEqual([
+    base.executionPath,
+    upscale.executionPath,
+  ]);
+  expect(restored?.map((item) => item.items[0]?.provenance.sourceOrder)).toEqual([0, 1]);
+  const store = new WorkflowResultStore();
+  store.synchronize([f.context]);
+  expect(store.restoreSession(f.context, imported)).toBe(true);
+  const job = imported.jobs[0]!;
+  // The compiled graph has more execution paths than the checkpoint's compact source list.
+  const sources = job.submission.sources.map((source, order) => ({
+    ...source,
+    order: order * 4 + 7,
+    cubeImage: true as const,
+  }));
+  const runs = new WorkflowRunRegistry();
+  runs.accept(job.submission, job.promptId);
+  runs.attribute(job.promptId, [
+    sources[1]!,
+    { ...sources[0]!, executionPath: 'base:sample', transientOnly: true },
+    sources[0]!,
+  ]);
+  const resumed = runs.setStatus(job.promptId, 'running')!;
+  store.updateRun(resumed);
+  const media = decodeComfyMedia({ images: [{ filename: 'revised-base.png' }] })!;
+  const source = resumed.sources.find((value) => value.executionPath === 'base')!;
+  expect(store.retain({ run: resumed, source, ...media, merge: false, delivery: 'history' })).toBe(
+    true,
+  );
+  store.updateRun(runs.setStatus(job.promptId, 'complete')!);
+  const delivered = store.read(f.context.sessionId)?.scenes?.scenes[0]?.outputs;
+  expect(delivered?.map((result) => result.items[0]?.file.filename)).toEqual([
+    'revised-base.png',
+    output.file.filename,
+  ]);
+  expect(resumed.sources.map((value) => value.order)).toEqual([1, 0, 0]);
+  expect(store.read(f.context.sessionId)?.scenes?.scenes[0]?.emptyReason).toBe('missing');
+  expect(store.read(f.context.sessionId)?.scenes?.scenes[0]?.outputs).toHaveLength(2);
+});
+
+/** Restore a two-stage submission, keeping only the base and one more queued scene. */
+async function restoreBase(edited: boolean) {
+  const f = fixture();
+  const submitted = f.entry.submissions[0]!;
+  const base = f.entry.sources.find((source) => source.id === f.entry.outputs[0]!.sourceId)!;
+  const upscale = {
+    ...base,
+    id: '00000000-0000-4000-8000-000000000965',
+    nodeId: 'upscale',
+    executionPath: 'upscale',
+  };
+  const inventory = [base, upscale].map((source, order) => ({
+    id: outputSourceId(source.nodeId),
+    executionPath: source.executionPath,
+    label: source.label,
+    breadcrumb: [],
+    cubeImage: true as const,
+    order,
+  }));
+  const job = { ...submitted, sources: [base, upscale] };
+  const later = {
+    ...job,
+    promptId: 'next-scene',
+    runId: '00000000-0000-4000-8000-000000000962',
+    runOrder: 2,
+    scene: {
+      ...submitted.scene!,
+      sceneId: '00000000-0000-4000-8000-000000000963',
+      order: 1,
+      title: 'Next',
+    },
+  };
+  const imported = await restoreDesktopResults(
+    f.artifacts,
+    {
+      ...f.entry,
+      document: { ...f.entry.document, graphRevision: submitted.graphRevision + Number(edited) },
+      sources: [upscale, base],
+      submissions: [job, later],
+    },
+    f.binding,
+    f.context,
+    f.checkpoint.id,
+    new DesktopSessionCancellation(),
+    inventory,
+  );
+  const store = new WorkflowResultStore();
+  store.synchronize([f.context]);
+  expect(store.restoreSession(f.context, imported)).toBe(true);
+  const group = () => store.read(f.context.sessionId)?.scenes;
+  return { store, group, jobs: imported.jobs };
+}
+
+test('an edited workflow cannot add an image requirement to an older checkpoint', async () => {
+  const { group, jobs } = await restoreBase(true);
+  expect(group()?.scenes[0]?.emptyReason).toBe('missing');
+  expect(jobs[0]?.submission.sources.some((source) => source.cubeImage)).toBe(false);
+});
+
+test('a saved base without the expected upscale stays incomplete until that exact image arrives', async () => {
+  const { store, group, jobs } = await restoreBase(false);
+  const scene = () => group()?.scenes[0];
+  expect(scene()?.emptyReason).toBe('incomplete');
+  expect(scene()?.outputs).toHaveLength(1);
+  const job = jobs[0]!;
+  const run = { ...job.submission, promptId: job.promptId, status: 'running' as const };
+  store.updateRun(run);
+  expect(scene()?.emptyReason).toBe('pending');
+  store.updateRun({ ...run, status: 'complete' });
+  expect(scene()?.emptyReason).toBe('incomplete');
+  const next = jobs[1]!;
+  store.updateRun({ ...next.submission, promptId: next.promptId, status: 'running' });
+  expect(group()?.running).toBe(next.submission.scene?.key);
+  expect(scene()?.emptyReason).toBe('incomplete');
+  const source = run.sources[1]!;
+  const media = decodeComfyMedia({ images: [{ filename: 'upscaled.png' }] })!;
+  expect(store.retain({ run, source, ...media, merge: false, delivery: 'history' })).toBe(true);
+  expect(scene()?.emptyReason).toBe('missing');
+  expect(scene()?.outputs[1]?.items[0]?.file.filename).toBe('upscaled.png');
+  expect(group()?.running).toBe(next.submission.scene?.key);
 });
 
 test('a scene batch that made no image yet leaves the display to the finals before it', async () => {
@@ -219,6 +373,7 @@ test('a scene batch that made no image yet leaves the display to the finals befo
     f.context,
     f.checkpoint.id,
     new DesktopSessionCancellation(),
+    [],
   );
   expect(imported.scenes?.id).toBe(scene.groupId);
   expect(imported.scenes?.scenes[0]?.outputs[0]?.items[0]?.file.filename).toBe('final.png');
@@ -257,6 +412,7 @@ test('only the newest job with a final is asked about again among those that del
     f.context,
     f.checkpoint.id,
     new DesktopSessionCancellation(),
+    [],
   );
   expect(imported.jobs.map((job) => [job.promptId, job.delivered])).toEqual([
     [promptId('later'), true],
@@ -272,6 +428,7 @@ test('a newer real run keeps its finals and blocks a delayed restored import', a
     f.context,
     f.checkpoint.id,
     new DesktopSessionCancellation(),
+    [],
   );
   const store = new WorkflowResultStore();
   store.synchronize([f.context]);
@@ -633,6 +790,7 @@ test.each([false, true])(
       f.context,
       f.checkpoint.id,
       new DesktopSessionCancellation(),
+      [],
     );
     const restored = new WorkflowResultStore();
     restored.synchronize([f.context]);

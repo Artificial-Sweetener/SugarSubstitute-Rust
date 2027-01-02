@@ -3,8 +3,13 @@ import { ordinaryFinalRetiresScenes } from './WorkflowSceneOutputs.js';
 import { desktopOutputResultId, outputSourceId, promptId } from '../domain/ExecutionIdentity.js';
 import { DesktopSessionRefusal, } from '../../workflow/domain/DesktopSession.js';
 /** Resolve exact artifacts into a fresh generation without following a job or publishing generation events. */
-export async function restoreDesktopResults(artifacts, entry, binding, context, checkpointId, cancellation) {
+export async function restoreDesktopResults(artifacts, entry, binding, context, checkpointId, cancellation, inventory) {
     const sources = new Map(entry.sources.map((source) => [source.id, source]));
+    const images = new Set(inventory.filter((source) => source.cubeImage).map((source) => source.id));
+    const publishedImage = (source) => source.graphRevision === entry.document.graphRevision &&
+        images.has(outputSourceId(source.nodeId));
+    // The inventory can span graph revisions. Each job owns its original ordered sources.
+    const submitted = new Map(entry.submissions.map((job) => [job.runId, job.sources]));
     const groups = new Map();
     for (const output of entry.outputs) {
         assertCurrent(cancellation);
@@ -13,6 +18,7 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
             throw new DesktopSessionRefusal('identity-mismatch', 'Recorded final source is unavailable.');
         const resolved = await artifacts.resolve(output, binding, cancellation);
         assertCurrent(cancellation);
+        const index = submitted.get(output.runId)?.findIndex((value) => value.id === source.id) ?? -1;
         const provenance = Object.freeze({
             kind: 'desktop-session',
             sessionId: context.sessionId,
@@ -24,7 +30,7 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
             sourceId: outputSourceId(source.nodeId),
             executionPath: source.executionPath,
             runOrder: output.runOrder,
-            sourceOrder: entry.sources.indexOf(source),
+            sourceOrder: index >= 0 ? index : entry.sources.indexOf(source),
             revision: 1,
         });
         const item = Object.freeze({
@@ -128,9 +134,10 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
     return Object.freeze({
         outputs: Object.freeze([...latest.values()].sort((a, b) => a.source.order - b.source.order)),
         scenes,
+        partialScenes: partialScenes(entry, scenes, publishedImage),
         submittedOrder: Math.max(presentedRunOrder, ...entry.submissions.map((submission) => submission.runOrder)),
         presentedRunOrder,
-        jobs: unsettledJobs(entry, context, new Map([...sceneGroups].map(([id, { scenes }]) => [
+        jobs: unsettledJobs(entry, context, publishedImage, new Map([...sceneGroups].map(([id, { scenes }]) => [
             id,
             Object.freeze({
                 id,
@@ -141,12 +148,37 @@ export async function restoreDesktopResults(artifacts, entry, binding, context, 
         ]))),
     });
 }
+/** A saved intermediate image stays identifiable even after the host has retired its job. */
+function partialScenes(entry, scenes, publishedImage) {
+    const partial = new Map();
+    if (!scenes)
+        return partial;
+    const members = new Map(scenes.scenes.map((scene) => [scene.key, scene]));
+    for (const job of entry.submissions) {
+        if (job.scene?.groupId !== scenes.id)
+            continue;
+        const scene = members.get(job.scene.sceneId);
+        if (!scene?.outputs.length)
+            continue;
+        const last = job.sources.findLast(publishedImage);
+        if (!last)
+            continue;
+        const expected = outputSourceId(last.nodeId);
+        const prompt = promptId(job.promptId);
+        const outputs = scene.outputs.filter((output) => output.provenance.promptId === prompt);
+        if (!outputs.length || outputs.some((output) => output.source.id === expected))
+            continue;
+        const final = Math.max(...outputs.map((output) => output.provenance.sourceOrder));
+        partial.set(scene.key, { prompt, order: job.runOrder, expected, final });
+    }
+    return partial;
+}
 /**
  * Name the jobs a checkpoint does not tell the end of: every one without a final, and the newest
  * one with a final, which may have had more to deliver. ComfyUI runs one job at a time, so every
  * job that delivered before that one is over.
  */
-function unsettledJobs(entry, session, groups) {
+function unsettledJobs(entry, session, publishedImage, groups) {
     const delivered = new Set(entry.outputs.map((output) => output.promptId));
     const newest = entry.submissions
         .filter((submission) => delivered.has(submission.promptId))
@@ -167,6 +199,7 @@ function unsettledJobs(entry, session, groups) {
                     id: outputSourceId(source.nodeId),
                     executionPath: source.executionPath,
                     label: source.label,
+                    ...(publishedImage(source) ? { cubeImage: true } : {}),
                     breadcrumb: Object.freeze([]),
                     order,
                 }))),

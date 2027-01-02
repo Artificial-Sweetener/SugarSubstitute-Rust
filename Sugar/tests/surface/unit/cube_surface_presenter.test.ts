@@ -310,7 +310,12 @@ describe('CubeSurfacePresenter', () => {
     const nodes = new CubeNodeCatalog();
     nodes.add(node);
     const previewEvents = new EventTarget();
-    const snapshot = jest.fn(() => ({ outputs: [] }));
+    node.outputs = [{ name: 'image', type: 'IMAGE' }];
+    node.subgraph.outputs = [{ name: 'image', type: 'IMAGE' }];
+    node.subgraph.outputNode = { slots: [{ linkIds: ['linked'] }] };
+    const preview = { id: 'image', label: 'Image', items: [] };
+    const snapshot = jest.fn(() => ({ outputs: [{ ...preview }] }));
+    const onBoundaryGeometryChange = jest.fn();
     const presenter = new CubeSurfacePresenter({
       images: testCanvasImages(),
       document,
@@ -325,6 +330,7 @@ describe('CubeSurfacePresenter', () => {
         dispose() {},
       },
       previewCatalog: { snapshot },
+      onBoundaryGeometryChange,
       previewChanges: {
         subscribe(listener) {
           previewEvents.addEventListener('executed', listener);
@@ -334,6 +340,7 @@ describe('CubeSurfacePresenter', () => {
     });
     await flushMount();
     const initialCalls = snapshot.mock.calls.length;
+    onBoundaryGeometryChange.mockClear();
 
     previewEvents.dispatchEvent(
       new CustomEvent('executed', {
@@ -342,9 +349,14 @@ describe('CubeSurfacePresenter', () => {
     );
 
     expect(snapshot).toHaveBeenCalledTimes(initialCalls + 1);
+    expect(onBoundaryGeometryChange).not.toHaveBeenCalled();
+    preview.label = 'New image';
+    previewEvents.dispatchEvent(new CustomEvent('executed'));
+    expect(onBoundaryGeometryChange).toHaveBeenCalledTimes(1);
+    expect(shell.root.querySelector('[aria-label="Preview for New image"]')).not.toBeNull();
     presenter.dispose();
     previewEvents.dispatchEvent(new CustomEvent('executed', { detail: {} }));
-    expect(snapshot).toHaveBeenCalledTimes(initialCalls + 1);
+    expect(snapshot).toHaveBeenCalledTimes(initialCalls + 2);
   });
 
   test('repaints Nodes 1 while native preview images decode after execution', async () => {

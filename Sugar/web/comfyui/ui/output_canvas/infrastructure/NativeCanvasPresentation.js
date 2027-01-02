@@ -319,6 +319,12 @@ export class NativeCanvasPresentation {
                 }
                 if (!this.#current(binding, desired))
                     continue;
+                // Layout can change in place while the host prepares the preceding grid.
+                if (selection?.operation.type === 'surface.overview' &&
+                    binding.selection === selection.key) {
+                    this.#visibility.present(desired);
+                    this.options.overviewPresented?.(selection.operation.cells);
+                }
                 // A committed selection owns the pixels before the separate camera read completes.
                 if (desired.item && binding.selection === selection?.key && !covered) {
                     this.#visibility.present(desired);

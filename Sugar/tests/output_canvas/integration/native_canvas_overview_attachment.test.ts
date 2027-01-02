@@ -49,6 +49,7 @@ import type {
 } from '../../../integrations/contracts/CanvasSurface.js';
 import { isCanvasMessage } from '../../../integrations/shared/CanvasValidation.generated.js';
 import { WorkflowTestClock } from '../../execution/support/workflow_results.js';
+import '../../frontend_core/support/browser_images.js';
 import { CanvasFrameFixture } from '../support/CanvasFrameFixture.js';
 import { canvasSources } from '../support/CanvasCatalogFixture.js';
 import {
@@ -61,6 +62,7 @@ import {
 const retirements: (() => Promise<void>)[] = [];
 afterEach(async () => {
   for (const retire of retirements.splice(0)) await retire();
+  imageDecoding.reset();
   jest.restoreAllMocks();
   document.body.replaceChildren();
 });
@@ -163,10 +165,11 @@ function fixture(
   const host = { ...native.host, capabilities: { ...native.host.capabilities, ...capabilities } };
   const errors: unknown[] = [];
   const frames = new CanvasFrameFixture();
+  const clock = new WorkflowTestClock();
   const surface = new NativeCanvasAttachment(root, {
     previewFrame: () => null,
     address,
-    clock: new WorkflowTestClock(),
+    clock,
     views,
     selection,
     frames,
@@ -192,6 +195,7 @@ function fixture(
   });
   return {
     ...native,
+    clock,
     root,
     surface,
     frames,
@@ -207,13 +211,14 @@ function fixture(
     errors,
     views,
     view,
-    /** Acknowledge every outstanding native ticket, answering camera requests with state. */
-    async drain(): Promise<void> {
+    /** Acknowledge native tickets up to a held operation, answering camera requests with state. */
+    async drain(hold?: CanvasSurfaceCommand['type']): Promise<void> {
       for (let guard = 0; guard < 16; guard++) {
         await settle();
         const index = native.pending.findIndex((record) => !record.settled);
         if (index < 0) return;
         const call = native.calls[index]!;
+        if (call.type === hold) return;
         native.respond(
           index,
           call.type === 'surface.prepare' ? 'ready' : 'applied',
@@ -490,13 +495,14 @@ test('the native presenter hides Open media without a shared file action', async
   expect(await f.dispatch({ type: 'open-media', target: 'primary' })).toBe('unsupported');
 });
 
-/** Two prompt scenes of one scene run, each with its own two-image batch, viewed on All. */
-function sceneCatalog() {
+/** Two prompt scenes of one run, each with its own image batch, viewed on All. */
+function sceneCatalog(batchCount = 2) {
   const batch = batchCatalog();
   const output = batch.result.outputs[0]!;
   const sceneOutput = (scene: string, run: number) => ({
     ...output,
-    items: output.items.slice(0, 2).map((item) => ({
+    batchCount,
+    items: output.items.slice(0, batchCount).map((item) => ({
       ...item,
       id: `${item.id}:${scene}` as typeof item.id,
       dimensions: null,
@@ -559,7 +565,31 @@ test('the native grid leaves room for the classic Windows scrollbar', async () =
   expect(Math.max(...placement.map(({ rect }) => rect.x + rect.width))).toBeLessThanOrEqual(280);
 });
 
-test('a native scene grid replaces only its qualified preview cell and keeps pending positions', async () => {
+/** Hold real image admission and observe the exact lifetime of each preview URL. */
+function holdSceneDecodes() {
+  imageDecoding.held = true;
+  jest.spyOn(HTMLImageElement.prototype, 'naturalWidth', 'get').mockReturnValue(32);
+  jest.spyOn(HTMLImageElement.prototype, 'naturalHeight', 'get').mockReturnValue(32);
+  let serial = 0;
+  const create = jest.fn(() => `blob:night-${++serial}`);
+  const revoke = jest.fn();
+  const urls = Object.getOwnPropertyDescriptors(URL);
+  Object.defineProperties(URL, {
+    createObjectURL: { value: create, configurable: true },
+    revokeObjectURL: { value: revoke, configurable: true },
+  });
+  const restoreUrls = async () => {
+    for (const key of ['createObjectURL', 'revokeObjectURL'] as const) {
+      const descriptor = urls[key];
+      if (descriptor) Object.defineProperty(URL, key, descriptor);
+      else Reflect.deleteProperty(URL, key);
+    }
+    await Promise.resolve();
+  };
+  return { create, revoke, restoreUrls };
+}
+
+test('All grows on decoded previews, holds them through replacements and releases on native presentation', async () => {
   const final = sceneCatalog();
   const scenes = final.result.scenes!;
   const source = final.sources[0]!;
@@ -567,6 +597,7 @@ test('a native scene grid replaces only its qualified preview cell and keeps pen
     sessionId: final.result.context.sessionId,
     generation: final.generation,
     promptId: promptId('night'),
+    scene: { runId: scenes.id, key: 'night', sourceOrder: source.order },
     sourceId: source.id,
     runOrder: 2,
     sequence: 10,
@@ -580,12 +611,12 @@ test('a native scene grid replaces only its qualified preview cell and keeps pen
     emptyReason: 'pending' as const,
     outputs: [],
   };
-  const build = (withFinal: boolean) =>
+  const build = (withFinal: boolean, current = preview) =>
     canvasSceneCatalog(
       {
         ...final.result,
         runStatus: withFinal ? 'queued' : 'running',
-        preview: withFinal ? null : preview,
+        preview: withFinal ? null : current,
         scenes: {
           ...scenes,
           running: withFinal ? null : 'night',
@@ -600,43 +631,66 @@ test('a native scene grid replaces only its qualified preview cell and keeps pen
       null,
       null,
     );
-  const create = jest.fn(() => 'blob:qualified-night');
-  const revoke = jest.fn();
-  const urls = Object.getOwnPropertyDescriptors(URL);
-  Object.defineProperties(URL, {
-    createObjectURL: { value: create, configurable: true },
-    revokeObjectURL: { value: revoke, configurable: true },
-  });
-  retirements.unshift(async () => {
-    for (const key of ['createObjectURL', 'revokeObjectURL'] as const) {
-      const descriptor = urls[key];
-      if (descriptor) Object.defineProperty(URL, key, descriptor);
-      else Reflect.deleteProperty(URL, key);
-    }
-    await Promise.resolve();
-  });
+  const { create, revoke, restoreUrls } = holdSceneDecodes();
   const memory = new MemoryBudgetRegistry();
   const f = fixture({ overview: true }, { memory }, () => build(false));
+  retirements.push(restoreUrls);
   await f.drain();
   const cell = (label: string) => f.root.querySelector(`[aria-label="${label}"]`)!;
   const morning = cell('Morning');
-  const dusk = cell('Dusk');
   const initial = f.overviews().at(-1)!.cells[0]!;
-  expect(dusk.textContent).toBe('Waiting for this image.');
+  expect(cell('Dusk')).toBeNull();
+  expect(cell('Night')).toBeNull();
   expect(f.surface.wants(preview.sessionId, preview.generation, source.id)).toBe(true);
   const bytes = new Blob(['encoded'], { type: 'image/jpeg' });
   f.surface.receive({ ...preview, token: 'preview:9' }, bytes);
   expect(create).not.toHaveBeenCalled();
   f.surface.receive(preview, bytes);
+  expect(cell('Night')).toBeNull();
+  await import(
+    '../../../frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasPreviewTiles.js'
+  );
+  await settle();
+  expect(imageDecoding.waiting()).toEqual(['blob:night-1']);
+  await imageDecoding.release();
+  await settle();
+  expect(cell('Night')).toBeNull();
+  await f.drain();
+  const resized = f.overviews().at(-1)!.cells[0]!;
+  expect(resized.rect.width).toBeLessThan(initial.rect.width);
   const image = cell('Night').querySelector('img')!;
-  expect(image.getAttribute('src')).toBe('blob:qualified-night');
-  Object.defineProperties(image, { naturalWidth: { value: 32 }, naturalHeight: { value: 32 } });
-  image.dispatchEvent(new Event('load'));
+  expect(image.getAttribute('src')).toBe('blob:night-1');
   expect(cell('Night').textContent).toBe('');
   expect(memory.usage().usedBytes).toBe(32 * 32 * 4);
-  expect(f.overviews().at(-1)!.cells).toEqual([initial]);
+  const next = { ...preview, sequence: 11, token: 'preview:11' };
+  f.clock.advance(100);
+  f.replace(build(false, next));
+  f.surface.receive(next, bytes);
+  expect(imageDecoding.waiting()).toEqual(['blob:night-2']);
+  expect(cell('Night').querySelector('img')).toBe(image);
+  expect(cell('Night').textContent).toBe('');
+  expect(revoke).not.toHaveBeenCalled();
+  await imageDecoding.release();
+  await settle();
+  const last = cell('Night').querySelector('img')!;
+  expect(last.getAttribute('src')).toBe('blob:night-2');
+  expect(revoke).toHaveBeenCalledWith('blob:night-1');
+  expect(f.overviews()).toHaveLength(2);
+
+  const late = { ...preview, sequence: 12, token: 'preview:12' };
+  f.clock.advance(100);
+  f.replace(build(false, late));
+  f.surface.receive(late, bytes);
+  expect(imageDecoding.waiting()).toEqual(['blob:night-3']);
 
   f.replace(build(true));
+  await imageDecoding.release();
+  await settle();
+  expect(cell('Night').querySelector('img')).toBe(last);
+  expect(cell('Night').textContent).toBe('');
+  expect(revoke).not.toHaveBeenCalledWith('blob:night-2');
+  expect(revoke).toHaveBeenCalledWith('blob:night-3');
+  expect(memory.usage().usedBytes).toBe(32 * 32 * 4);
   await f.drain();
   expect(
     f
@@ -644,14 +698,299 @@ test('a native scene grid replaces only its qualified preview cell and keeps pen
       .at(-1)!
       .cells.map((entry) => entry.file.filename),
   ).toEqual(['morning.png', 'night.png']);
-  expect(f.overviews().at(-1)!.cells[0]).toEqual(initial);
+  expect(f.overviews().at(-1)!.cells[0]).toEqual(resized);
   expect(cell('Morning')).toBe(morning);
-  expect(cell('Dusk')).toBe(dusk);
+  expect(cell('Dusk')).toBeNull();
   expect(cell('Night').querySelector('img')).toBeNull();
   expect(memory.usage().usedBytes).toBe(0);
-  expect(revoke).toHaveBeenCalledWith('blob:qualified-night');
+  expect(revoke).toHaveBeenCalledWith('blob:night-2');
+  expect(revoke).toHaveBeenCalledTimes(3);
   f.surface.receive(preview, bytes);
-  expect(create).toHaveBeenCalledTimes(1);
+  expect(create).toHaveBeenCalledTimes(3);
+  expect(f.errors).toEqual([]);
+});
+
+test.each(['shown', 'awaiting host', 'not delivered'] as const)(
+  'a second Cube takes the same tile with the base final %s, bounding a preview burst until the upscale is painted',
+  async (base) => {
+    const final = sceneCatalog();
+    const group = final.result.scenes!;
+    const [first, second] = canvasSources();
+    const night = group.scenes[1]!;
+    const output = night.outputs[0]!;
+    const upscaled = {
+      ...output,
+      source: second!,
+      items: output.items.map((item) => ({
+        ...item,
+        id: `${item.id}:upscale` as OutputResultId,
+        provenance: { ...item.provenance, sourceId: second!.id, sourceOrder: second!.order },
+        file: { ...item.file, filename: 'upscale.png' },
+      })),
+    };
+    const preview = (source: typeof output.source, sequence: number) => ({
+      sessionId: final.result.context.sessionId,
+      generation: final.generation,
+      promptId: promptId('night'),
+      sourceId: source.id,
+      runOrder: 2,
+      scene: { runId: group.id, key: 'night', sourceOrder: source.order },
+      sequence,
+      token: `preview:${sequence}`,
+      dimensions: null,
+    });
+    const project = (
+      live: ReturnType<typeof preview> | null,
+      outputs: typeof night.outputs,
+      failed = false,
+    ) =>
+      canvasSceneCatalog(
+        {
+          ...final.result,
+          runStatus: failed ? 'error' : 'running',
+          preview: live,
+          scenes: {
+            ...group,
+            running: 'night',
+            scenes: [
+              group.scenes[0]!,
+              { ...night, outputs, emptyReason: failed ? 'failed' : 'pending' },
+            ],
+          },
+        },
+        [first!, second!],
+        null,
+        null,
+      );
+    const { create, revoke, restoreUrls } = holdSceneDecodes();
+    const memory = new MemoryBudgetRegistry();
+    const initial = preview(first!, 1);
+    const f = fixture({ overview: true }, { memory }, () => project(initial, []));
+    retirements.push(restoreUrls);
+    await f.drain();
+    const bytes = new Blob(['frame'], { type: 'image/jpeg' });
+    f.surface.receive(initial, bytes);
+    await settle();
+    await imageDecoding.release();
+    await f.drain();
+    const cells = () => [...f.root.querySelectorAll('.sc-output-overview-cell')];
+    const tile = cells()[1]!;
+    const previous = tile.querySelector('img')!;
+    expect(previous.getAttribute('src')).toBe('blob:night-1');
+    const outputs = base === 'not delivered' ? [] : [output];
+    if (outputs.length) {
+      f.replace(project(null, outputs));
+      await settle();
+      if (base === 'shown') await f.drain();
+    }
+    const hostPaints = f.overviews().length;
+    const next = preview(second!, 2);
+    f.replace(project(next, outputs));
+    f.surface.receive(next, bytes);
+    await settle();
+    expect(cells()).toHaveLength(2);
+    expect(cells()[1]).toBe(tile);
+    expect(tile.textContent).toBe('');
+    if (base === 'shown') {
+      expect(tile.querySelector('img')).toBeNull();
+      expect(f.overviews().at(-1)?.cells[1]?.file.filename).toBe('night.png');
+    } else expect(tile.querySelector('img')).toBe(previous);
+    await imageDecoding.release();
+    await f.drain();
+    const upscaling = tile.querySelector('img')!;
+    expect(upscaling.getAttribute('src')).toBe('blob:night-2');
+    if (base === 'shown') {
+      expect(upscaling.classList.contains('sc-output-overview-over-final')).toBe(true);
+      expect(f.overviews()).toHaveLength(hostPaints);
+      expect(f.overviews().at(-1)?.cells[1]?.file.filename).toBe('night.png');
+    }
+    expect(revoke).toHaveBeenCalledWith('blob:night-1');
+    expect(memory.usage().usedBytes).toBe(32 * 32 * 4);
+    const calls = f.overviews().length;
+    f.clock.advance(100);
+    const measured = jest.mocked(HTMLElement.prototype.getBoundingClientRect).mock.calls.length;
+    for (let sequence = 3; sequence <= 102; sequence++) {
+      const packet = preview(second!, sequence);
+      f.replace(project(packet, [output]));
+      f.surface.receive(packet, bytes);
+    }
+    expect(jest.mocked(HTMLElement.prototype.getBoundingClientRect).mock.calls.length).toBe(
+      measured,
+    );
+    expect(f.overviews()).toHaveLength(calls);
+    expect(create).toHaveBeenCalledTimes(3);
+    expect(imageDecoding.waiting()).toHaveLength(1);
+    expect(tile.querySelector('img')).toBe(upscaling);
+    f.replace(project(null, [upscaled, output]));
+    await imageDecoding.release();
+    await settle();
+    expect(tile.querySelector('img')).toBe(upscaling);
+    expect(tile.textContent).toBe('');
+    await f.drain();
+    expect(cells()[1]).toBe(tile);
+    expect(tile.querySelector('img')).toBeNull();
+    expect(
+      f
+        .overviews()
+        .at(-1)
+        ?.cells.map((entry) => entry.file.filename),
+    ).toEqual(['morning.png', 'upscale.png']);
+    expect(revoke).toHaveBeenCalledTimes(3);
+    expect(memory.usage().usedBytes).toBe(0);
+    f.replace(project(null, [upscaled, output], true));
+    await f.drain();
+    expect(tile.textContent).toContain('Generation failed.');
+    expect(f.errors).toEqual([]);
+  },
+);
+
+test.each(['applied', 'error', 'leave'] as const)(
+  'a second scene decodes before the first final clears its overlay for reflow (%s)',
+  async (outcome) => {
+    const final = sceneCatalog(1);
+    const run = final.result.scenes!;
+    const source = final.sources[0]!;
+    const preview = (i: number) => ({
+      sessionId: final.result.context.sessionId,
+      generation: final.generation,
+      promptId: promptId(run.scenes[i]!.key),
+      sourceId: source.id,
+      scene: { runId: run.id, key: run.scenes[i]!.key, sourceOrder: source.order },
+      runOrder: i + 1,
+      sequence: i + 1,
+      token: 'preview:' + (i + 1),
+      dimensions: null,
+    });
+    const build = (completed: number, live: ReturnType<typeof preview> | null) =>
+      canvasSceneCatalog(
+        {
+          ...final.result,
+          runOrder: live?.runOrder ?? completed,
+          runStatus: live ? 'running' : 'queued',
+          preview: live,
+          scenes: {
+            ...run,
+            running: live?.scene.key ?? null,
+            scenes: run.scenes.map((scene, i) =>
+              i < completed ? scene : { ...scene, outputs: [], emptyReason: 'pending' as const },
+            ),
+          },
+        },
+        final.sources,
+        null,
+        null,
+      );
+    const { restoreUrls, revoke } = holdSceneDecodes();
+    const memory = new MemoryBudgetRegistry();
+    const f = fixture({ overview: true }, { memory }, () => build(0, preview(0)));
+    retirements.push(restoreUrls);
+    const image = (name: string) => f.root.querySelector(`[aria-label="${name}"] img`);
+    const decode = async (i: number) => {
+      f.surface.receive(preview(i), new Blob(['frame'], { type: 'image/jpeg' }));
+      await import(
+        '../../../frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasPreviewTiles.js'
+      );
+      await settle();
+      expect(imageDecoding.waiting()).toHaveLength(1);
+      await imageDecoding.release();
+      await settle();
+    };
+    await f.drain();
+    await decode(0);
+    await f.drain();
+    expect(image('Morning')?.getAttribute('src')).toBe('blob:night-1');
+    f.replace(build(1, null));
+    await f.drain('surface.overview');
+    const offered = f.calls.findIndex((call) => call.type === 'surface.overview');
+    expect(f.calls.map((call) => call.type)).toContain('surface.overview');
+    f.clock.advance(100);
+    f.replace(build(1, preview(1)));
+    await decode(1);
+    expect(f.overviews()).toHaveLength(1);
+    expect(image('Morning')).not.toBeNull();
+    expect(image('Night')).toBeNull();
+    expect(memory.usage().usedBytes).toBe(2 * 32 * 32 * 4);
+    f.respond(offered, outcome === 'error' ? 'error' : 'applied');
+    await f.drain('surface.overview');
+    if (outcome !== 'error') {
+      expect(image('Morning')).toBeNull();
+      expect(revoke).toHaveBeenCalledWith('blob:night-1');
+      expect(f.overviews()).toHaveLength(1);
+      f.frames.advance(16);
+      await settle();
+      expect(f.overviews()).toHaveLength(1);
+      if (outcome === 'leave') {
+        expect(await f.dispatch({ type: 'select-scene', scene: 'morning' })).toBe('applied');
+        await f.drain();
+        expect(f.surface.port.read().view.mode).toBe('image');
+        f.frames.advance(16);
+        await f.drain();
+        expect(f.overviews()).toHaveLength(1);
+        expect(memory.usage().usedBytes).toBe(0);
+        expect(f.errors).toEqual([]);
+        return;
+      }
+      f.frames.advance(16);
+    }
+    await f.drain();
+    expect(f.overviews()).toHaveLength(2);
+    expect(image('Night')?.getAttribute('src')).toBe('blob:night-2');
+    expect(memory.usage().usedBytes).toBe(32 * 32 * 4);
+    f.replace(build(2, null));
+    await f.drain();
+    expect(memory.usage().usedBytes).toBe(0);
+    expect(f.errors).toHaveLength(outcome === 'error' ? 1 : 0);
+  },
+);
+
+test('the first scene stays natively covered while the next Cube starts previewing', async () => {
+  const group = sceneCatalog().result;
+  const run = group.scenes!;
+  const [base, upscale] = canvasSources();
+  const source = upscale!;
+  const preview = {
+    sessionId: group.context.sessionId,
+    generation: group.context.generation,
+    promptId: promptId('night'),
+    sourceId: source.id,
+    runOrder: 2,
+    scene: { runId: run.id, key: 'night', sourceOrder: source.order },
+    sequence: 1,
+    token: 'preview:1',
+    dimensions: null,
+  };
+  const build = (active: boolean) =>
+    canvasSceneCatalog(
+      {
+        ...group,
+        runStatus: 'running',
+        preview: active ? preview : null,
+        scenes: {
+          ...run,
+          running: 'night',
+          scenes: [run.scenes[1]!, { ...run.scenes[0]!, outputs: [] }],
+        },
+      },
+      [base!, source],
+      null,
+      null,
+    );
+  const { restoreUrls } = holdSceneDecodes();
+  const f = fixture({ overview: true }, {}, () => build(false));
+  retirements.push(restoreUrls);
+  await f.drain();
+  expect(f.overviews().at(-1)?.cells).toHaveLength(1);
+  const cell = f.root.querySelector('.sc-output-overview-cell')!;
+  const operations = f.calls.length;
+  f.replace(build(true));
+  f.surface.receive(preview, new Blob(['encoded'], { type: 'image/jpeg' }));
+  await settle();
+  expect(cell.textContent).toBe('');
+  await imageDecoding.release();
+  await f.drain();
+  expect(f.root.querySelector('.sc-output-overview-cell')).toBe(cell);
+  expect(cell.querySelector('img.sc-output-overview-over-final')).not.toBeNull();
+  expect(f.calls.slice(operations).map((operation) => operation.type)).toEqual([]);
 });
 
 /** Project real PreviewImage-style results through the same scene catalog as saved images. */

@@ -449,6 +449,14 @@ assumption = "Ctrl+F opens the finder over the masonry viewport, discovers one o
 repair = "Check the active workflow identity, native node-widget field discovery, keyboard capture and projected CodeMirror text extraction."
 
 [[contract]]
+id = "settings-search-focus"
+evidence = { kind = "measured", states = [{ reduced = "object", before = "object", after = "object", away = "object" }], outcomes = [{ reduced = "boolean", animated = "boolean", hovered = "boolean", retained = "boolean" }] }
+test = "settings search keeps its focus underline while hovered"
+owners = ["frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts", "frontend/comfyui/ui/settings/workspace/SettingsWorkspaceStyles.ts", "frontend/comfyui/ui/surface/appearance/FieldSurfaceStyles.ts"]
+assumption = "The focused search in the installed settings dialog shows one centred underline with the pointer over it or away. It grows on focus unless motion is reduced."
+repair = "Compare the gradient, size and position across focus and hover. Keep the field background image and its transition under the shared field style."
+
+[[contract]]
 id = "native-settings-dialog"
 evidence = { kind = "measured", states = [{ activeElement = "string", focusSequence = "array" }] }
 test = "Substitute settings mounts inside the native dialog"
@@ -574,11 +582,11 @@ repair = "Inspect the installed GraphCanvasMenu ButtonGroup and MiniMap drawing 
 
 [[contract]]
 id = "fluent-native-sampler-search"
-evidence = { kind = "measured", states = [{ popupStyled = "boolean", label = "string", aligned = "boolean", sized = "boolean", field = "object", button = "object", input = "object" }] }
+evidence = { kind = "measured", states = [{ popupStyled = "boolean", label = "string", aligned = "boolean", sized = "boolean", field = "object", button = "object", input = "object", text = "object" }] }
 test = "Fluent sampler search follows its native field, accepts the highlighted option and releases the popup"
-owners = ["frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/core/ComfyWidgetSelect.ts", "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts", "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts", "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts"]
-assumption = "The Fluent sampler uses Comfy's own listbox and search. Search aligns with the field, displays the completion of the highlighted sampler, commits it on Right Arrow and releases its presentation on close."
-repair = "Open Sampler in the Global overrides toolbar and inspect its aria-controls listbox and highlighted WidgetSelectDefault option. In measured-host-state, compare the input position and height with the field and its width with the combobox button. Verify the selected value and check the same trigger, search and popup after close."
+owners = ["frontend/comfyui/ui/relations/presentation/GlobalOverrideToolbar.ts", "frontend/comfyui/ui/core/ComfyWidgetSelect.ts", "frontend/comfyui/ui/surface/appearance/NativeComboPopupAppearance.ts", "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts", "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts", "frontend/comfyui/ui/surface/appearance/NativeAppearanceStyles.ts", "frontend/comfyui/ui/surface/appearance/FieldSurfaceStyles.ts"]
+assumption = "The Fluent sampler uses Comfy's own listbox and search. The Scheduler selection dims in place, its input and completion follow the selected text metrics, and clearing or closing restores the original label. Search aligns with the field, displays the completion of the highlighted sampler, commits it on Right Arrow and releases its presentation on close."
+repair = "Compare the Scheduler text ranges and font metrics across the recorded states. Open Sampler in the Global overrides toolbar and inspect its aria-controls listbox and highlighted WidgetSelectDefault option. In measured-host-state, compare the input position and height with the field and its width with the combobox button. Verify the selected value and check the same trigger, search and popup after close."
 
 [[contract]]
 id = "cube-native-connection-types"
@@ -1544,7 +1552,7 @@ repair = "Read each file and pixel result. Check folder_paths.annotated_filepath
 id = "native-about-core-version"
 evidence = { kind = "measured", states = [{ systemStats = "string", displayed = "string" }], outcomes = [{ matchesRunningCore = "boolean" }] }
 test = "About displays the running core version"
-owners = ["frontend/comfyui/ui/settings/ComfyAboutInformation.ts", "frontend/comfyui/ui/settings/AboutSettingsPage.ts"]
+owners = ["frontend/comfyui/ui/core/ComfySystemStats.ts", "frontend/comfyui/ui/settings/ComfyAboutInformation.ts", "frontend/comfyui/ui/settings/AboutSettingsPage.ts"]
 assumption = "P5. The ComfyUI card in the visible SugarCubes About page displays the exact nonempty version reported by this running core."
 repair = "Compare the About card with GET /system_stats system.comfyui_version on the same server. Inspect ComfyAboutInformation.load and AboutSettingsPage version rendering."
 
@@ -1727,11 +1735,11 @@ repair = "Inspect the retained native tab, its context menu, and the command tar
 
 [[contract]]
 id = "frame-native-tab-strip-remount"
-evidence = { kind = "measured", states = [{ initial = "object", after = "object" }] }
+evidence = { kind = "measured", states = [{ initial = "object", after = "object", underOrb = "array", remounted = "array" }] }
 test = "remounting the native topbar preserves workflow order selection"
-owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
-assumption = "S169. Native topbar removal and reinstallation leave exactly one frame strip, with the same order, selected document and graph."
-repair = "Inspect observer retirement and reattachment on the nested workflow-tabs-container. Compare native open workflow order before and after the native Sidebar to Topbar transition."
+owners = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts", "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"]
+assumption = "S169. The frame replaces the native menu corner and tab strip on mount and remount, preserving workflow order, selection and graph."
+repair = "Inspect visible siblings underneath the orb and the frame's attachment to the workflow tab row before and after the Sidebar to Topbar transition."
 
 [[contract]]
 id = "native-proximity-wire-renderer"
@@ -1877,6 +1885,14 @@ test = "cards and settings keep the look of the control"
 owners = ["frontend/comfyui/ui/surface/appearance/FluentThemeRuntime.ts", "frontend/comfyui/ui/surface/appearance/GimpThemeRuntime.ts", "tools/compatibility/references.py"]
 assumption = "In every SugarCubes style, native cards on the graph and on the wall, their captions, controls and prompts, and the settings window are painted with the same colours, type, size and place on every ComfyUI. Every host is compared with the control's card-look-<style>.json, never with a reference of its own. The Comfy style is ComfyUI's own look and is not held."
 repair = "Each failure names the surface, the card and the part that drifted, with this host's value beside the control's. A moved row means a host margin or gap the card styles do not reset. Another colour or type means a host rule outranks the style's own, or an element the style does not reach."
+
+[[contract]]
+id = "projected-prompt-height"
+evidence = { kind = "measured", states = [{ initial = "object", during = "object", released = "object", shrunk = "object", reset = "object", drag = "object" }], outcomes = [{ synchronized = "boolean", bounded = "boolean", follows = "boolean", retained = "boolean", keyboard = "boolean", reset = "boolean", isolated = "boolean" }] }
+test = "a projected prompt keeps its own dragged height"
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/prompt_editor/runtime/PromptFieldSize.ts", "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts", "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts", "frontend/comfyui/ui/surface/ComfyVueNodeCardRenderer.ts", "frontend/comfyui/ui/surface/NativeCardGeometryObserver.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryLayout.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryStyles.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts", "frontend/comfyui/ui/surface/motion/SurfaceMotion.ts"]
+assumption = "A projected prompt has one resize handle. The editor, card, next section and scroll extent follow each drag frame together, including reversals, with at most one layout per changed frame and no trailing motion. Keyboard resizing preserves text and graph isolation. Double-click restores automatic sizing."
+repair = "Compare the measured card, gap and scroll extent in the drag frames. Check projected widget sizing and the pre-paint card observer. Commit the measured height and dependent placements together without starting a new animation or invoking graph resize."
 
 [[contract]]
 id = "dragged-row-height"
@@ -2351,7 +2367,7 @@ repair = "Compare the exact original and replacement objects and record which st
 id = "browser-tagged-direct-handoff"
 evidence = { kind = "measured", states = [{ native = "array", direct = "array", witness = "object", receiptId = "string", after = "object" }], outcomes = [{ nativeCount = "number", directCount = "number", distinct = "boolean", after = "object" }] }
 test = "tagged direct browser submission passes"
-owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts"]
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts"]
 assumption = "While a displayed Cube is queued, its tagged prompt is intercepted once, an ordinary native prompt reaches Comfy independently and a later installed transport survives release."
 repair = "Compare both actual HTTP routes and prompt IDs, the retained transport identity and whether the original serialized workflow acquired the private request tag."
 
@@ -3369,6 +3385,14 @@ assumption = "An expanded card with an advanced field exposes the disclosure, a 
 repair = "Compare native disclosure visibility in both cards at each collapse state with the underlying widget options."
 
 [[contract]]
+id = "projected-advanced-motion"
+evidence = { kind = "measured", states = [{ initial = "object", open = "object", reversal = "object", close = "object", rolled = "object", unrolled = "object" }], outcomes = [{ stacked = "boolean", opened = "boolean", moved = "boolean", reversed = "boolean", closed = "boolean", spaced = "boolean", synchronized = "boolean", natural = "boolean", rolls = "boolean", attached = "boolean" }] }
+test = "advanced inputs move the native footer and the next masonry card together"
+owners = ["frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts", "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts", "frontend/comfyui/ui/surface/appearance/NativeProjectedAdvancedDisclosure.ts", "frontend/comfyui/ui/surface/NativeProjectedNodeCollapse.ts", "frontend/comfyui/ui/surface/motion/CardDisclosureMotion.ts", "frontend/comfyui/ui/surface/motion/DisclosureLayout.ts", "frontend/comfyui/ui/surface/motion/SurfaceMotion.ts", "frontend/comfyui/ui/surface/masonry/WorkflowMasonryView.ts"]
+assumption = "Advanced inputs and whole-card disclosure clip full-size rows and drive neighboring movement from the same height progress. The advanced footer follows the moving edge. The card gap stays constant through remounts, reversals and completion."
+repair = "Compare the measured row heights and offsets with the expanded card, including the first frame after remount. Check grid sizing, native geometry transitions, footer inset and the disclosure timeline driving the next card."
+
+[[contract]]
 id = "native-provider-backed-fields"
 evidence = { kind = "measured", states = [{ before = "array", after = "array" }], outcomes = [{ renderer = "boolean", available = "boolean", steps = "number", neighborPreserved = "boolean" }] }
 test = "the installed application providers serve"
@@ -3674,11 +3698,11 @@ repair = "Compare the native control_after_generate link, shared value and mode,
 
 [[contract]]
 id = "native-companion-override-lease"
-evidence = { kind = "measured", states = [{ before = "object", owned = "object", restored = "object" }], outcomes = [{ modes = "array", owner = "array", toolbar = "boolean", local = "array", sameSeed = "boolean" }] }
+evidence = { kind = "measured", states = [{ before = "object", owned = "object", toolbarSeed = "object", restored = "object" }], outcomes = [{ modes = "array", owner = "array", toolbar = "boolean", local = "array", sameSeed = "boolean" }] }
 test = "moving a native seed into global overrides"
-owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts"]
-assumption = "Moving the seed into global overrides hides both the local seed and its linked generation mode. Disabling the override restores the same seed and its native mode control."
-repair = "Compare the native owner and linked widget presentation, visible toolbar control, local trigger count and retained value at each step."
+owners = ["frontend/comfyui/ui/relations/infrastructure/NativeRelationVisibility.ts", "frontend/comfyui/ui/surface/appearance/NativeFieldCaptions.ts", "frontend/comfyui/ui/surface/appearance/NativeSeedControls.ts", "frontend/comfyui/ui/surface/appearance/NativeInteractionStyles.ts", "frontend/comfyui/ui/surface/appearance/FieldSurfaceStyles.ts"]
+assumption = "The global seed replaces the local seed and mode. Its Fluent input has one underline and no outer focus ring. Its styled toggle retains its identity and geometry across mode changes, its menu opens at the chevron, and disabling the override restores the original controls and seed."
+repair = "Check the field Vue resolves after caption insertion, the toolbar toggle and menu bounds, and the local seed and linked mode before and after the override."
 
 [[contract]]
 id = "native-seed-undo-focus"
@@ -4290,9 +4314,9 @@ repair = "Compare expected with observed. A plain node that differs points to Ho
 id = "refusal-explained-by-comfyui"
 evidence = { kind = "measured", states = [{ plain = "string", withCube = "string" }], outcomes = [{ plain = "string", withCube = "string" }] }
 test = "ComfyUI itself explains why a run with Cubes was refused"
-owners = ["frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts", "sugarcubes/execution/host_node_errors.py"]
+owners = ["frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts", "sugarcubes/execution/host_node_errors.py"]
 assumption = "ComfyUI's queue code reads the error and node_errors of a prompt reply that is not a success and shows its own error overlay for them. The overlay says the same about an unconnected preview with and without a Cube in the workflow."
-repair = "Read both overlay texts. When only the one with a Cube changed, compare the body and status that ComfyDirectPromptTransport answers with a refusal of ComfyUI's own prompt route. When both changed, check the error-overlay test id."
+repair = "Read both overlay texts. When only the one with a Cube changed, compare the body and status that ComfyPromptTransport answers with a refusal of ComfyUI's own prompt route. When both changed, check the error-overlay test id."
 
 [[contract]]
 id = "browser-direct-lost-reply"
@@ -4357,3 +4381,139 @@ test = "a click after undo keeps the redo of a workflow with a new Cube"
 owners = ["frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowChangeTracker.ts"]
 assumption = "S201. Loading a recorded step completes its graph, such as the order and size of the nodes inside a new Cube. ComfyUI 0.29 keeps the stored copy as the current one after undo and redo; later versions keep the loaded graph. Either way the next click must find nothing to record, because a recorded step drops the redo."
 repair = "Undo an edit of a workflow with a new Cube, click and compare the last entry of undoQueue with activeState: the fields that differ are what loading changed. Read undo, redo and updateState of changeTracker.ts and see whether activeState is still the stored entry when ComfyWorkflowChangeTracker looks at it."
+
+[[contract]]
+id = "desktop-prompt-heights"
+evidence = { kind = "measured", states = [{ original = "number", restored = "number", afterCollapse = "number", sibling = "number", switched = "number", reopened = "number", reset = "number" }], outcomes = [{ unchanged = "boolean", isolated = "boolean", retained = "boolean", automatic = "boolean" }] }
+test = "desktop prompt heights follow restored drafts and reopened files without editing the workflow"
+owners = ["frontend/comfyui/ui/workflow/application/WorkflowPromptHeights.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewPreferences.ts", "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts", "frontend/comfyui/ui/surface/ComfyWorkflowWorkspace.ts", "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts", "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts", "frontend/comfyui/ui/workflow/domain/WorkflowView.ts", "frontend/comfyui/ui/prompt_editor/runtime/PromptFieldSize.ts", "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts"]
+assumption = "A prompt keeps its manual height through draft recovery, Cube collapse, switching tabs and reopening saved files. Identical graphs in separate files have independent heights. Resizing leaves document history intact. Home restores automatic sizing."
+repair = "Compare the checkpoint entry, saved file path, graph, node and widget identities across mounts. Check the height before presentation and inspect the active workflow history around the resize."
+
+[[contract]]
+id = "scene-cube-fields"
+evidence = { kind = "measured", states = [{ runFields = "array", seeds = "array" }], outcomes = [{ counts = "array", fields = "array", uniqueSeeds = "array" }] }
+test = "two scenes in a single Cube and twelve across three Cubes"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts", "frontend/comfyui/ui/execution/application/WorkflowScenePlan.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts", "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts", "frontend/comfyui/ui/surface/WorkflowNodeOrder.ts", "frontend/sugarprompt/services/src/scenes/workflow.ts"]
+assumption = "One press submits one job per title in the first eligible positive field in the displayed stack, including a Cube moved ahead of one created earlier. A leading negative Cube, sparse scenes, reversed titles, duplicate and unmatched blocks preserve universal text and the same seed and wildcard word."
+repair = "Compare the compiled RandomNoise seed and all PreviewAny texts in history with the authored titles. Compare the displayed stack with the creation order and inspect field roles and the first matching block."
+
+[[contract]]
+id = "scene-cube-priority"
+evidence = { kind = "measured", states = [{ order = "array", texts = "array", ids = "array" }], outcomes = [{ texts = "array", distinct = "number" }] }
+test = "a lost first Cube receipt keeps the entire scene group ahead of waiting jobs"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts", "frontend/comfyui/ui/execution/infrastructure/SceneReceipts.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
+assumption = "A busy front insertion still runs all four scenes in order ahead of an older job if the workflow changes and the first acknowledgement is lost."
+repair = "Check the original id and priority in queue or history, the fractional positions, and the two text outputs of every started job."
+
+[[contract]]
+id = "scene-cache-slots"
+evidence = { kind = "measured", states = [{ files = "array", dimensions = "array", slots = "array" }], outcomes = [{ dimensions = "array", cached = "boolean", distinct = "number" }] }
+test = "two Cubes retain one image per scene when adjacent scenes reuse a cached output"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/application/WorkflowSceneOutputs.ts", "frontend/comfyui/ui/execution/application/WorkflowResultStore.ts", "frontend/comfyui/ui/execution/application/WorkflowExecutionIngestor.ts", "frontend/comfyui/ui/output_canvas/application/CanvasOutputCatalog.ts", "sugarcubes/output_saving/infrastructure/ticket_journal.py"]
+assumption = "Four native PNGs have the dimensions computed independently by two Cubes. A cache hit with the same file belongs to a distinct scene result and job."
+repair = "Compare cached node ids, PNG headers, file descriptors and retained prompt identities. Trace output ownership through history recovery and the scene slots."
+
+[[contract]]
+id = "scene-skip-one"
+evidence = { kind = "measured", states = [{ ids = "array", ended = "array", reasons = "array", text = "array" }], outcomes = [{ ended = "array", reasons = "array" }] }
+test = "Skip during the third scene of two Cubes"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/application/WorkflowSceneOutputs.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/output_canvas/application/CanvasOutputCatalog.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
+assumption = "Skip in the third of five native scene jobs interrupts only that job and lets the last two finish. Partial output still carries the terminal status."
+repair = "Compare execution events, ids, the waiting list and the five result slots. Check the interrupt target and the order of clearing pending work."
+
+[[contract]]
+id = "scene-stop-all"
+evidence = { kind = "measured", states = [{ ids = "array", ended = "array", reasons = "array", text = "array" }], outcomes = [{ ended = "array", reasons = "array" }] }
+test = "Stop during the third scene of two Cubes"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/application/WorkflowSceneOutputs.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/output_canvas/application/CanvasOutputCatalog.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
+assumption = "Stop in the third of five native scene jobs interrupts the running job and removes both waiting jobs. Partial output still carries the terminal status."
+repair = "Compare execution events, ids, the waiting list and the five result slots. Check the interrupt target and the order of clearing pending work."
+
+[[contract]]
+id = "scene-fails"
+evidence = { kind = "measured", states = [{ ids = "array", ended = "array", reasons = "array", text = "array" }], outcomes = [{ ended = "array", reasons = "array" }] }
+test = "Error during the third scene of two Cubes"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/application/WorkflowSceneOutputs.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationAdapter.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueActions.ts", "frontend/comfyui/ui/output_canvas/application/CanvasOutputCatalog.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
+assumption = "Error in the third of five native scene jobs marks the third job failed and keeps later scenes distinct. Partial output still carries the terminal status."
+repair = "Compare execution events, ids, the waiting list and the five result slots. Check the interrupt target and the order of clearing pending work."
+
+[[contract]]
+id = "scene-reconnect"
+evidence = { kind = "measured", states = [{ ids = "array", recovered = "array" }], outcomes = [{ titles = "array", jobs = "array" }] }
+test = "a real websocket reconnect fills every scene that finished offline"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/application/WorkflowSceneOutputs.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts"]
+assumption = "Closing the socket while the third scene runs and finishing offline restores all five scene results once, with their original prompt ids."
+repair = "Compare offline history, receipt ids and the scene slots after reconnection. Verify that history recovery resolves the original source for each scene."
+
+[[contract]]
+id = "scene-refused"
+evidence = { kind = "measured", states = [{ attempt = "number", ids = "array", reasons = "array" }], outcomes = [{ attempt = "number", completed = "number", reasons = "array" }] }
+test = "a refused third scene reports the confirmed count"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowScenePrompts.ts", "frontend/comfyui/ui/execution/application/WorkflowSceneOutputs.ts"]
+assumption = "A refusal on the third send reports two confirmed jobs, marks the refused job failed and cancels the unsent remainder."
+repair = "Inspect the acceptance response, the notice and the slots for the refused and unsent scenes. Only the first two belong in history."
+
+[[contract]]
+id = "scene-serial-host"
+evidence = { kind = "measured", states = [{ counts = "array", running = "array", waiting = "array" }], outcomes = [{ counts = "array", jobs = "number" }] }
+test = "serial scene runs require a verifiable single workflow host"
+owners = ["frontend/comfyui/ui/core/ComfySystemStats.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]
+assumption = "The installed server reports its command line. A concurrent server or unreadable settings stop a group before the first request and produce a specific explanation."
+repair = "Inspect system.argv and the effective max-concurrent-workflows option. Confirm no request reached the queue on either refusal."
+
+[[contract]]
+id = "scene-hundred"
+evidence = { kind = "measured", states = [{ timings = "object", ids = "array", fields = "array" }], outcomes = [{ jobs = "number", successful = "number", distinct = "number", interactive = "boolean" }] }
+test = "a hundred scenes stay interactive"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.ts", "frontend/comfyui/ui/execution/domain/WorkflowScene.ts", "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts", "frontend/comfyui/ui/surface/frame/ComfyGenerationQueueSurface.ts", "frontend/comfyui/ui/wildcards/infrastructure/ComfyWildcardPrompts.ts", "frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts", "frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.ts", "frontend/comfyui/ui/input_canvas/infrastructure/ComfyInputLoaders.ts", "sugarcubes/output_saving/infrastructure/ticket_journal.py", "frontend/comfyui/ui/surface/ComfyVueCubeNodeHost.ts", "frontend/comfyui/ui/surface/appearance/AccentThemeHost.ts", "frontend/comfyui/ui/surface/CubePreviewRailView.ts", "frontend/comfyui/ui/surface/CubeSurfaceView.ts", "frontend/comfyui/ui/surface/CubeSurfacePresenter.ts"]
+assumption = "Generate stays responsive while ComfyUI accepts a hundred separate scene jobs. Both Cubes produce the matching scene text and the same wildcard pick on every job."
+repair = "Compare the first visible Cancel state, frame count and long tasks with the receipt timings. Check ticket commits, full queue reads and unnecessary layout or palette reads on progress updates. Verify one graph preparation per press, distinct job ids, ordered native starts and both outputs per scene."
+
+[[contract]]
+id = "scene-native-reply"
+evidence = { kind = "measured", states = [{ ids = "array", waiting = "array", ran = "array" }], outcomes = [{ ran = "array", waiting = "array", distinct = "number" }] }
+test = "a lost native scene reply keeps each original job in order"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts", "frontend/comfyui/ui/core/ComfyPromptConfirmation.ts", "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts", "frontend/comfyui/ui/execution/infrastructure/SceneReceipts.ts"]
+assumption = "ComfyUI accepts the page's job ID at /prompt. When the first reply is lost, its exact job ID and position are recovered and all three scenes run once in order ahead of an older waiting job."
+repair = "Compare the requested ID with the job and priority in the queue and history. Verify the native route preserved the supplied UUID and the page sent each scene once."
+
+[[contract]]
+id = "scene-notice-hundred"
+evidence = { kind = "measured", states = [{ mounts = "object", errors = "array", ids = "array", banners = "array" }], outcomes = [{ notices = "number", overlays = "number", dialogs = "number", toasts = "number", jobs = "number", counts = "array" }] }
+test = "one scene notice groups a hundred real failures"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/core/ComfyQueueNotifications.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureDetails.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts", "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts", "frontend/comfyui/ui/surface/appearance/CommandButtonMount.ts"]
+assumption = "A hundred failing jobs keep their own history and error events. One summary presents two causes with a disclosure for every job. The native queue still confirms submission."
+repair = "Compare the failed prompt IDs with history, the notice mount count, error overlays, dialogs, toasts and delayed queue banners. Check which store presents the error and which action records its details."
+
+[[contract]]
+id = "scene-notice-unrelated"
+evidence = { kind = "measured", states = [{ before = "object", after = "object" }], outcomes = [{ notices = "number", ordinary = "boolean" }] }
+test = "the host still presents ordinary failures with a scene notice"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/core/ComfyQueueNotifications.ts", "frontend/comfyui/ui/core/ComfyPiniaStores.ts"]
+assumption = "The classic renderer can show one scene report with the errors tab disabled. The next ordinary job still opens its own native error dialog for the very same node error."
+repair = "Inspect the error store and the dialog key. Only the scene job IDs belong to the report."
+
+[[contract]]
+id = "scene-notice-early"
+evidence = { kind = "measured", states = [{ ids = "array", after = "object" }], outcomes = [{ jobs = "number", notices = "number", visible = "number" }] }
+test = "a scene failure before its HTTP reply stays dismissed"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts", "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
+assumption = "A public job error can precede the first submission receipt. Dismissing that notice keeps subsequent errors from reopening it for the same run."
+repair = "Compare the actual outgoing ID with the event before the reply, then compare the scene run ID before and after acceptance."
+
+[[contract]]
+id = "scene-notice-refusal"
+evidence = { kind = "measured", states = [{ ids = "array", after = "object" }], outcomes = [{ attempts = "number", reported = "number", notices = "number", dialogs = "number" }] }
+test = "a refused submission and earlier failed jobs update one open scene report"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureDetails.ts", "frontend/comfyui/ui/core/ComfyErrorDetails.ts"]
+assumption = "A partial refusal updates the same open report as earlier failed jobs, preserving the expanded entry and returning focus to Details. The host keeps its refusal state."
+repair = "Check the rejection during the same native queue press, the confirmed count, the stopped title and the job ID of the expanded entry."
+
+[[contract]]
+id = "scene-notice-reconnect"
+evidence = { kind = "measured", states = [{ ids = "array", observed = "object" }], outcomes = [{ reasons = "array", notices = "number", entries = "number" }] }
+test = "reconnecting recovers one missed scene error from the exact job history"
+owners = ["frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts", "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts", "frontend/comfyui/ui/execution/application/SceneFailureReports.ts", "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts", "frontend/comfyui/ui/core/ComfyPromptHistory.ts", "frontend/comfyui/ui/execution/application/WorkflowResultStore.ts"]
+assumption = "One job that failed offline produces one notice and one job entry whether the host replays an error or only provides its history."
+repair = "Compare the exact prompt ID in the terminal history message and any replayed event with the single failed scene slot and the disclosure."

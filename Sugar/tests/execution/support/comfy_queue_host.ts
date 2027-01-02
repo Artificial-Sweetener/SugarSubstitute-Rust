@@ -124,6 +124,7 @@ export class ComfyQueueHost extends WorkflowHostFixture {
     this.api = {
       clientId: 'page',
       fetchApi: async (path, options) => {
+        if (path === '/system_stats') return answer({ system: { argv: ['main.py'] } });
         const body: unknown = JSON.parse(String(options?.body ?? '{}'));
         if (!isRecord(body)) throw new TypeError('The queue request has no body.');
         if (path === '/sugarcubes/v2/executions/queue') {

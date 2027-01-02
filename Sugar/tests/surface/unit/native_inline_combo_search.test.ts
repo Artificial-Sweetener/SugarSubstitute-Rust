@@ -42,6 +42,11 @@ test('places the existing native search over the original field without replacin
   field.setAttribute('data-capture-wheel', 'true');
   trigger.replaceWith(field);
   field.append(trigger);
+  const value = document.createElement('span');
+  value.style.cssText =
+    'font-family:Inter; font-style:italic; font-weight:500; font-size:14px; line-height:18px; padding-left:8px; letter-spacing:1px';
+  trigger.append(value);
+  jest.spyOn(value, 'getBoundingClientRect').mockReturnValue(rectangle(101, 88, 160, 17));
   jest.spyOn(field, 'getBoundingClientRect').mockReturnValue(rectangle(100, 80, 200, 33));
   Object.defineProperty(field, 'offsetHeight', { value: 33 });
   jest.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(rectangle(100, 88, 180, 17));
@@ -52,9 +57,16 @@ test('places the existing native search over the original field without replacin
   presentation.present(trigger, popup);
   expect(document.activeElement).toBe(input);
   expect(input.getAttribute('aria-label')).toBe('ESRGAN Model');
-  expect(input.style.getPropertyValue('--sc-search-top')).toBe('-40px');
-  expect(input.style.getPropertyValue('--sc-search-width')).toBe('180px');
-  expect(input.style.getPropertyValue('--sc-search-height')).toBe('33px');
+  expect(shell.style.getPropertyValue('--sc-search-top')).toBe('-40px');
+  expect(shell.style.getPropertyValue('--sc-search-width')).toBe('180px');
+  expect(shell.style.getPropertyValue('--sc-search-height')).toBe('33px');
+  expect(shell.style.getPropertyValue('--sc-search-inset')).toBe('9px');
+  expect(shell.style.getPropertyValue('--sc-search-family')).toBe('Inter');
+  expect(shell.style.getPropertyValue('--sc-search-size')).toBe('14px');
+  expect(shell.style.getPropertyValue('--sc-search-leading')).toBe('18px');
+  expect(shell.style.getPropertyValue('--sc-search-spacing')).toBe('1px');
+  expect(input.style.length).toBe(0);
+  expect(shell.querySelector<HTMLElement>('[data-sc-inline-search-ghost]')!.style.length).toBe(0);
   input.value = '<literal search>';
   input.dispatchEvent(new Event('input'));
   expect(nativeInput).toHaveBeenCalledTimes(1);
@@ -63,7 +75,7 @@ test('places the existing native search over the original field without replacin
   expect(input.getAttribute('aria-label')).toBe('Search');
   expect(input.hasAttribute('data-sc-inline-search')).toBe(false);
   expect(shell.hasAttribute('data-sc-inline-search-shell')).toBe(false);
-  expect(input.style.getPropertyValue('--sc-search-top')).toBe('');
+  expect(shell.style.length).toBe(0);
   expect(document.activeElement).toBe(input);
 });
 

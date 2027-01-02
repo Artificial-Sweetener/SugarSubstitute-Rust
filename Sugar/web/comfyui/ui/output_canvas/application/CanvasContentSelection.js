@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Resolve semantic source/batch positions without retaining obsolete image revisions. */
+import { canvasSceneVisual } from './CanvasOutputCatalog.js';
 /** Resolve an exact slot without substituting a neighboring explicit batch image. */
 export function canvasSelectedItem(catalog, selection) {
     if (!selection)
@@ -32,14 +33,29 @@ export function canvasAvailableSelection(catalog, selection) {
 export function canvasItemSelection(item) {
     return { sourceId: item.provenance.sourceId, batchIndex: item.batchIndex };
 }
+/** Open exactly the stage represented in All, preserving its batch navigation. */
+export function canvasSceneOpening(catalog, scene) {
+    if (scene.emptyReason === 'unqueued')
+        return null;
+    const { item, preview, batchCount } = canvasSceneVisual(catalog.result, scene, new Map(catalog.sources.map((source) => [source.id, source])));
+    if (item)
+        return { selection: canvasItemSelection(item), mode: batchCount > 1 ? 'overview' : 'image' };
+    return preview
+        ? { selection: { sourceId: preview.sourceId, batchIndex: 0 }, mode: 'image' }
+        : null;
+}
 /**
  * Project a manual source grid or the progressively replaced automatic batch.
  *
- * The every-scene overview is already one cell per scene, so it is its own grid.
+ * Keep the complete run in the scene picker. Only scenes with content take space in All.
  */
 export function canvasBatchGridCatalog(catalog, selection, automatic = false) {
-    if (catalog.sceneOverview)
-        return catalog;
+    if (catalog.sceneOverview) {
+        const entries = catalog.entries.filter((entry) => entry.preview || entry.items.length);
+        return entries.length === catalog.entries.length
+            ? catalog
+            : Object.freeze({ ...catalog, entries: Object.freeze(entries) });
+    }
     const active = catalog.entries.find((entry) => entry.source.id === selection?.sourceId);
     if (!active)
         return Object.freeze({ ...catalog, entries: Object.freeze([]) });

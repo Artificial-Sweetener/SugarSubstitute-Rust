@@ -64,6 +64,7 @@ def install_output_saving(
         observer.close()
         hook.close()
         release_runtime_images(runtime.images)
+        runtime.journal.close()
 
     bound = False
     try:

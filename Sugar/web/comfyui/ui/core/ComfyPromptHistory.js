@@ -50,3 +50,17 @@ export function comfyPromptEnding(entry) {
         ? 'cancelled'
         : 'error';
 }
+/** Read only the error recorded for this exact job during a disconnect. */
+export function comfyHistoryFailure(entry, id) {
+    const status = entry.status;
+    if (!isRecord(status) || !Array.isArray(status.messages))
+        return null;
+    for (const message of status.messages) {
+        if (Array.isArray(message) &&
+            message[0] === 'execution_error' &&
+            isRecord(message[1]) &&
+            message[1].prompt_id === id)
+            return message[1];
+    }
+    return null;
+}

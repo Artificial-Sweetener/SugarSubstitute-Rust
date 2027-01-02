@@ -34,13 +34,22 @@ export interface WorkflowSceneMember {
   readonly key: string;
 }
 
+const immutableRuns = new WeakSet<WorkflowSceneRun>();
+
+/** Freeze the authored list once, so a hundred receipts can safely share the same hundred titles. */
+export function freezeWorkflowSceneRun(run: WorkflowSceneRun): WorkflowSceneRun {
+  if (immutableRuns.has(run)) return run;
+  const snapshot = Object.freeze({
+    id: run.id,
+    scenes: Object.freeze(
+      run.scenes.map(({ key, title, order }) => Object.freeze({ key, title, order })),
+    ),
+  });
+  immutableRuns.add(snapshot);
+  return snapshot;
+}
+
 /** Copy a scene membership so neither callers nor later runs can change accepted routing. */
 export function freezeWorkflowSceneMember(member: WorkflowSceneMember): WorkflowSceneMember {
-  return Object.freeze({
-    key: member.key,
-    run: Object.freeze({
-      id: member.run.id,
-      scenes: Object.freeze(member.run.scenes.map((scene) => Object.freeze({ ...scene }))),
-    }),
-  });
+  return Object.freeze({ key: member.key, run: freezeWorkflowSceneRun(member.run) });
 }

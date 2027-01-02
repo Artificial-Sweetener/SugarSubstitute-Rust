@@ -42,7 +42,7 @@ export class CanvasImageSlot {
             this.wanted.role === 'main' &&
             canvasImageHandoff(frame.key, this.wanted.key) === 'retained');
     }
-    /** Replace interest while preserving only eligible final pixels and same-lane previews. */
+    /** Keep same-lane previews and explicitly matched scene frames until the next decode commits. */
     update(input, retry) {
         if (this.wanted.key === input.key &&
             (!retry || !['budget', 'error', 'empty'].includes(this.status.state)))
@@ -58,6 +58,7 @@ export class CanvasImageSlot {
         const displayed = this.displayed;
         if (displayed &&
             !this.retained &&
+            !(input.role === 'thumbnail' && displayed.frame.key === input.fallbackKey) &&
             (canvasInspectionSlotKey(displayed.frame.selection) !==
                 canvasInspectionSlotKey(input.selection) ||
                 (displayed.frame.preview && (!input.preview || displayed.lane !== input.lane))))

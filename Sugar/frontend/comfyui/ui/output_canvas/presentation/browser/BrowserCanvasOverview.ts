@@ -17,6 +17,7 @@
 
 import {
   canvasOverviewCellStatus,
+  canvasSceneNotice,
   type CanvasOverviewCell,
 } from '../../application/CanvasOverviewWindow.js';
 import type { CanvasFrameClock } from '../../application/CanvasCameraTransition.js';
@@ -46,7 +47,7 @@ export class BrowserCanvasOverview {
       visible,
       select,
       painter: {
-        paint: (cells) => this.#present(cells),
+        request: () => this.#refresh(),
         clear: () => {
           this.#images = [];
         },
@@ -73,7 +74,17 @@ export class BrowserCanvasOverview {
   /** Attach resource-owned handles without copying pixels, URLs, or decode authority. */
   images(images: readonly CanvasImageSlotSnapshot<HTMLImageElement>[]): void {
     this.#images = images;
-    this.#grid.render(false);
+    this.#refresh();
+  }
+
+  /** Admit new scene positions on decoded pixels, preserving actionable media and errors. */
+  #refresh(): void {
+    const layout = this.#grid.ready((cell) => {
+      if (cell.item && (cell.item.mediaKind !== 'image' || cell.item.unavailable)) return true;
+      const slot = this.#images.find((image) => image.slot === cell.key);
+      return !!slot?.frame || slot?.status.state === 'error' || slot?.status.state === 'budget';
+    });
+    if (layout) this.#present(this.#grid.present(layout));
   }
 
   /** Qualify the exact rendered batch item without admitting latent previews or pending replacements. */
@@ -130,11 +141,15 @@ export class BrowserCanvasOverview {
         handle.alt = '';
         elements.image.replaceChildren(handle);
       } else if (!handle) elements.image.replaceChildren();
-      elements.status.textContent = handle
-        ? ''
-        : snapshot?.status.state === 'error' || snapshot?.status.state === 'budget'
-          ? snapshot.status.message
-          : canvasOverviewCellStatus(elements.cell);
+      const status = snapshot?.status;
+      const failed = status?.state === 'error' || status?.state === 'budget';
+      const message =
+        failed && (!handle || !elements.cell.preview)
+          ? status.message
+          : handle
+            ? canvasSceneNotice(elements.cell)
+            : canvasOverviewCellStatus(elements.cell);
+      if (elements.status.textContent !== message) elements.status.textContent = message;
     }
   }
 }

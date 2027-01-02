@@ -34,6 +34,10 @@ export function ensureCanvasOverviewStyles(document) {
     .sc-output-overview-cell-status:empty { display:none; }
     .sc-output-overview-image { min-height:0; width:100%; height:100%; display:flex; align-items:center; justify-content:center; }
     .sc-output-overview-thumbnail { width:100%; height:100%; object-fit:contain; }
+    .sc-output-overview-on-image,
+    .sc-output-overview-image:not(:empty) + .sc-output-overview-cell-status { top:auto; right:10px; }
+    .sc-output-overview-on-image,
+    .sc-output-overview-image:not(:empty) + .sc-output-overview-cell-status,
     .sc-output-media-badge { position:absolute; left:10px; bottom:10px; padding:3px 8px;
       border-radius:6px; background:#000b; color:white; font-size:12px; pointer-events:none; }
   `;

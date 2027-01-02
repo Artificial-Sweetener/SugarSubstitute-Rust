@@ -121,8 +121,14 @@ export class ComfyWorkflowEventAdapter {
     /** Retire the same qualified execution from both result and progress owners. */
     #terminal(event, status) {
         this.#job(event, (id) => {
-            this.options.ingestor.terminal(id, status);
-            this.options.progress.terminal(id);
+            try {
+                if (status !== 'complete')
+                    this.options.unsuccessful?.(id, status, event);
+            }
+            finally {
+                this.options.ingestor.terminal(id, status);
+                this.options.progress.terminal(id);
+            }
         });
     }
     /** Prefer qualified progress because Comfy's public executing notification loses its original job ID. */

@@ -34,6 +34,9 @@ test('the canvas viewport and pane use the masonry surface wherever no frame was
     `.sc-output-viewport { position:absolute; inset:0; overflow:hidden; touch-action:none;`,
   );
   expect(css.split(`background:${SHARED}`).length - 1).toBeGreaterThanOrEqual(2);
+  expect(css.replace(/\s+/g, ' ')).toContain(
+    `.sc-output-viewport, .sc-output-overview-over-final { background:${SHARED}; }`,
+  );
   expect(css).not.toContain('#151515');
 });
 

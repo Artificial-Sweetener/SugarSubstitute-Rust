@@ -357,10 +357,7 @@ export class CubeSurfacePresenter {
             this.#observers.get(node)?.dispose();
             this.#observers.set(node, new CubeSurfaceChangeObserver(this.#document, node, () => this.#sync()));
             this.#layoutMountedView(node);
-            if (this.#previewCatalog) {
-                const externalInterface = resolveCubeExternalInterface(node);
-                pendingView.renderPreview(filterCubePreviewOutputs(this.#previewCatalog.snapshot(node), externalInterface.outputSlots));
-            }
+            this.#renderPreview(node, pendingView);
             this.#host.reconcileBoundary(node);
             this.#onBoundaryGeometryChange();
             pendingView = null;
@@ -431,13 +428,17 @@ export class CubeSurfacePresenter {
             }
         }
     }
-    /** Refresh media only when the execution-output owner reports a change. */
-    #refreshPreviews() {
+    #renderPreview(node, view) {
         if (!this.#previewCatalog)
-            return;
+            return false;
+        const { outputSlots } = resolveCubeExternalInterface(node);
+        return view.renderPreview(filterCubePreviewOutputs(this.#previewCatalog.snapshot(node), outputSlots));
+    }
+    /** Execution events can leave every title in place. Only new rails need new anchors. */
+    #refreshPreviews() {
         for (const [node, surface] of this.#views) {
-            const externalInterface = resolveCubeExternalInterface(node);
-            surface.view.renderPreview(filterCubePreviewOutputs(this.#previewCatalog.snapshot(node), externalInterface.outputSlots));
+            if (!this.#renderPreview(node, surface.view))
+                continue;
             this.#host.reconcileBoundary(node);
             this.#onBoundaryGeometryChange();
         }

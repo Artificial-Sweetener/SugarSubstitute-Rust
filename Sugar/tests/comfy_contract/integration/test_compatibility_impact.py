@@ -558,10 +558,10 @@ def test_the_explanation_names_each_path_and_its_reason() -> None:
         )
     )
     assert text.splitlines()[0] == (
-        "8 installed-host contracts on the pinned control and each host whose adapters take a"
+        "9 installed-host contracts on the pinned control and each host whose adapters take a"
         " path the others do not."
     )
-    assert "workspace.live.ts: changed spec (8 contracts)" in text
+    assert "workspace.live.ts: changed spec (9 contracts)" in text
     assert "frame_feedback_2026_11_24.test.ts: local proof" in text
 
 

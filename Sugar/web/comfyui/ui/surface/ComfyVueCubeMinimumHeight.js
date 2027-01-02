@@ -14,6 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate face content height through Comfy's Nodes 2.0 shell geometry. */
+/** Measure the header or footer in the native flex column, including negative margins. */
+export function measureCubeShellFlowHeight(element) {
+    const view = element?.ownerDocument.defaultView;
+    if (!element || !view)
+        return 0;
+    const styles = view.getComputedStyle(element);
+    return Math.max(0, finiteLength(styles.marginTop) + element.offsetHeight + finiteLength(styles.marginBottom));
+}
+/** Parse a computed length without allowing invalid host geometry to propagate. */
+function finiteLength(value) {
+    const parsed = Number.parseFloat(value);
+    return Number.isFinite(parsed) ? parsed : 0;
+}
 /** Include native header and body overflow without leaking those details into face layout. */
 export function resolveComfyVueCubeMinimumHeight(options) {
     const faceMinimumHeight = finiteNonNegative(options.faceMinimumHeight);

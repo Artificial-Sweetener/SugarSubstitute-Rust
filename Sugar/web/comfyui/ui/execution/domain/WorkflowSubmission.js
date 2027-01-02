@@ -15,6 +15,19 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Describe captured workflow ownership independently of host prompt object lifetimes. */
 import { freezeWorkflowSceneMember } from './WorkflowScene.js';
+const capturedSources = new WeakSet();
+/** Only inventories detached here are safe to share among scene associations and receipts. */
+function freezeSources(sources) {
+    if (capturedSources.has(sources))
+        return sources;
+    const snapshot = Object.freeze(sources.map((source) => Object.freeze({
+        ...source,
+        ...(source.cube ? { cube: Object.freeze({ ...source.cube }) } : {}),
+        breadcrumb: Object.freeze([...source.breadcrumb]),
+    })));
+    capturedSources.add(snapshot);
+    return snapshot;
+}
 /** Copy ownership metadata so neither callers nor host mutations can change accepted routing. */
 export function freezeWorkflowSubmissionContext(context) {
     return Object.freeze({
@@ -40,9 +53,6 @@ export function freezeWorkflowSubmissionContext(context) {
             }
             : {}),
         session: Object.freeze({ ...context.session }),
-        sources: Object.freeze(context.sources.map((source) => Object.freeze({
-            ...source,
-            breadcrumb: Object.freeze([...source.breadcrumb]),
-        }))),
+        sources: freezeSources(context.sources),
     });
 }

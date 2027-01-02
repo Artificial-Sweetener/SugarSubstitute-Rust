@@ -265,7 +265,7 @@ describe('ComfyVueCubeNodeHost', () => {
     host.dispose();
   });
 
-  test('remeasures output anchors after Cube preview titles mount', () => {
+  test('remeasures output anchors for new titles and sockets but not execution overlays', async () => {
     const { root, body } = nativeCubeRoot('cube-node');
     const row = body.firstElementChild as HTMLElement;
     const output = document.createElement('div');
@@ -297,7 +297,24 @@ describe('ComfyVueCubeNodeHost', () => {
 
     expect(output.style.getPropertyValue('--sugarcube-boundary-position')).toBe('80px');
     expect(requestSlotLayoutSync).toHaveBeenCalledTimes(2);
-    host.dispose();
+    await Promise.resolve();
+    const measure = jest.spyOn(title, 'getBoundingClientRect');
+    try {
+      root.prepend(document.createElement('div'));
+      body.before(document.createElement('progress'));
+      await Promise.resolve();
+      expect(measure).not.toHaveBeenCalled();
+
+      const socket = document.createElement('div');
+      socket.className = output.className;
+      output.replaceWith(socket);
+      await Promise.resolve();
+      expect(measure).toHaveBeenCalled();
+      expect(socket.style.getPropertyValue('--sugarcube-boundary-position')).toBe('80px');
+    } finally {
+      measure.mockRestore();
+      host.dispose();
+    }
   });
 
   test('observes the live and replacement native bodies that own output leader width', async () => {
@@ -312,6 +329,10 @@ describe('ComfyVueCubeNodeHost', () => {
 
       observe(element: Element): void {
         observed.add(element);
+      }
+
+      unobserve(element: Element): void {
+        observed.delete(element);
       }
 
       disconnect(): void {
@@ -346,6 +367,8 @@ describe('ComfyVueCubeNodeHost', () => {
       await Promise.resolve();
 
       expect(observed).toContain(replacementBody);
+      expect(replacementRow.hasAttribute('data-sugarcube-boundary-row')).toBe(true);
+      expect(observed).not.toContain(body);
       notify([], {} as ResizeObserver);
       expect(onGeometryChange).toHaveBeenCalledWith(node);
 

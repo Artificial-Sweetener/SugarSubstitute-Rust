@@ -73,7 +73,7 @@ function fixture(result = sceneResult()) {
   return { views, selection, view, catalog };
 }
 
-test('every scene together shows one representative image per scene', () => {
+test('All packs only presentable scenes while the picker retains every title', () => {
   const catalog = canvasSceneCatalog(sceneResult(['dusk']), canvasSources(), null, null);
   expect(catalog.sceneOverview).toBe(true);
   expect(catalog.scenes).toEqual([
@@ -86,13 +86,31 @@ test('every scene together shows one representative image per scene', () => {
     ['night', 'night.png'],
     ['dusk', undefined],
   ]);
-  const window = canvasOverviewWindow(catalog, 800, 600, 0);
-  expect(window.cells.map((cell) => cell.label)).toEqual(['Morning', 'Night', 'Dusk']);
-  expect(new Set(window.cells.map((cell) => cell.key)).size).toBe(3);
+  const window = canvasOverviewWindow(canvasBatchGridCatalog(catalog, null, true), 800, 600, 0);
+  expect(window.cells.map((cell) => cell.label)).toEqual(['Morning', 'Night']);
+  expect(new Set(window.cells.map((cell) => cell.key)).size).toBe(2);
   expect(canvasOverviewSceneCommand(window.cells[1]!)).toEqual({
     type: 'select-scene',
     scene: 'night',
   });
+});
+
+test('a lone result fills All, keeps its scene identity as earlier results arrive, and cannot cross runs', () => {
+  const onlyNight = sceneResult(['morning', 'dusk']);
+  const project = (result: WorkflowResultSession) => {
+    const catalog = canvasSceneCatalog(result, canvasSources(), null, null);
+    return canvasOverviewWindow(canvasBatchGridCatalog(catalog, null, true), 800, 600, 0);
+  };
+  expect(project(sceneResult(['morning', 'night', 'dusk'])).count).toBe(0);
+  const single = project(onlyNight);
+  expect(single.cells.map((cell) => cell.scene)).toEqual(['night']);
+  expect(single.columns).toBe(1);
+  const filled = project(sceneResult());
+  expect(filled.cells.map((cell) => cell.scene)).toEqual(['morning', 'night', 'dusk']);
+  expect(filled.cells[1]?.key).toBe(single.cells[0]?.key);
+  expect(filled.cellHeight).toBeLessThan(single.cellHeight);
+  const next = project({ ...onlyNight, scenes: { ...onlyNight.scenes!, id: 'another-run' } });
+  expect(next.cells[0]?.key).not.toBe(single.cells[0]?.key);
 });
 
 test('a scene that was not queued has no place in the overview and stays unavailable', () => {
@@ -141,10 +159,23 @@ test('a scene run opens on All; choosing a scene opens it and All returns to the
     // The fixture's source holds a batch of three, so the scene opens on its batch grid.
     mode: 'overview',
     follow: 'manual',
-    selection: { sourceId: canvasSources()[0]!.id, batchIndex: 0 },
+    selection: { sourceId: canvasSources()[2]!.id, batchIndex: 0 },
   });
   f.selection.apply(f.view, f.catalog(), { type: 'select-scene', scene: null });
   expect(f.views.read(f.view)).toMatchObject({ scene: null, mode: 'overview' });
+});
+
+test('an automatic prompt transition never publishes an intermediate single-image view', () => {
+  const result = sceneResult(['night', 'dusk']);
+  const f = fixture(result);
+  const modes: string[] = [];
+  f.views.subscribe(f.view, (state) => modes.push(state.mode));
+  for (const order of [1, 2, 3]) {
+    const next = { ...result, ...canvasCatalogFixture(order).result, scenes: result.scenes };
+    f.selection.reconcile(f.view, canvasSceneCatalog(next, canvasSources(), null, null));
+  }
+  expect(modes).toEqual(['overview']);
+  expect(f.views.read(f.view)).toMatchObject({ follow: 'auto', scene: null, mode: 'overview' });
 });
 
 test('a scene with nothing to show cannot be chosen', () => {
@@ -161,4 +192,30 @@ test('the every-scene overview is the grid itself, for every renderer that proje
     expect(
       canvasBatchGridCatalog(catalog, selection, automatic).entries.map((entry) => entry.scene),
     ).toEqual(['morning', 'night', 'dusk']);
+});
+
+test('partial scene results keep their image and expose their terminal state in both views', () => {
+  const original = sceneResult();
+  const group = original.scenes!;
+  const result: WorkflowResultSession = {
+    ...original,
+    scenes: {
+      ...group,
+      scenes: group.scenes.map((entry, index) => ({
+        ...entry,
+        emptyReason: index === 0 ? 'failed' : index === 1 ? 'cancelled' : 'missing',
+      })),
+    },
+  };
+  const overview = canvasSceneCatalog(result, canvasSources(), null, null);
+  const labels = ['Morning · Failed', 'Night · Cancelled', 'Dusk'];
+  expect(overview.entries.map((entry) => entry.summary.label)).toEqual(labels);
+  expect(overview.entries.map((entry) => entry.items[0]?.file.filename)).toEqual([
+    'morning.png',
+    'night.png',
+    'dusk.png',
+  ]);
+  const selected = canvasSceneCatalog(result, canvasSources(), null, 'morning');
+  expect(selected.scenes?.map((entry) => entry.title)).toEqual(labels);
+  expect(overview.scenes?.map((entry) => entry.key)).toEqual(['morning', 'night', 'dusk']);
 });

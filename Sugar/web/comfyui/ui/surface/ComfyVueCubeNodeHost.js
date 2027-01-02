@@ -25,7 +25,7 @@ import { findVueComponents, resolveVueComponentElement } from './ComfyVueTree.js
 import { ComfyVueCubeEditorFooter } from './ComfyVueCubeEditorFooter.js';
 import { ComfyVueCubeNodeResizeHost, } from './ComfyVueCubeNodeResizeHost.js';
 import { ComfyVueCubeBoundaryHost } from './ComfyVueCubeBoundaryHost.js';
-import { resolveComfyVueCubeMinimumHeight } from './ComfyVueCubeMinimumHeight.js';
+import { measureCubeShellFlowHeight, resolveComfyVueCubeMinimumHeight, } from './ComfyVueCubeMinimumHeight.js';
 import { enforceCubeNodeMinimumSize } from './CubeNodeMinimumSizeAdapter.js';
 import { cubeMinimumSize } from './CubeSurfaceMinimumHeight.js';
 import { ComfyVueCubeColorScope } from './ComfyVueCubeColorScope.js';
@@ -96,19 +96,15 @@ export class ComfyVueCubeNodeHost {
             getScale: this.#getScale,
             onGeometryChange: () => this.#onGeometryChange(node),
         });
-        const boundaryHost = new ComfyVueCubeBoundaryHost({
-            body,
-            node,
-            titleHeight: this.#titleHeight,
-            requestSlotLayoutSync: this.#requestSlotLayoutSync,
-            ...(this.#portPresentation ? { portPresentation: this.#portPresentation } : {}),
-        });
+        const boundaryHost = this.#createBoundary(node, body);
         const editorFooter = new ComfyVueCubeEditorFooter(nodeRoot, node, this.#openEditor);
         const observer = new MutationObserver((records) => {
             const mounted = this.#mounts.get(node);
-            if (mounted && records.some((record) => requiresNativeHostReconcile(record, mounted))) {
-                this.#reconcile(node, mounted);
-            }
+            if (!mounted)
+                return;
+            const changes = records.filter((record) => requiresNativeHostReconcile(record, mounted));
+            if (changes.length)
+                this.#reconcile(node, mounted, changes);
         });
         const viewRecord = isRecord(this.#document.defaultView) ? this.#document.defaultView : null;
         const ResizeObserverValue = viewRecord?.ResizeObserver;
@@ -118,6 +114,7 @@ export class ComfyVueCubeNodeHost {
             : null;
         const mounted = {
             nodeRoot,
+            body,
             faceHost,
             header: null,
             hiddenElements,
@@ -162,7 +159,7 @@ export class ComfyVueCubeNodeHost {
         const resolvedMinimumHeight = body
             ? resolveComfyVueCubeMinimumHeight({
                 faceMinimumHeight: minimumHeight,
-                headerFlowHeight: readFlowHeight(findComfyNodeHeader(mount.nodeRoot)),
+                headerFlowHeight: measureCubeShellFlowHeight(findComfyNodeHeader(mount.nodeRoot)),
                 footerFlowHeight: mount.editorFooter.getFlowHeight(),
                 nodeHeight: Number(comfyNodeSize(node)[1]),
                 nodeRoot: mount.nodeRoot,
@@ -209,8 +206,17 @@ export class ComfyVueCubeNodeHost {
         for (const node of [...this.#mounts.keys()])
             this.unmount(node);
     }
+    #createBoundary(node, body) {
+        return new ComfyVueCubeBoundaryHost({
+            body,
+            node,
+            titleHeight: this.#titleHeight,
+            requestSlotLayoutSync: this.#requestSlotLayoutSync,
+            ...(this.#portPresentation ? { portPresentation: this.#portPresentation } : {}),
+        });
+    }
     /** Repair only host seams that native Vue reconciliation can replace. */
-    #reconcile(node, mount) {
+    #reconcile(node, mount, changes) {
         if (mount.nodeRoot !== findNativeNodeRoot(this.#document, node))
             return;
         const body = findNativeNodeBody(mount.nodeRoot);
@@ -218,7 +224,6 @@ export class ComfyVueCubeNodeHost {
             reconcileNativeHeader(mount);
             return;
         }
-        mount.geometryObserver?.observe(body);
         if (!body.hasAttribute('data-sugarcube-cube-body'))
             body.dataset.sugarcubeCubeBody = '';
         if (mount.faceHost.parentElement !== body)
@@ -228,7 +233,18 @@ export class ComfyVueCubeNodeHost {
                 mount.hiddenElements.set(element, wasHidden);
         }
         mount.resizeHost.ensureMounted();
-        mount.boundaryHost.reconcile();
+        // Progress and selection overlays are siblings of the body. ResizeObserver handles size changes.
+        if (body !== mount.body) {
+            mount.geometryObserver?.unobserve(mount.body);
+            mount.geometryObserver?.observe(body);
+            delete mount.body.dataset.sugarcubeCubeBody;
+            mount.boundaryHost.dispose();
+            mount.body = body;
+            mount.boundaryHost = this.#createBoundary(node, body);
+        }
+        else if (changes.some(({ target }) => body.contains(target))) {
+            mount.boundaryHost.reconcile();
+        }
         mount.editorFooter.reconcile();
         mount.colorScope.refresh();
         reconcileNativeHeader(mount);
@@ -322,19 +338,6 @@ function reconcileNativeHeader(mount) {
     if (mount.header.parentElement !== nativeHeader)
         nativeHeader.append(mount.header);
     return true;
-}
-/** Measure one explicit native flow owner without deriving it from face position. */
-function readFlowHeight(element) {
-    const view = element?.ownerDocument.defaultView;
-    if (!element || !view)
-        return 0;
-    const styles = view.getComputedStyle(element);
-    return Math.max(0, finiteLength(styles.marginTop) + element.offsetHeight + finiteLength(styles.marginBottom));
-}
-/** Parse a computed length without allowing invalid host geometry to propagate. */
-function finiteLength(value) {
-    const parsed = Number.parseFloat(value);
-    return Number.isFinite(parsed) ? parsed : 0;
 }
 /** Preserve the native header and any host wrapper that owns it. */
 function ownsNativeHeader(element, nativeHeader) {

@@ -38,7 +38,7 @@ export class SurfaceMotion {
             const previous = this.#placements.get(element);
             if (previous && sameRectangle(previous, rectangle))
                 return [];
-            const interrupted = this.#animations.has(element)
+            const interrupted = animate && this.#animations.has(element)
                 ? element.ownerDocument.defaultView?.getComputedStyle(element).transform
                 : undefined;
             return [{ element, rectangle, previous, interrupted }];
@@ -65,7 +65,7 @@ export class SurfaceMotion {
         this.#run(element, [
             { transform: from, opacity: previous ? 1 : 0 },
             { transform: target, opacity: 1 },
-        ], surfaceMotion.duration);
+        ], animate === true ? surfaceMotion.duration : animate);
         if (this.#animations.has(element)) {
             this.#moving.add(element);
             element.dataset.scSurfaceMoving = '';
@@ -73,19 +73,19 @@ export class SurfaceMotion {
         }
     }
     /** Resize the scroll extent continuously so closing cards cannot clamp scrolling in one jump. */
-    resizeHeight(element, height) {
+    resizeHeight(element, height, animate = true) {
         const previous = this.#heights.get(element);
         if (previous !== undefined && Math.abs(previous - height) < 0.5)
             return;
-        const from = this.#ready && previous !== undefined
+        const from = animate && this.#ready && previous !== undefined
             ? Number.parseFloat(element.ownerDocument.defaultView?.getComputedStyle(element).height || '0')
             : height;
         this.cancel(element);
         this.#heights.set(element, height);
         element.style.height = `${String(height)}px`;
-        if (!this.#ready || previous === undefined || Math.abs(from - height) < 0.5)
+        if (!animate || !this.#ready || previous === undefined || Math.abs(from - height) < 0.5)
             return;
-        this.#run(element, [{ height: `${String(from)}px` }, { height: `${String(height)}px` }], surfaceMotion.duration);
+        this.#run(element, [{ height: `${String(from)}px` }, { height: `${String(height)}px` }], animate === true ? surfaceMotion.duration : animate);
     }
     /** Keep retiring controls mounted until their exit finishes, allowing immediate resurrection. */
     retire(element, release) {
@@ -126,17 +126,15 @@ export class SurfaceMotion {
         this.#heights.clear();
     }
     /** Respect live reduced-motion preferences and suppress stale completion callbacks. */
-    #run(element, frames, duration, complete) {
+    #run(element, frames, timing, complete) {
         const reduced = element.ownerDocument.defaultView?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         if (reduced || typeof element.animate !== 'function') {
             complete?.();
             return;
         }
-        const animation = element.animate(frames, {
-            duration,
-            easing: surfaceMotion.easing,
-            fill: 'both',
-        });
+        const animation = typeof timing === 'number'
+            ? element.animate(frames, { duration: timing, easing: surfaceMotion.easing, fill: 'both' })
+            : timing.follow(element, frames);
         this.#animations.set(element, animation);
         void Promise.allSettled([animation.finished]).then(() => {
             if (this.#animations.get(element) !== animation)

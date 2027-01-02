@@ -383,42 +383,67 @@ test(
   },
 );
 
-test('remounting the native topbar preserves workflow order selection and a single frame tab strip', async ({
-  loaded: page,
-}, info) => {
-  await openPair(page);
-  const initial = await nativeState(page);
-  const native = page.locator('.workflow-tabs-container .workflow-tabs-container').first();
-  const original = await native.elementHandle();
-  if (!original) throw new Error('The native topbar did not mount its inner tab strip.');
-  try {
-    await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Sidebar');
-    await expect
-      .poll(() => original.evaluate((e) => e.isConnected), {
-        message: 'S169: switching native layout retires the original tab strip',
+/** Detect a divider showing through the transparent frame even if Comfy renames its menu. */
+async function visibleUnderOrb(page: Page): Promise<string[]> {
+  return page.locator('.sc-substitute-frame').evaluate((frame) => {
+    const row = frame.parentElement!;
+    const orb = frame.querySelector('.sc-app-orb')!.getBoundingClientRect();
+    return Array.from(row.children)
+      .filter((child) => {
+        const style = getComputedStyle(child);
+        if (child === frame || style.visibility === 'hidden' || !parseFloat(style.borderRightWidth))
+          return false;
+        const box = child.getBoundingClientRect();
+        return box.left < orb.right && box.right > orb.left && box.height > 0;
       })
-      .toBe(false);
-    expect(await nativeState(page)).toEqual(initial);
-    await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Topbar');
-    await expect(native).toBeAttached();
-    await expect(
-      page.locator('.sc-workflow-strip'),
-      'S169: the remounted host owns exactly one frame strip',
-    ).toHaveCount(1);
-    await expect(page.locator('[data-sc-workflow-tab] .sc-workflow-title')).toHaveText(
-      initial.names,
-    );
-    await expect(tab(page, initial.active)).toHaveAttribute('aria-selected', 'true');
-    const after = await nativeState(page);
-    await info.attach('measured-host-state', {
-      contentType: 'application/json',
-      body: JSON.stringify({ initial, after }),
-    });
-    expect(after).toEqual(initial);
-  } finally {
-    await original.dispose();
-  }
-});
+      .map((child) => child.getAttribute('data-testid') ?? child.tagName);
+  });
+}
+
+test(
+  'remounting the native topbar preserves workflow order selection and a single frame tab strip',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await openPair(page);
+    const initial = await nativeState(page);
+    const underOrb = await visibleUnderOrb(page);
+    const native = page.locator('.workflow-tabs-container .workflow-tabs-container').first();
+    const original = await native.elementHandle();
+    if (!original) throw new Error('The native topbar did not mount its inner tab strip.');
+    try {
+      await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Sidebar');
+      await expect
+        .poll(() => original.evaluate((e) => e.isConnected), {
+          message: 'S169: switching native layout retires the original tab strip',
+        })
+        .toBe(false);
+      expect(await nativeState(page)).toEqual(initial);
+      await setting(page, 'Comfy.Workflow.WorkflowTabsPosition', 'Topbar');
+      await expect(native).toBeAttached();
+      await expect(
+        page.locator('.sc-workflow-strip'),
+        'S169: the remounted host owns exactly one frame strip',
+      ).toHaveCount(1);
+      await expect(page.locator('[data-sc-workflow-tab] .sc-workflow-title')).toHaveText(
+        initial.names,
+      );
+      await expect(tab(page, initial.active)).toHaveAttribute('aria-selected', 'true');
+      const after = await nativeState(page);
+      const remounted = await visibleUnderOrb(page);
+      await info.attach('measured-host-state', {
+        contentType: 'application/json',
+        body: JSON.stringify({ initial, after, underOrb, remounted }),
+      });
+      expect({ underOrb, remounted }, 'The orb replaces the native menu and its divider').toEqual({
+        underOrb: [],
+        remounted: [],
+      });
+      expect(after).toEqual(initial);
+    } finally {
+      await original.dispose();
+    }
+  },
+);
 
 test('a new tab opens on the canvas under the frame and on the start screen Comfy offers without it', async ({
   loaded: page,

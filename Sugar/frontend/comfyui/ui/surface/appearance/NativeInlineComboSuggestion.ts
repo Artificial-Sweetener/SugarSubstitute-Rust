@@ -28,18 +28,11 @@ export interface SuggestionText {
 }
 
 /**
- * Decide the ghost for `query` given the highlighted item and the current value.
- *
- * With nothing typed the ghost is the current value. An item that starts with the typed text
- * completes it; any other highlighted item shows its full name after the typed text.
+ * Complete a typed prefix or name the highlight after a non-prefix match.
+ * The field itself continues to display the selection until the user types.
  */
-export function suggestionText(
-  query: string,
-  highlighted: string | null,
-  current: string,
-): SuggestionText | null {
-  if (!query) return current ? { typed: '', rest: current } : null;
-  if (!highlighted) return null;
+export function suggestionText(query: string, highlighted: string | null): SuggestionText | null {
+  if (!query || !highlighted) return null;
   if (highlighted.toLocaleLowerCase().startsWith(query.toLocaleLowerCase()))
     return highlighted.length > query.length
       ? { typed: query, rest: highlighted.slice(query.length) }
@@ -58,12 +51,12 @@ export class NativeInlineComboSuggestion {
   constructor(
     private readonly input: HTMLInputElement,
     private readonly popup: HTMLElement,
-    private readonly current: () => string,
   ) {
     const document = input.ownerDocument;
     this.#ghost = document.createElement('div');
     this.#ghost.setAttribute('data-sc-inline-search-ghost', '');
     this.#ghost.setAttribute('aria-hidden', 'true');
+    this.#ghost.hidden = true;
     this.#typed = document.createElement('span');
     this.#typed.className = 'sc-inline-search-ghost__typed';
     this.#rest = document.createElement('span');
@@ -71,31 +64,24 @@ export class NativeInlineComboSuggestion {
     this.#ghost.append(this.#typed, this.#rest);
     input.after(this.#ghost);
     input.parentElement?.addEventListener('keydown', this.#accept, true);
-    this.update();
   }
 
   /** Follow the typed text and Comfy's highlight; called once per frame while the search is open. */
   update(): void {
-    const highlighted = this.popup.querySelector<HTMLElement>('[role="option"][data-highlighted]');
+    const query = this.input.value;
+    // A scrolled field would misplace the ghost against the text it follows.
+    const highlighted =
+      query && this.input.scrollLeft === 0
+        ? this.popup.querySelector<HTMLElement>('[role="option"][data-highlighted]')
+        : null;
     const label =
       highlighted?.getAttribute('textvalue') ?? highlighted?.textContent?.trim() ?? null;
-    // A scrolled field would misplace the ghost against the text it follows.
-    const next =
-      this.input.scrollLeft > 0 ? null : suggestionText(this.input.value, label, this.current());
+    const next = suggestionText(query, label);
     if (next?.typed === this.#shown?.typed && next?.rest === this.#shown?.rest) return;
     this.#shown = next;
     this.#typed.textContent = next?.typed ?? '';
     this.#rest.textContent = next?.rest ?? '';
     this.#ghost.hidden = next === null;
-  }
-
-  /** Mirror the search's geometry so the ghost text lies exactly over the typed text. */
-  place(style: CSSStyleDeclaration): void {
-    for (const name of ['left', 'top', 'width', 'height', 'font'])
-      this.#ghost.style.setProperty(
-        `--sc-search-${name}`,
-        style.getPropertyValue(`--sc-search-${name}`),
-      );
   }
 
   /** Remove the ghost and the key interception. */

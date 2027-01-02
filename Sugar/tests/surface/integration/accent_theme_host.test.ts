@@ -182,6 +182,38 @@ test('ignores unrelated popup activity and handles palette changes without remou
   expect(input.value).toBe('retained');
 });
 
+test('progress icon updates leave the palette alone while stylesheet changes still refresh it', async () => {
+  createHost();
+  await settle();
+  const link = document.createElement('link');
+  link.rel = 'icon';
+  const read = jest.spyOn(window, 'getComputedStyle');
+  try {
+    document.head.append(link);
+    await settle();
+    link.href = '/progress.png';
+    await settle();
+    expect(read).not.toHaveBeenCalled();
+    link.rel = 'stylesheet';
+    await settle();
+    expect(read).toHaveBeenCalled();
+    read.mockClear();
+    link.href = '/theme.css';
+    await settle();
+    expect(read).toHaveBeenCalled();
+    read.mockClear();
+    link.rel = 'icon';
+    await settle();
+    expect(read).toHaveBeenCalled();
+    read.mockClear();
+    link.remove();
+    await settle();
+    expect(read).not.toHaveBeenCalled();
+  } finally {
+    read.mockRestore();
+  }
+});
+
 test('identical native stylesheet rewrites do not force palette style reads', async () => {
   const native = document.createElement('style');
   native.textContent = '.native-input { color: white; }';

@@ -71,6 +71,20 @@ export function comfySubmittedPrompt(row) {
     const png = isRecord(extraData) ? extraData.extra_pnginfo : null;
     return { output, workflow: isRecord(png) ? png.workflow : null };
 }
+/** The same acceptance identity is required to advance a group and to associate its results. */
+export function acceptedComfyPromptId(reply) {
+    if (!isRecord(reply) || reply.accepted === false)
+        return null;
+    const id = reply.prompt_id;
+    return typeof id === 'string' && id.trim() && id.length <= 4096 ? id : null;
+}
+/** Recover the accepted priority from a matching live or historical queue row. */
+export function comfyQueuePosition(row, id) {
+    if (!isQueueRow(row) || row[1] !== id)
+        return null;
+    const position = row[0];
+    return typeof position === 'number' && Number.isFinite(position) ? position : null;
+}
 /** A queue row carries its job id second, after its queue number. */
 function isQueueRow(entry) {
     return Array.isArray(entry) && typeof entry[1] === 'string';

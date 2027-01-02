@@ -169,6 +169,7 @@ outcomes.required = ["controlled-model-local-address", "desktop-multi-workspace-
 consumers = [
   "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts",
   "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
   "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
@@ -432,6 +433,7 @@ consumers = [
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts",
   "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts",
   "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeExactSeeds.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
@@ -510,6 +512,7 @@ consumers = [
   "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts",
   "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts",
   "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeExactSeeds.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
@@ -1619,10 +1622,14 @@ outcomes.required = [
   "live-command-store-replacement",
   "live-queue-store-replacement",
   "native-workspace-console-delivery",
+  "scene-notice-unrelated",
+  "scene-notice-hundred",
 ]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
   "frontend/comfyui/ui/console/ComfyConsoleBinding.ts",
+  "frontend/comfyui/ui/core/ComfyQueueNotifications.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
   "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
   "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
@@ -1804,6 +1811,7 @@ applicability = [
 safety = "reversible"
 outcomes.required = [
   "native-detached-graph-fields",
+  "scene-cube-fields",
 ]
 consumers = [
   "frontend/comfyui/ui/affordance/ComfyCubeEditorChromeAdapter.ts",
@@ -1859,6 +1867,8 @@ consumers = [
   "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
   "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts",
   "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
+  "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
@@ -2193,6 +2203,7 @@ consumers = [
   "frontend/comfyui/ui/core/SegmentedSlider.ts",
   "frontend/comfyui/ui/core/SharedElements.ts",
   "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts",
+  "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts",
   "frontend/comfyui/ui/input_canvas/presentation/InputEditorStyles.ts",
   "frontend/comfyui/ui/model_library/ModelPickerStyles.ts",
   "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasStyles.ts",
@@ -3093,6 +3104,8 @@ applicability = [
 ]
 safety = "read-only"
 outcomes.required = [
+  "projected-advanced-motion",
+  "projected-prompt-height",
   "native-masonry-scrolled-content",
   "native-media-surface-isolation",
   "host-card-replaced-header",
@@ -3985,6 +3998,11 @@ safety = "read-only"
 outcomes.required = [
   "installed-workflow-event-owner-replacement",
   "installed-workflow-owned-events",
+  "scene-notice-hundred",
+  "scene-notice-early",
+  "scene-notice-reconnect",
+  "scene-stop-all",
+  "scene-skip-one",
 ]
 consumers = [
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
@@ -4510,10 +4528,19 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["pending-job-cancellation", "restored-workflow-jobs"]
+outcomes.required = [
+  "pending-job-cancellation",
+  "restored-workflow-jobs",
+  "scene-cube-priority",
+  "scene-native-reply",
+]
 consumers = [
+  "frontend/comfyui/ui/core/ComfyPromptConfirmation.ts",
   "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyPromptSubmissionObserver.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
+  "frontend/comfyui/ui/execution/infrastructure/SceneReceipts.ts",
   "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts",
 ]
 
@@ -4565,9 +4592,10 @@ outcomes.required = [
   "native-clear-waiting-jobs",
   "native-remove-finished-job",
   "restored-workflow-jobs",
+  "scene-native-reply",
 ]
 consumers = [
-  "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
+  "frontend/comfyui/ui/core/ComfyPromptConfirmation.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
   "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts",
@@ -4605,8 +4633,8 @@ consumers = [
 ]
 
 [[capability]]
-id = "display-the-installed-comfyui-version-in-about"
-interaction = "Display the installed ComfyUI version in About"
+id = "read-the-installed-comfyui-version-and-scene-execution-concurrency"
+interaction = "Read the installed ComfyUI version and scene execution concurrency"
 operation = "request"
 authority = "private"
 applicability = [
@@ -4617,10 +4645,14 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-outcomes.required = ["native-about-core-version", "native-frontend-exports"]
+outcomes.required = [
+  "native-about-core-version",
+  "native-frontend-exports",
+  "scene-serial-host",
+]
 consumers = [
-  "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
-  "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts",
+  "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts",
+  "frontend/comfyui/ui/settings/ComfyAboutInformation.ts",
 ]
 
 [[capability]]
@@ -6888,6 +6920,7 @@ consumers = [
   "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts",
   "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
   "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+  "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
   "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
@@ -7848,6 +7881,7 @@ safety = "reversible"
 outcomes.required = [
   "native-settings-dialog",
   "settings-native-rebind",
+  "settings-search-focus",
 ]
 consumers = ["frontend/comfyui/ui/relations/WorkflowFieldComposition.ts"]
 
@@ -8762,7 +8796,7 @@ applicability = [
   "1.61.13",
 ]
 safety = "read-only"
-outcomes.required = ["native-queue-events", "queue-native-progress-preview"]
+outcomes.required = ["native-queue-events", "queue-native-progress-preview", "scene-hundred"]
 consumers = ["frontend/comfyui/ui/surface/frame/queue/GenerationQueueController.ts"]
 
 [[capability]]
@@ -8778,8 +8812,18 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply", "installed-workflow-exact-history"]
-consumers = ["frontend/comfyui/ui.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts", "frontend/comfyui/ui/core/CubeLibraryApi.ts", "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts", "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts", "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"]
+outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply", "installed-workflow-exact-history", "scene-native-reply"]
+consumers = [
+  "frontend/comfyui/ui.ts",
+  "frontend/comfyui/ui/core/CubeLibraryApi.ts",
+  "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
+  "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts",
+  "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts",
+  "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
+]
 
 [[capability]]
 id = "queue-a-direct-cube-run-once-under-a-job-id-the-page-names"
@@ -8794,12 +8838,19 @@ applicability = [
   "1.61.13",
 ]
 safety = "persistent"
-outcomes.required = ["browser-direct-service-metadata", "browser-direct-lost-reply", "plain-nodes-beside-cubes", "refusal-explained-by-comfyui"]
+outcomes.required = [
+  "browser-direct-service-metadata",
+  "browser-direct-lost-reply",
+  "plain-nodes-beside-cubes",
+  "refusal-explained-by-comfyui",
+  "scene-cube-priority",
+  "scene-refused",
+]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts"]
 
 [[capability]]
 id = "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
-interaction = "Replace the native API fetch while a direct Cube run is being sent"
+interaction = "Correlate Cube runs and native scenes at the native prompt transport"
 operation = "mutate"
 authority = "private"
 applicability = [
@@ -8810,7 +8861,11 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-outcomes.required = ["browser-tagged-direct-handoff"]
+outcomes.required = [
+  "browser-tagged-direct-handoff",
+  "scene-native-reply",
+  "scene-notice-early",
+]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]
 
 [[capability]]
@@ -8831,8 +8886,21 @@ outcomes.required = [
   "scene-press-shares-seed",
   "scene-press-shares-unseeded-draw",
   "scene-press-order-at-front",
+  "scene-native-reply",
   "scene-press-survives-workflow-switch",
   "native-clear-ends-scene-press",
+  "scene-cube-fields",
+  "scene-cube-priority",
+  "scene-cache-slots",
+  "scene-hundred",
+  "scene-skip-one",
+  "scene-stop-all",
+  "scene-fails",
+  "scene-reconnect",
+  "scene-refused",
+  "scene-serial-host",
+  "scene-notice-early",
+  "scene-notice-refusal",
 ]
 consumers = ["frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"]
 
@@ -8849,7 +8917,12 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-outcomes.required = ["native-clear-ends-scene-press"]
+outcomes.required = [
+  "native-clear-ends-scene-press",
+  "scene-notice-refusal",
+  "scene-serial-host",
+  "scene-refused",
+]
 consumers = [
   "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts",
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
@@ -9106,7 +9179,12 @@ applicability = [
   "1.61.13",
 ]
 safety = "reversible"
-outcomes.required = ["frame-native-batch-release", "installed-framed-primary-run"]
+outcomes.required = [
+  "frame-native-batch-release",
+  "installed-framed-primary-run",
+  "scene-skip-one",
+  "scene-stop-all",
+]
 consumers = [
   "frontend/comfyui/ui/surface/frame/GenerationStripHost.ts",
 ]
@@ -9380,6 +9458,16 @@ consumers = [
 ]
 
 [[capability]]
+id = "replace-connected-sidebar-menu-corner"
+interaction = "Replace the connected sidebar's menu corner with the frame orb"
+operation = "style"
+authority = "private"
+applicability = ["1.62.3"]
+safety = "reversible"
+outcomes.required = ["frame-native-tab-strip-remount"]
+consumers = ["frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"]
+
+[[capability]]
 id = "hide-comfy-side-toolbar-inside-substitute-frame"
 interaction = "Hide Comfy's side toolbar inside the Substitute frame"
 operation = "style"
@@ -9467,4 +9555,58 @@ outcomes.required = [
 consumers = [
   "frontend/comfyui/ui/surface/ComfyRuntimeModuleLoader.ts",
   "frontend/comfyui/ui/surface/ComfySlotOffsetSync.ts",
+]
+
+[[capability]]
+id = "scene-error-presentation"
+interaction = "Present one failure report per scene run"
+operation = "mutate"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+  "1.62.3",
+]
+safety = "reversible"
+outcomes.required = [
+  "scene-notice-hundred",
+  "scene-notice-unrelated",
+  "scene-notice-early",
+  "scene-notice-refusal",
+  "scene-notice-reconnect",
+  "scene-fails",
+  "scene-refused",
+  "scene-serial-host",
+]
+consumers = [
+  "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts",
+]
+
+[[capability]]
+id = "native-queue-notifications"
+interaction = "Coordinate queue status banners with the visible generation surface"
+operation = "style"
+authority = "private"
+applicability = [
+  "1.57.6",
+  "1.58.5",
+  "1.59.6",
+  "1.59.15",
+  "1.61.13",
+  "1.62.3",
+]
+safety = "reversible"
+outcomes.required = [
+  "scene-notice-hundred",
+  "scene-notice-unrelated",
+  "installed-framed-queue-banner",
+  "scene-stop-all",
+  "scene-skip-one",
+]
+consumers = [
+  "frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts",
+  "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
 ]

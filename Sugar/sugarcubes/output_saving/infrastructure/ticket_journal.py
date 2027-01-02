@@ -22,10 +22,21 @@ from contextlib import contextmanager
 import json
 from pathlib import Path
 import sqlite3
+from threading import RLock
 import uuid
+from weakref import finalize
 
 from ..domain.run_codec import decode_run, decode_source, encode_run, encode_source
 from ..domain.run_plan import SavingRun, SavingSource, SavingTicket
+
+# Comfy has one ticket file. Its queue, workers and any overlapping host reload share this lock.
+_JOURNAL_LOCK = RLock()
+
+
+def _close_database(connection: sqlite3.Connection) -> None:
+    """Release the last connection under the same lock as a journal write or checkpoint."""
+    with _JOURNAL_LOCK:
+        connection.close()
 
 
 class SavingTicketJournal:
@@ -33,9 +44,21 @@ class SavingTicketJournal:
 
     def __init__(self, path: Path) -> None:
         """Create one composition-owned journal without discovering host globals."""
-        self._path = path
         path.parent.mkdir(parents=True, exist_ok=True)
+        self._database = sqlite3.connect(path, timeout=30, check_same_thread=False)
+        self._release = finalize(self, _close_database, self._database)
+        self._wal = False
+        try:
+            self._initialize()
+        except BaseException:
+            self.close()
+            raise
+
+    def _initialize(self) -> None:
+        """Admit the schema before choosing the journal mode for this host."""
         with self._connection() as connection:
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("PRAGMA synchronous=FULL")
             connection.executescript(
                 "CREATE TABLE IF NOT EXISTS journal_schema (version INTEGER NOT NULL);"
                 "INSERT INTO journal_schema(version) SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM journal_schema);"
@@ -50,6 +73,18 @@ class SavingTicketJournal:
                 "CREATE TABLE IF NOT EXISTS tickets (id TEXT PRIMARY KEY, run_id TEXT NOT NULL REFERENCES runs(id), node_id TEXT NOT NULL, payload TEXT NOT NULL, image_index INTEGER NOT NULL DEFAULT 0, UNIQUE(run_id,node_id));"
                 "CREATE TABLE IF NOT EXISTS counters (bucket TEXT PRIMARY KEY, number INTEGER NOT NULL);"
             )
+
+            try:
+                self._wal = connection.execute(
+                    "PRAGMA journal_mode=WAL"
+                ).fetchone() == ("wal",)
+            except sqlite3.OperationalError:
+                # Volumes without shared-memory support keep their default journal and full sync.
+                self._wal = False
+
+    def close(self) -> None:
+        """Release the file when the host withdraws its saving hooks."""
+        self._release()
 
     def issue_run(
         self, run: SavingRun, sources: tuple[SavingSource, ...]
@@ -69,7 +104,7 @@ class SavingTicketJournal:
                     json.dumps(source_payload, ensure_ascii=False),
                 )
             )
-        with self._connection() as connection:
+        with self._connection(queue_metadata=True) as connection:
             connection.execute(
                 "INSERT INTO runs(id,payload) VALUES (?,?)",
                 (run.run_id, json.dumps(payload, ensure_ascii=False)),
@@ -112,7 +147,7 @@ class SavingTicketJournal:
 
     def discard_run(self, run_id: str) -> None:
         """Retire completed or rejected run snapshots without deleting saved artifacts or numbering state."""
-        with self._connection() as connection:
+        with self._connection(queue_metadata=True) as connection:
             connection.execute("DELETE FROM tickets WHERE run_id=?", (run_id,))
             connection.execute("DELETE FROM runs WHERE id=?", (run_id,))
 
@@ -178,15 +213,23 @@ class SavingTicketJournal:
         return number
 
     @contextmanager
-    def _connection(self) -> Iterator[sqlite3.Connection]:
-        """Close every connection and roll back failed writes while preserving original exceptions."""
-        connection = sqlite3.connect(self._path, timeout=30)
-        try:
-            connection.execute("PRAGMA foreign_keys=ON")
-            with connection:
-                yield connection
-        finally:
-            connection.close()
+    def _connection(
+        self, *, queue_metadata: bool = False
+    ) -> Iterator[sqlite3.Connection]:
+        """Commit one operation before handing the shared connection to the next caller."""
+        with _JOURNAL_LOCK:
+            connection = self._database
+            # Tickets live only as long as Comfy's in-memory jobs. WAL commits make them
+            # visible immediately. File numbering must survive power loss and uses FULL.
+            temporary = queue_metadata and self._wal
+            if temporary:
+                connection.execute("PRAGMA synchronous=NORMAL")
+            try:
+                with connection:
+                    yield connection
+            finally:
+                if temporary:
+                    connection.execute("PRAGMA synchronous=FULL")
 
 
 def _positive_integer(value: object) -> int:

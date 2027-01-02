@@ -28,16 +28,29 @@ async function queue() {
   let answering = true;
   const refused = new Set<string>();
   const listeners = new Map<string, Set<(event: Event) => void>>();
+  const asked: string[] = [];
+  const showPending = jest.fn();
   const waiting = { id: 'wait', status: 'pending', create_time: 1 };
   const api: ComfyQueueApi = {
     fetchApi: async (route) => {
+      asked.push(route);
       if (!answering) throw new TypeError('Failed to fetch');
       const body = route.startsWith('/jobs?status=in_progress')
         ? { jobs: [waiting] }
         : route.startsWith('/jobs?')
           ? { jobs: [] }
           : route === '/queue'
-            ? { queue_running: [], queue_pending: [[1, 'wait', {}, {}]] }
+            ? {
+                queue_running: [],
+                queue_pending: [
+                  [
+                    1,
+                    waiting.id,
+                    {},
+                    { sugarcubes_output_saving: { workflow_name: 'Shot ' + waiting.id } },
+                  ],
+                ],
+              }
             : {};
       const ok = ![...refused].some((part) => route.includes(part));
       return { ok, status: ok ? 200 : 500, json: async () => body } as Response;
@@ -59,7 +72,7 @@ async function queue() {
     progress: { readActive: () => null, subscribe: () => () => undefined },
     activeWorkflowShown: () => false,
     useSeeds: async () => undefined,
-    showPending: () => undefined,
+    showPending,
     confirm: async () => true,
     notify,
     diagnose,
@@ -71,6 +84,9 @@ async function queue() {
     controller,
     notify,
     diagnose,
+    showPending,
+    asked,
+    waiting,
     open: () => button.click(),
     refuse: (part: string) => refused.add(part),
     stopAnswering: () => {
@@ -109,4 +125,31 @@ test('a refused cancel is told once, in its own words', async () => {
   ]);
   expect(host.diagnose).toHaveBeenCalledTimes(1);
   host.controller.dispose();
+});
+
+test('a closed queue counts waiting scenes without downloading their workflows and names them on opening', async () => {
+  const host = await queue();
+  try {
+    const downloads = () => host.asked.filter((route) => route === '/queue');
+    for (let i = 1; i <= 100; i++) {
+      host.waiting.id = String(i);
+      await host.controller.refresh();
+    }
+    expect(host.showPending).toHaveBeenLastCalledWith(1);
+    expect(downloads()).toHaveLength(0);
+    host.open();
+    await settle();
+    expect(downloads()).toHaveLength(1);
+    expect(document.body.textContent).toContain('Shot 100');
+    host.open();
+    host.waiting.id = '101';
+    await host.controller.refresh();
+    expect(downloads()).toHaveLength(1);
+    host.open();
+    await settle();
+    expect(downloads()).toHaveLength(2);
+    expect(document.body.textContent).toContain('Shot 101');
+  } finally {
+    host.controller.dispose();
+  }
 });

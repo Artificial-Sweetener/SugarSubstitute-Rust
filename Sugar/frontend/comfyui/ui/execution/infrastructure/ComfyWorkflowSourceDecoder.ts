@@ -40,6 +40,7 @@ export function decodeComfyWorkflowSources(workflow: unknown): readonly Workflow
     label: string,
     breadcrumb: readonly string[],
     cube?: CubeOutputFacts,
+    cubeImage = false,
   ): void => {
     if (paths.has(path)) return;
     paths.add(path);
@@ -51,6 +52,7 @@ export function decodeComfyWorkflowSources(workflow: unknown): readonly Workflow
         breadcrumb: Object.freeze([...breadcrumb]),
         order: sources.length,
         ...(cube ? { cube: Object.freeze(cube) } : {}),
+        ...(cubeImage ? { cubeImage: true as const } : {}),
       }),
     );
   };
@@ -78,13 +80,19 @@ export function decodeComfyWorkflowSources(workflow: unknown): readonly Workflow
       const metadata = record(properties.sugarcubes_cube) ? properties.sugarcubes_cube : null;
       outputs.forEach((output: unknown, slot: number) => {
         const name = outputPortLabel(record(output) ? output.name : null, slot);
-        append(buildCubeOutputExecutionId(path, slot), name, [...breadcrumb, label], {
-          title: label,
-          name: resolveCubeModelTitle({ targetModel: metadata?.target_model, title: label })
-            .nameText,
-          outputName: name,
-          outputCount: outputs.length,
-        });
+        append(
+          buildCubeOutputExecutionId(path, slot),
+          name,
+          [...breadcrumb, label],
+          {
+            title: label,
+            name: resolveCubeModelTitle({ targetModel: metadata?.target_model, title: label })
+              .nameText,
+            outputName: name,
+            outputCount: outputs.length,
+          },
+          record(output) && output.type === 'IMAGE',
+        );
       });
     }
     labels[segments.length - 1] = label;

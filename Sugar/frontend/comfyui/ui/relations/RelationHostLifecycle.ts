@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Coordinate workflow relation discovery and presentation across native host lifecycles. */
+import type { WorkflowExecutionRoute } from '../execution/domain/WorkflowPreparation.js';
 import { optionalComfyGraphSnapshot } from '../graph/ComfyGraphSerialization.js';
 import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
@@ -288,8 +289,8 @@ export class RelationHostLifecycle {
   };
 
   /** Prepare either queue path through the same workflow relation owner, once per submission. */
-  prepare(payload: unknown, submission?: object): unknown {
-    return this.#execution.prepare(payload, submission);
+  prepare(payload: unknown, route: WorkflowExecutionRoute): unknown {
+    return this.#execution.prepare(payload, route);
   }
 
   /** Present the authoritative override menu from an alternate frame affordance. */

@@ -241,6 +241,7 @@ export class NativeCanvasAttachment {
       address: options.address,
       clock: options.clock,
       previewFrame: options.previewFrame,
+      overviewPresented: (cells) => this.#overview?.presented(cells),
       hosted: () => this.#edit(),
       backdropChanged: () => {
         if (this.#ready && !this.#disposed) this.#publish();
@@ -257,8 +258,10 @@ export class NativeCanvasAttachment {
       status: (value) => {
         this.#presentation = value;
         this.#paintNative();
-        if (value.state === 'error' || value.state === 'unavailable')
+        if (value.state === 'error' || value.state === 'unavailable') {
+          this.#overview?.rejected();
           this.#readiness.fail(new CanvasPreparationUnavailable(value.message));
+        }
         if (this.#ready) this.#status.changed(true);
       },
       viewport: (value) => {
@@ -403,7 +406,7 @@ export class NativeCanvasAttachment {
     this.#plan = this.#projection.project(catalog);
     const overview = this.#overview !== null && this.#plan.view.mode === 'overview';
     this.element.classList.toggle('sc-output-overview-mode', overview);
-    this.#overview?.reconcile(catalog, this.#plan.view, overview);
+    this.#overview?.reconcile({ ...catalog, entries: this.#plan.grid }, overview);
     this.#present();
     this.#status.changed(true);
     if (this.options.accepts()) this.#reveal.apply();

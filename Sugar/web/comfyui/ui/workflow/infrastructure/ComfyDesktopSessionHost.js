@@ -90,7 +90,7 @@ export class ComfyDesktopSessionHost {
                 hostTakesScroll: this.options.hostTakesScroll,
             });
             this.#client.install();
-            this.options.presentation.useDesktopCheckpoint(true);
+            this.options.presentation.useDesktopCheckpoint(true, (context) => runtime.bindings.owns(context) ? runtime.bindings.binding(context.sessionId).entryId : null);
         }
         catch (error) {
             this.dispose();

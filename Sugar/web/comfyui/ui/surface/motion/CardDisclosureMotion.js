@@ -37,42 +37,39 @@ export class CardDisclosureMotion {
     }
     /** Reverse from the current visible height and commit collapse only after content closes. */
     toggle(collapsed, apply, geometry, owner = this.#target) {
-        this.#revision++;
+        const revision = ++this.#revision;
         const sameOwner = this.#owner === owner;
+        // The native fields stay mounted until closing finishes. Reopen them on this same frame.
+        const reversingClose = sameOwner && this.#desired === true && !collapsed;
         const desired = !(sameOwner ? (this.#desired ?? collapsed) : collapsed);
         const from = geometry?.fromHeight ?? height(this.#target);
-        const previousRoot = this.#target.querySelector(COMFY_NODE_CARD) ??
-            this.#target.closest(COMFY_NODE_CARD);
-        const canAnimate = previousRoot !== null && this.#canAnimate(previousRoot);
         if (!sameOwner && this.#desired !== null)
             this.#apply?.(this.#desired);
-        this.#animation?.cancel();
-        this.#animation = null;
         this.#desired = desired;
         this.#apply = apply;
         this.#owner = owner;
         const root = this.#target.querySelector(COMFY_NODE_CARD) ??
             this.#target.closest(COMFY_NODE_CARD);
-        if (!root || !canAnimate) {
+        if (!root || !this.#canAnimate(root)) {
             apply(desired);
             this.#release();
             return;
         }
-        this.#target.dataset.scDisclosureLayout = geometry?.contentLayout ?? 'intrinsic';
-        if (geometry?.settle && !desired) {
-            this.#hold(from);
-            this.#target.dataset.scDisclosureTarget = 'expanded';
-        }
+        this.#hold(from, geometry);
+        this.#target.dataset.scDisclosureTarget = desired ? 'collapsed' : 'expanded';
         if (!desired)
             apply(false);
-        if (geometry?.settle && !desired) {
-            void geometry.settle().then(() => {
-                if (this.#apply === apply && this.#desired === desired)
-                    this.#animate(root, desired, from, apply, geometry);
+        this.#whenReady(revision, desired || reversingClose ? undefined : geometry?.settle, () => {
+            const to = desired
+                ? (geometry?.closedHeight?.() ?? collapsedHeight(root))
+                : (geometry?.expandedHeight?.() ??
+                    height(this.#target.querySelector(COMFY_NODE_CARD) ?? root));
+            this.#run(from, to, () => {
+                if (desired)
+                    apply(true);
+                this.#whenReady(revision, desired ? geometry?.settle : undefined, () => this.#release());
             });
-        }
-        else
-            this.#animate(root, desired, from, apply, geometry);
+        });
     }
     /** Animate native widget membership changes without inventing a collapsed node state. */
     resize(apply, geometry) {
@@ -82,8 +79,6 @@ export class CardDisclosureMotion {
         }
         const revision = ++this.#revision;
         const from = geometry?.fromHeight ?? height(this.#target);
-        this.#animation?.cancel();
-        this.#animation = null;
         const root = this.#target.querySelector(COMFY_NODE_CARD);
         if (!root || !this.#canAnimate(root, true)) {
             try {
@@ -94,8 +89,7 @@ export class CardDisclosureMotion {
             }
             return;
         }
-        this.#target.dataset.scDisclosureLayout = geometry?.contentLayout ?? 'intrinsic';
-        this.#hold(from);
+        this.#hold(from, geometry);
         try {
             apply();
         }
@@ -103,9 +97,7 @@ export class CardDisclosureMotion {
             this.#release();
             throw error;
         }
-        const animate = () => {
-            if (this.#revision !== revision)
-                return;
+        this.#whenReady(revision, geometry?.settle, () => {
             const to = geometry?.expandedHeight?.() ??
                 height(this.#target.querySelector(COMFY_NODE_CARD) ?? root);
             if (Math.abs(to - from) < 0.5) {
@@ -114,11 +106,7 @@ export class CardDisclosureMotion {
             }
             this.#target.dataset.scDisclosureTarget = to < from ? 'collapsed' : 'expanded';
             this.#run(from, to, () => this.#release());
-        };
-        if (geometry?.settle)
-            void geometry.settle().then(animate);
-        else
-            animate();
+        });
     }
     /** Apply the same appearance and accessibility motion policy to every disclosure trigger. */
     #canAnimate(root, contentChange = false) {
@@ -128,7 +116,10 @@ export class CardDisclosureMotion {
             typeof this.#target.animate === 'function');
     }
     /** Retain the current extent while native mounting and autosizing establish the destination. */
-    #hold(from) {
+    #hold(from, geometry) {
+        this.#animation?.cancel();
+        this.#animation = null;
+        this.#target.dataset.scDisclosureLayout = geometry?.contentLayout ?? 'intrinsic';
         if (this.#height === null)
             this.#height = {
                 value: this.#target.style.getPropertyValue('height'),
@@ -140,40 +131,16 @@ export class CardDisclosureMotion {
         this.#target.style.overflow = 'clip';
         this.#target.dataset.scDisclosing = '';
     }
-    /** Animate either whole-card or field-container disclosure through the same motion policy. */
-    #animate(root, desired, from, apply, geometry) {
-        const header = root.querySelector(COMFY_NODE_HEADER);
-        const wrapper = root.querySelector(COMFY_CARD_FIELDS.innerWrapper);
-        const style = wrapper
-            ? this.#target.ownerDocument.defaultView?.getComputedStyle(wrapper)
-            : null;
-        const to = desired
-            ? (geometry?.closedHeight?.() ??
-                (header
-                    ? height(header) +
-                        Number.parseFloat(style?.borderTopWidth || '0') +
-                        Number.parseFloat(style?.borderBottomWidth || '0')
-                    : height(root)))
-            : (geometry?.expandedHeight?.() ?? height(root));
-        if (this.#overflow === null)
-            this.#overflow = this.#target.style.overflow;
-        this.#target.style.overflow = 'clip';
-        this.#target.dataset.scDisclosing = '';
-        this.#target.dataset.scDisclosureTarget = desired ? 'collapsed' : 'expanded';
-        this.#run(from, to, () => {
-            if (desired)
-                apply(true);
-            const finish = () => this.#release();
-            if (desired && geometry?.settle) {
-                const revision = this.#revision;
-                void geometry.settle().then(() => {
-                    if (this.#revision === revision)
-                        finish();
-                });
-            }
-            else
-                finish();
-        });
+    /** Ignore native remounts that complete after a reversal or disposal. */
+    #whenReady(revision, settle, ready) {
+        const current = () => {
+            if (this.#revision === revision)
+                ready();
+        };
+        if (settle)
+            void settle().then(current);
+        else
+            current();
     }
     /** Publish and animate one final extent through the shared motion and masonry policy. */
     #run(from, to, finish) {
@@ -183,7 +150,7 @@ export class CardDisclosureMotion {
             fill: 'both',
         });
         this.#animation = animation;
-        publishDisclosureHeight(this.#target, to);
+        publishDisclosureHeight(this.#target, to, animation);
         void animation.finished.then(() => {
             if (this.#animation !== animation)
                 return;
@@ -197,8 +164,6 @@ export class CardDisclosureMotion {
         this.#revision++;
         if (this.#desired !== null)
             this.#apply?.(this.#desired);
-        this.#animation?.cancel();
-        this.#animation = null;
         this.#release();
     }
     /** Restore only the transient style owned by this disclosure lifetime. */
@@ -220,6 +185,17 @@ export class CardDisclosureMotion {
         delete this.#target.dataset.scDisclosureLayout;
         publishDisclosureHeight(this.#target, null);
     }
+}
+/** Only whole-card collapse needs to measure the header and its surrounding borders. */
+function collapsedHeight(root) {
+    const header = root.querySelector(COMFY_NODE_HEADER);
+    if (!header)
+        return height(root);
+    const wrapper = root.querySelector(COMFY_CARD_FIELDS.innerWrapper);
+    const style = wrapper ? root.ownerDocument.defaultView?.getComputedStyle(wrapper) : null;
+    return (height(header) +
+        Number.parseFloat(style?.borderTopWidth || '0') +
+        Number.parseFloat(style?.borderBottomWidth || '0'));
 }
 /** Read layout height in CSS units so graph camera zoom never distorts disclosure sizing. */
 function height(element) {

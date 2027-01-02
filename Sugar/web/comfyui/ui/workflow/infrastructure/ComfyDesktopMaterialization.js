@@ -102,7 +102,8 @@ export class ComfyDesktopMaterialization {
                 if (!context)
                     throw new DesktopSessionRefusal('stale', 'Restored occurrence is unavailable.');
                 const binding = this.options.bindings.binding(context.sessionId);
-                const restored = await restoreDesktopResults(this.options.artifacts, entry, binding, context, checkpoint.id, cancellation);
+                const inventory = decodeComfyWorkflowSources(JSON.parse(entry.document.graphJson));
+                const restored = await restoreDesktopResults(this.options.artifacts, entry, binding, context, checkpoint.id, cancellation, inventory);
                 this.options.assertCurrent(cancellation);
                 if (!this.options.execution.results.restoreSession(context, restored))
                     throw new DesktopSessionRefusal('stale', 'A genuine live run superseded desktop materialization.');
@@ -114,7 +115,7 @@ export class ComfyDesktopMaterialization {
                     editorWidth: entry.view.editorWidth,
                 });
                 this.options.presentation.restoreScroll(context.sessionId, entry.view.scroll);
-                this.options.canvas.restore(context, entry, decodeComfyWorkflowSources(JSON.parse(entry.document.graphJson)));
+                this.options.canvas.restore(context, entry, inventory);
             }
             const shown = this.options.execution.sessions.read().active?.sessionId;
             const active = entries.find((entry) => contexts.get(entry.id)?.sessionId === shown);

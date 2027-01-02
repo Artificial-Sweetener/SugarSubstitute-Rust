@@ -52,21 +52,50 @@ export interface WorkflowMasonryLayoutResult {
   placements: CubeMasonryPlacement[];
 }
 
-/** Reset occupied column heights at each section while preserving shared column widths. */
+interface PackedWorkflow extends WorkflowMasonryLayoutResult {
+  resize(heights: ReadonlyMap<string, number>): WorkflowMasonryLayoutResult;
+}
+
+/** Retain each section's local grid until a width, membership or ordering change. */
 export function computeWorkflowMasonry(
   sections: readonly WorkflowMasonryLayoutSection[],
   options: CubeMasonryOptions,
-): WorkflowMasonryLayoutResult {
-  const result: WorkflowMasonryLayoutResult = { height: 0, sections: [], placements: [] };
-  for (const section of sections) {
-    const grid = computeCubeMasonry(section.cards, options);
-    const y = result.height;
-    const headerHeight = options.gap === 0 ? 36 : 44;
-    result.sections.push({ id: section.id, y, height: grid.height + headerHeight });
-    result.placements.push(
-      ...grid.placements.map((card) => ({ ...card, y: y + headerHeight + card.y })),
-    );
-    result.height += headerHeight + grid.height + (options.gap === 0 ? 0 : 24);
+): PackedWorkflow {
+  const headerHeight = options.gap === 0 ? 36 : 44;
+  const sectionGap = options.gap === 0 ? 0 : 24;
+  const cards = new Map<string, { card: CubeMasonryCard; section: number }>();
+  const runs = sections.map(({ id, cards: inputs }, section) => {
+    const local = inputs.map((input) => {
+      const card = { ...input };
+      cards.set(card.id, { card, section });
+      return card;
+    });
+    return { id, local, grid: computeCubeMasonry(local, options), y: -1 };
+  });
+
+  /** Repack changed grids once and translate later sections only if their origin moved. */
+  function resize(heights: ReadonlyMap<string, number>): WorkflowMasonryLayoutResult {
+    const dirty = new Set<number>();
+    for (const [id, height] of heights) {
+      const item = cards.get(id);
+      if (!item || Math.abs(item.card.height - height) < 0.5) continue;
+      item.card.height = height;
+      dirty.add(item.section);
+    }
+    const result: WorkflowMasonryLayoutResult = { height: 0, sections: [], placements: [] };
+    for (const [index, run] of runs.entries()) {
+      const changed = dirty.has(index);
+      if (changed) run.grid = computeCubeMasonry(run.local, options);
+      const height = run.grid.height + headerHeight;
+      if (changed || run.y !== result.height) {
+        run.y = result.height;
+        result.sections.push({ id: run.id, y: run.y, height });
+        for (const card of run.grid.placements)
+          result.placements.push({ ...card, y: run.y + headerHeight + card.y });
+      }
+      result.height += height + sectionGap;
+    }
+    return result;
   }
-  return result;
+  return { ...resize(new Map()), resize };
 }

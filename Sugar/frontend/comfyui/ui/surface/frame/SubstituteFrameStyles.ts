@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Scope the reference shell geometry to the explicitly selected Substitute visual mode. */
 import { COMFY_QUEUE_FLYOUT } from '../../core/ComfyToolbarLandmarks.js';
+import { COMFY_QUEUE_NOTIFICATION } from '../../core/ComfyQueueNotifications.js';
 import { comfyBreadcrumb } from '../../core/ComfyBreadcrumbLandmarks.js';
 import { COMFY_GRAPH_CANVAS_PANEL } from '../../core/ComfyGraphChromeLayer.js';
 import {
@@ -44,7 +45,7 @@ export const substituteFrameCss = `
   /* The frame shows a run's progress and outcome itself: Comfy's inline progress and its queue
      notices (queuing, queued, failed, completed) are not shown in it. */
   :root[data-sc-substitute-frame] [data-testid="queue-inline-progress"],
-  :root[data-sc-substitute-frame] [data-testid="queue-notification-banner"],
+  :root[data-sc-substitute-frame] ${COMFY_QUEUE_NOTIFICATION},
   :root[data-sc-substitute-frame] :has(> [data-testid="linear-progress-overall"]) { display:none !important; }
   :root[data-sc-substitute-frame][data-sc-queue-collapsed]
     ${COMFY_QUEUE_FLYOUT} { display:none !important; }
@@ -70,6 +71,8 @@ export const substituteFrameCss = `
   @media(prefers-reduced-motion:reduce) { .sc-substitute-frame [data-sc-workflow-tab] { transition:none; } }
   :root[data-sc-substitute-frame] { ${comfyStyleProperty.workflowTabsHeight}:34px; }
   :root[data-sc-substitute-frame] [data-sc-frame-native] { display:none !important; }
+  /* The connected sidebar puts its menu beside the native tabs, under the transparent orb. */
+  :root[data-sc-substitute-frame] [data-testid="topbar-comfy-menu-corner"]:has(~ .sc-substitute-frame) { display:none !important; }
   :root[data-sc-tab-menu-capture] [role='menu'] { visibility:hidden!important; }
   /* The orb menu offers ComfyUI's sidebar tabs, so its strip is hidden; the panel a tab opens shows on the
      left and takes its width from the graph, as in ComfyUI. */

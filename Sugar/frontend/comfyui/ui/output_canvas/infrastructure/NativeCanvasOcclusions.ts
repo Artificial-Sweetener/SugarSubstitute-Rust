@@ -100,7 +100,10 @@ export class NativeCanvasOcclusions implements CanvasSurfaceRouting {
       add(rect);
       covering ||= rect !== null && spans(rect, viewport);
     }
-    for (const candidate of this.#candidates(box)) {
+    // An overview covering the viewport already routes every gesture to the page. Every
+    // clipped candidate would be contained by that same rect, even as previews change.
+    const routed = within({ x: 0, y: 0, ...viewport }, occlusions.values());
+    for (const candidate of routed ? [] : this.#candidates(box)) {
       const intersection = clipped(candidate.getBoundingClientRect(), box);
       if (!intersection || within(intersection, occlusions.values())) continue;
       for (const element of this.#painted(candidate, intersection, box)) {

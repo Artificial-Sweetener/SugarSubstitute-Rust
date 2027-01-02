@@ -17,13 +17,11 @@
 
 import { backendFailure } from '../../core/BackendFailure.js';
 import type { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
-import { comfyPromptHistoryEntry } from '../../core/ComfyPromptHistory.js';
-import { COMFY_PROMPT_QUEUE, comfyPromptHistoryPath } from '../../core/ComfyPromptQueueRoutes.js';
-import { comfyQueueHoldings } from '../../core/ComfyQueuedPrompts.js';
+import { confirmComfyPrompt, type ComfyPromptAnswer } from '../../core/ComfyPromptConfirmation.js';
+import { acceptedComfyPromptId } from '../../core/ComfyQueuedPrompts.js';
 import { randomUuid } from '../../core/RandomUuid.js';
 import { isRecord } from '../../types/common.js';
 import type { ApiResponse } from '../../types/graph.js';
-import type { ComfyPromptAnswer } from '../../execution/infrastructure/ComfyDirectPromptTransport.js';
 import type { WorkflowPreparedInput } from '../../execution/domain/WorkflowPreparation.js';
 
 export interface CubeExecutionRequestPayload {
@@ -34,6 +32,7 @@ export interface CubeExecutionRequestPayload {
   prompt?: Readonly<Record<string, unknown>>;
   proximity_connections: unknown[];
   queue: {
+    prompt_id?: string;
     client_id: string | null;
     front: boolean;
     number: number | null;
@@ -54,12 +53,6 @@ export interface CubeExecutionApiClientOptions {
   readonly nextId?: () => string;
 }
 
-/** Waits before each look for a run whose reply was lost; ComfyUI may still be validating it. */
-const CONFIRMATION_WAITS_MS = [0, 250, 500, 1000, 2000, 4000] as const;
-
-/** Whether ComfyUI has a job, has none, or could not be asked. */
-type JobPresence = 'present' | 'absent' | 'unknown';
-
 /** Hand Cube runs to SugarCubes and answer as ComfyUI's own prompt route does. */
 export class CubeExecutionApiClient {
   readonly #api: ComfyApiRequests;
@@ -71,13 +64,13 @@ export class CubeExecutionApiClient {
   }
 
   /**
-   * Send one run, once, under a job id named here, and answer for ComfyUI's prompt route.
+   * Send one run under the transport's job ID, assigning one here for a standalone request.
    *
    * ComfyUI can queue a run whose reply never arrives. The id finds that run in ComfyUI's queue or
    * history, so it is accepted as it stands and never sent a second time.
    */
   async queue(request: CubeExecutionRequestPayload): Promise<ComfyPromptAnswer> {
-    const id = this.#nextId();
+    const id = request.queue.prompt_id ?? this.#nextId();
     let response: ApiResponse;
     try {
       response = await this.#api.fetchApi('/sugarcubes/v2/executions/queue', {
@@ -86,7 +79,7 @@ export class CubeExecutionApiClient {
         body: JSON.stringify({ ...request, queue: { ...request.queue, prompt_id: id } }),
       });
     } catch (cause: unknown) {
-      return await this.#confirm(id, cause);
+      return await confirmComfyPrompt(this.#api, id, cause);
     }
     const status = response.status ?? (response.ok === false ? 500 : 200);
     let payload: unknown;
@@ -94,63 +87,25 @@ export class CubeExecutionApiClient {
       payload = await response.json();
     } catch (cause: unknown) {
       if (refuses(status)) return refusal(null, status);
-      return await this.#confirm(id, cause);
+      return await confirmComfyPrompt(this.#api, id, cause);
     }
-    if (response.ok !== false && isRecord(payload) && payload.accepted === true)
+    if (
+      response.ok !== false &&
+      isRecord(payload) &&
+      payload.accepted === true &&
+      acceptedComfyPromptId(payload) !== null
+    )
       return { status: 200, body: payload };
     const refused = refusal(payload, status);
     // Queueing is the backend's last step before it accepts, so a refusal queued nothing.
     if ((isRecord(payload) && payload.accepted === false) || refuses(status)) return refused;
-    return await this.#confirm(id, new Error(refused.body.error.message));
-  }
-
-  /** Accept a run ComfyUI has; a run it does not have by the last look ends unconfirmed. */
-  async #confirm(id: string, cause: unknown): Promise<ComfyPromptAnswer> {
-    for (const wait of CONFIRMATION_WAITS_MS) {
-      if (wait) await new Promise<void>((resolve) => setTimeout(resolve, wait));
-      const presence = await this.#presence(id);
-      if (presence === 'present')
-        return {
-          status: 200,
-          body: { accepted: true, prompt_id: id, number: null, error: null, node_errors: {} },
-        };
-      // A server that cannot be asked now will not say more on the next look.
-      if (presence === 'unknown') break;
-    }
-    throw new CubeExecutionUnconfirmedError(id, cause);
-  }
-
-  /** Look for one job in ComfyUI's queue, then in the history a finished job moves to. */
-  async #presence(id: string): Promise<JobPresence> {
-    try {
-      const holdings = comfyQueueHoldings(await this.#api.timedJson(COMFY_PROMPT_QUEUE));
-      if (holdings.recognized && holdings.jobs.has(id)) return 'present';
-      const history = comfyPromptHistoryEntry(
-        await this.#api.timedJson(comfyPromptHistoryPath(id)),
-        id,
-      );
-      if (history.kind === 'recorded') return 'present';
-      return holdings.recognized && history.kind === 'absent' ? 'absent' : 'unknown';
-    } catch {
-      return 'unknown';
-    }
+    return await confirmComfyPrompt(this.#api, id, new Error(refused.body.error.message));
   }
 }
 
 /** A client error says the request was turned away before anything was queued. */
 function refuses(status: number): boolean {
   return status >= 400 && status < 500;
-}
-
-/** Report a run that was sent once and that ComfyUI neither confirmed nor refused. */
-export class CubeExecutionUnconfirmedError extends Error {
-  constructor(
-    readonly promptId: string,
-    cause: unknown,
-  ) {
-    super('ComfyUI did not confirm this run. Check the queue before running it again.', { cause });
-    this.name = 'CubeExecutionUnconfirmedError';
-  }
 }
 
 /** ComfyUI's own description of a refused prompt: its page marks each named node. */

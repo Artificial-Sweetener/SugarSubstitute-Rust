@@ -78,12 +78,22 @@ export class ComfyWorkflowPreviewDelivery {
   deliver(source: AttributedWorkflowSource, blob: Blob): void {
     if (this.#disposed) return;
     const sequence = ++this.#sequence;
+    const member = source.run.scene;
     const preview: WorkflowPreview = Object.freeze({
       sessionId: source.run.session.sessionId,
       generation: source.run.session.generation,
       promptId: source.run.promptId,
       sourceId: source.source.id,
       runOrder: source.run.order,
+      ...(member
+        ? {
+            scene: Object.freeze({
+              runId: member.run.id,
+              key: member.key,
+              sourceOrder: source.source.order,
+            }),
+          }
+        : {}),
       sequence,
       token: `preview:${sequence}`,
       dimensions: null,

@@ -15,7 +15,14 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise the production command registry, host layout and reversible workspace views. */
 import { test, expect, expectAppearance } from '../support/LiveComfy.js';
-import { command, importIntoBlank, loadWorkflow, setting } from '../support/NativeWorkflow.js';
+import { observeInstalledBehavior } from '../support/InstalledObservation.js';
+import {
+  appliedSetting,
+  command,
+  importIntoBlank,
+  loadWorkflow,
+  setting,
+} from '../support/NativeWorkflow.js';
 
 test(
   'masonry finder reads native prompt values and restores its query after reopening',
@@ -75,6 +82,73 @@ test(
         body: JSON.stringify({ phase, ...state }),
         contentType: 'application/json',
       });
+    }
+  },
+);
+
+test(
+  'settings search keeps its focus underline while hovered and honours reduced motion',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    // Comfy snapshots the OS preference at startup and can override even a later media change.
+    const disable = 'Comfy.Appearance.DisableAnimations';
+    const previous = await appliedSetting(page, disable);
+    try {
+      await setting(page, disable, false);
+      await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+      await page.evaluate(() => window.SugarCubes.setSubstituteFrame(true));
+      await command(page, 'Comfy.ShowSettingsDialog');
+      const search = page
+        .locator('.sc-sw[data-mode="frame"]')
+        .getByRole('searchbox', { name: 'Search settings' });
+      await expect(search).toBeFocused();
+      await search.hover();
+      const measure = () =>
+        search.evaluate((field) => {
+          const s = getComputedStyle(field);
+          return {
+            image: s.backgroundImage,
+            size: s.backgroundSize,
+            position: s.backgroundPosition,
+            hover: field.matches(':hover'),
+            focused: field.matches(':focus'),
+            transition: s.transitionProperty,
+          };
+        });
+      const reduced = await measure();
+      await search.blur();
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      const before = await measure();
+      const middle = await search.evaluate((field) => {
+        field.focus();
+        const transition = field
+          .getAnimations()
+          .find((a) => a instanceof CSSTransition && a.transitionProperty === 'background-size');
+        if (!transition) return null;
+        transition.pause();
+        transition.currentTime = Number(transition.effect!.getTiming().duration) / 2;
+        const size = getComputedStyle(field).backgroundSize;
+        transition.finish();
+        return size;
+      });
+      const after = await measure();
+      await page.mouse.move(10, 10);
+      const away = await measure();
+      const lit = (s: typeof after) =>
+        s.focused &&
+        s.image.includes('linear-gradient') &&
+        s.size === '100% 2px' &&
+        s.position === '50% 100%';
+      const outcome = {
+        reduced: lit(reduced) && reduced.transition === 'none',
+        animated: middle !== null && middle !== before.size && middle !== after.size,
+        hovered: after.hover && lit(after),
+        retained: !away.hover && lit(away),
+      };
+      await observeInstalledBehavior(info, { reduced, before, middle, after, away }, outcome);
+      expect(outcome).toEqual({ reduced: true, animated: true, hovered: true, retained: true });
+    } finally {
+      await setting(page, disable, previous === true);
     }
   },
 );

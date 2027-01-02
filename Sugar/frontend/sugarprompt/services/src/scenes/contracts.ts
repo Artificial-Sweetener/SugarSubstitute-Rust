@@ -45,14 +45,10 @@ export interface WorkflowSceneDiagnostics {
   readonly duplicateKeys: readonly string[];
 }
 
-/** Invalid authored blocks prevent scene generation instead of silently discarding duplicate/orphan content. */
+/** A first positive prompt with at least one unique title can run despite local diagnostics. */
 export type WorkflowSceneGeneration =
   | { readonly status: 'ready' }
-  | { readonly status: 'no-authority' | 'no-scenes' }
-  | {
-      readonly status: 'invalid-scenes';
-      readonly promptIds: readonly string[];
-    };
+  | { readonly status: 'no-authority' | 'no-scenes' };
 
 /** Immutable derived workflow metadata retains no prompt text or mutable graph; hosts retire it when its revision changes. */
 export interface WorkflowSceneAnalysis {

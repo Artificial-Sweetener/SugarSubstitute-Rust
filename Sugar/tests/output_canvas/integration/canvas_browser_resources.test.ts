@@ -23,6 +23,8 @@ import { CanvasImageDecodeScheduler } from '../../../frontend/comfyui/ui/output_
 import { CanvasImageResources } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasImageResources.js';
 import { canvasDisplayPlan } from '../../../frontend/comfyui/ui/output_canvas/application/CanvasDisplayPlan.js';
 import { BrowserCanvasResources } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasResources.js';
+import { BrowserCanvasOverview } from '../../../frontend/comfyui/ui/output_canvas/presentation/browser/BrowserCanvasOverview.js';
+import { CanvasFrameFixture } from '../support/CanvasFrameFixture.js';
 import type { BrowserCanvasImagePayload } from '../../../frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasImageLoader.js';
 import type {
   CanvasDecodedImage,
@@ -39,6 +41,7 @@ import { WorkflowTestClock } from '../../execution/support/workflow_results.js';
 interface PlatformLoad {
   readonly input: CanvasImageInput<BrowserCanvasImagePayload>;
   readonly resolve: (image: CanvasDecodedImage<HTMLImageElement>) => void;
+  readonly reject: (error: Error) => void;
   released: boolean;
 }
 
@@ -63,10 +66,14 @@ function fixture() {
       let resolve: PlatformLoad['resolve'] = () => {
         throw new Error('Decode is uninitialized.');
       };
-      const completion = new Promise<CanvasDecodedImage<HTMLImageElement>>((ready) => {
+      let reject: PlatformLoad['reject'] = () => {
+        throw new Error('Decode is uninitialized.');
+      };
+      const completion = new Promise<CanvasDecodedImage<HTMLImageElement>>((ready, failed) => {
         resolve = ready;
+        reject = failed;
       });
-      const load = { input, resolve, released: false };
+      const load = { input, resolve, reject, released: false };
       loads.push(load);
       return {
         completion,
@@ -149,6 +156,206 @@ function fixture() {
 }
 
 describe('browser resource composition', () => {
+  test.each(['base final', 'base preview', 'pending base final'] as const)(
+    'the upscale borrows the %s until its first pixels and stays visible through a failed final',
+    async (prior) => {
+      const f = fixture();
+      f.views.update(f.view, (state) => ({ ...state, mode: 'overview' }));
+      const grid = new BrowserCanvasOverview(
+        document.createElement('div'),
+        new CanvasFrameFixture(),
+        (cells) => f.browser.overview(cells),
+        () => {},
+      );
+      Object.defineProperties(grid.element, {
+        clientWidth: { value: 800 },
+        clientHeight: { value: 600 },
+      });
+      const unsubscribe = f.resources.subscribe(() => grid.images(f.resources.read()));
+      const present = (stage: number, sequence?: number) => {
+        const entry = f.catalog.entries[stage]!;
+        const item = entry.items[0]!;
+        const preview =
+          sequence === undefined
+            ? null
+            : {
+                ...f.preview(sequence),
+                sourceId: entry.source.id,
+                scene: { runId: 'group', key: 'morning', sourceOrder: entry.source.order },
+              };
+        const catalog: CanvasCatalogSnapshot = {
+          ...f.catalog,
+          sceneOverview: true,
+          result: {
+            ...f.catalog.result,
+            runOrder: 2,
+            runStatus: 'running',
+            preview,
+            scenes: { id: 'group', running: 'morning', scenes: [] },
+          },
+          entries: [
+            {
+              ...entry,
+              scene: 'morning',
+              preview,
+              summary: { ...entry.summary, batchCount: 1 },
+              items: preview ? [] : [{ ...item, provenance: { ...item.provenance, runOrder: 2 } }],
+            },
+          ],
+        };
+        f.browser.reconcile(f.plan(catalog, preview));
+        grid.reconcile(catalog, true);
+        return preview;
+      };
+      const bytes = new Blob(['frame']);
+      const shown = () => grid.element.querySelector('img');
+      try {
+        const first = present(0, prior === 'base final' ? undefined : 1);
+        if (first) f.browser.receive(first, bytes);
+        await f.ready(0, { width: 64, height: 64 });
+        const base = shown();
+        expect(base).not.toBeNull();
+        const button = grid.element.querySelector('button');
+        if (prior === 'pending base final') present(0);
+        const next = present(1, 2)!;
+        expect(shown()).toBe(base);
+        expect(grid.draggable(base)).toBeNull();
+        expect(grid.contextTarget(button)).toBeNull();
+        f.browser.receive(next, bytes);
+        if (prior === 'pending base final') await f.ready(1, { width: 64, height: 64 });
+        expect(shown()).toBe(base);
+        expect(grid.element.textContent).toBe('');
+        expect(f.loads[0]?.released).toBe(false);
+        await f.ready(f.loads.length - 1, { width: 32, height: 32 });
+        const live = shown();
+        expect(live).not.toBeNull();
+        expect(live).not.toBe(base);
+        expect(f.loads[0]?.released).toBe(true);
+        expect(f.resources.diagnostics()).toMatchObject({
+          displayed: 1,
+          pendingDecodes: 0,
+          queuedInputs: 0,
+          estimatedBytes: 32 * 32 * 4,
+        });
+        present(1);
+        expect(shown()).toBe(live);
+        f.loads.at(-1)!.reject(new Error('could not decode upscale'));
+        await settleCanvasImages();
+        expect(shown()).toBe(live);
+        expect(grid.element.querySelector('button')).toBe(button);
+        expect(grid.element.textContent).toContain('could not be loaded');
+        expect(grid.contextTarget(button)).toBeNull();
+        expect(f.errors).toHaveLength(1);
+      } finally {
+        unsubscribe();
+        grid.dispose();
+        f.browser.dispose();
+      }
+      expect(f.resources.diagnostics().estimatedBytes).toBe(0);
+      expect(f.loads.every((load) => load.released || load === f.loads.at(-1))).toBe(true);
+    },
+  );
+
+  test.each(['ready', 'error', 'budget'])(
+    'All retains the preview until its own final is ready and exposes a %s outcome',
+    async (outcome) => {
+      const f = fixture();
+      f.views.update(f.view, (state) => ({ ...state, mode: 'overview' }));
+      const grid = new BrowserCanvasOverview(
+        document.createElement('div'),
+        new CanvasFrameFixture(),
+        (cells) => f.browser.overview(cells),
+        () => {},
+      );
+      Object.defineProperties(grid.element, {
+        clientWidth: { value: 800 },
+        clientHeight: { value: 600 },
+      });
+      const unsubscribe = f.resources.subscribe(() => grid.images(f.resources.read()));
+      const entry = f.catalog.entries[0]!;
+      const item = entry.items[0]!;
+      const present = (preview: WorkflowPreview | null, id = 'first') => {
+        const catalog: CanvasCatalogSnapshot = {
+          ...f.catalog,
+          sceneOverview: true,
+          result: {
+            ...f.catalog.result,
+            runOrder: 2,
+            runStatus: 'running',
+            preview,
+            scenes: { id, running: 'morning', scenes: [] },
+          },
+          entries: [
+            {
+              ...entry,
+              scene: 'morning',
+              preview,
+              summary: { ...entry.summary, batchCount: 1 },
+              items: preview ? [] : [{ ...item, provenance: { ...item.provenance, runOrder: 2 } }],
+            },
+          ],
+        };
+        const plan = f.plan(catalog, preview);
+        f.browser.reconcile(plan);
+        grid.reconcile(catalog, true);
+        if (preview) f.browser.receive(preview, new Blob(['preview']));
+      };
+      const shown = () => grid.element.querySelector('img');
+      try {
+        present(f.preview(1));
+        expect(grid.element.querySelector('button')).toBeNull();
+        await f.ready(0);
+        const first = shown();
+        const button = grid.element.querySelector('button');
+        expect(first).not.toBeNull();
+        f.clock.advance(100);
+        present(f.preview(2));
+        expect(shown()).toBe(first);
+        await f.ready(1);
+        const last = shown();
+        expect(last).not.toBe(first);
+        expect(last).not.toBeNull();
+        present(null);
+        expect(shown()).toBe(last);
+        expect(grid.draggable(last)).toBeNull();
+        expect(grid.contextTarget(button)).toBeNull();
+        expect(grid.element.textContent).toBe('');
+        expect(f.loads[1]?.released).toBe(false);
+        if (outcome !== 'ready') {
+          if (outcome === 'error') {
+            f.loads[2]!.reject(new Error('Final image failed to decode.'));
+            await settleCanvasImages();
+          } else await f.ready(2, { width: 8192, height: 8192 });
+          expect(shown()).toBe(last);
+          expect(grid.draggable(last)).toBeNull();
+          expect(grid.contextTarget(button)).toBeNull();
+          expect(grid.element.textContent).toContain(
+            outcome === 'error' ? 'could not be loaded' : 'MiB',
+          );
+          expect(f.errors).toHaveLength(outcome === 'error' ? 1 : 0);
+          return;
+        }
+        await f.ready(2);
+        expect(shown()).not.toBe(last);
+        expect(grid.element.querySelector('button')).toBe(button);
+        const final = shown();
+        expect(grid.draggable(final)?.key).toBe(item.id);
+        expect(grid.contextTarget(button)).toMatchObject({ itemId: item.id });
+        expect(f.loads[1]?.released).toBe(true);
+        present(f.preview(3), 'new-run');
+        expect(shown()).toBeNull();
+        expect(grid.draggable(final)).toBeNull();
+        expect(f.loads[2]?.released).toBe(true);
+        expect(f.errors).toEqual([]);
+      } finally {
+        unsubscribe();
+        grid.dispose();
+        f.browser.dispose();
+        expect(f.resources.diagnostics().estimatedBytes).toBe(0);
+      }
+    },
+  );
+
   test.each(['final', 'next-run'])(
     'retires an overview preview at %s before deferred cell layout',
     async (transition) => {

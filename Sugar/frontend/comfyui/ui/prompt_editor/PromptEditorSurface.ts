@@ -14,6 +14,12 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Publish identified Cube prompt mounts without discovering graphs from editor DOM activity. */
+import { optionalComfyGraphId } from '../graph/ComfyGraphIdentity.js';
+import { comfyNodeIdText } from '../graph/ComfyNodeIdentity.js';
+import { comfyWidgetName } from '../graph/ComfyNodeWidgets.js';
+import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
+import { setCubePromptWidgetHeight } from '../surface/CubePromptWidgetHeightStore.js';
+import type { PromptHeightMemory } from '../workflow/domain/WorkflowView.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
 
 /** Renderers retain graph identity and supply only their exact editable prompt surface. */
@@ -62,4 +68,24 @@ export function refreshPromptEditorSurface(surface: PromptEditorSurface): boolea
 /** Finish identified prompt construction before its owning presentation is exposed. */
 export function whenPromptEditorsPresented(root: HTMLElement): Promise<void> {
   return owners.get(root.ownerDocument)?.ready(root) ?? Promise.resolve();
+}
+
+/** Persist the editor's own size. The native widget also reserves room for its chrome. */
+export function promptFieldLayout(
+  { node, widget }: PromptEditorSurface,
+  bind: ((field: string) => PromptHeightMemory) | undefined,
+  geometryChanged: () => void,
+) {
+  const nodeId = comfyNodeIdText(node);
+  const name = comfyWidgetName(widget);
+  const heightMemory =
+    nodeId && typeof name === 'string' && name
+      ? bind?.(JSON.stringify([optionalComfyGraphId(comfyNodeGraph(node)), nodeId, name]))
+      : undefined;
+  return {
+    ...(heightMemory ? { heightMemory } : {}),
+    layout: (height: number) => {
+      if (setCubePromptWidgetHeight(widget, height + 20)) geometryChanged();
+    },
+  };
 }

@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove eligible native fields, seed leases, persistence, and queued values through real adapters. */
-import { expect, test } from '@jest/globals';
+import { expect, jest, test } from '@jest/globals';
 import { WorkflowRelations } from '../../../frontend/comfyui/ui/relations/application/WorkflowRelations.js';
 import { NativeRelationWorkflowPort } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationWorkflowPort.js';
 import { NativeRelationExecution } from '../../../frontend/comfyui/ui/relations/infrastructure/NativeRelationExecution.js';
@@ -95,7 +95,9 @@ test('queues one shared seed and current workflow metadata while preserving real
     },
     workflow: {},
   };
-  const result = execution.prepare(payload);
+  const discovery = jest.spyOn(port, 'inventory');
+  const result = execution.prepare(payload, 'native');
+  expect(discovery).toHaveBeenCalledTimes(1);
   expect(result).toMatchObject({
     output: {
       '1': { inputs: { seed: 11 } },
@@ -151,13 +153,23 @@ test('serializes exposed facade values into their exact leaves without enrolling
   const relations = new WorkflowRelations(port);
   relations.reconcile();
   relations.setOverrideValue('seed', 50);
-  const execution = new NativeRelationExecution(relations, port.inventorySource, console, () => ({
-    leafValue: leaf.widgets?.[0]?.value,
-  }));
-  expect(execution.prepare({ output: {} })).toMatchObject({ workflow: { leafValue: 50 } });
+  let snapshots = 0;
+  const execution = new NativeRelationExecution(relations, port.inventorySource, console, () => {
+    snapshots++;
+    return { leafValue: leaf.widgets?.[0]?.value };
+  });
+  const input = { workflow: { id: 'original' }, output: {} };
+  const discovery = jest.spyOn(port, 'inventory');
+  expect(execution.prepare(input, 'cube')).toMatchObject({ workflow: input.workflow });
+  expect(discovery).toHaveBeenCalledTimes(1);
+  expect(snapshots).toBe(0);
+  expect(execution.prepare({ output: {} }, 'native')).toMatchObject({
+    workflow: { leafValue: 50 },
+  });
+  expect(snapshots).toBe(1);
   expect(hidden.widgets?.[0]?.value).toBe(77);
   facade.inputs![0]!.link = 5;
   leaf.widgets![0]!.value = 15;
-  execution.prepare({ output: {} });
+  execution.prepare({ output: {} }, 'native');
   expect(leaf.widgets?.[0]?.value).toBe(15);
 });

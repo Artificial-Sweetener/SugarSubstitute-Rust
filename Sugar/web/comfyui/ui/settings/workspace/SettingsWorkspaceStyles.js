@@ -163,11 +163,13 @@ export const settingsWorkspaceCss = `
   .sc-sw-field, .sc-sw-button { height:33px; min-width:120px; max-width:100%; border-radius:var(--sc-sw-control-radius); font:inherit; font-size:14px;
     color:inherit; background:var(--sc-sw-control); border:1px solid var(--sc-sw-control-border); }
   .sc-sw-field { padding:0 10px; border-bottom-color:var(--sc-sw-field-edge); outline:none; }
-  .sc-sw-field:hover { background:var(--sc-sw-control-hover); }
+  .sc-sw-field:hover { background-color:var(--sc-sw-control-hover); }
   .sc-sw-field:focus { background-color:var(--sc-sw-field-focus); }
   ${fieldOwnUnderlineCss('.sc-sw-field', '.sc-sw-field:focus', 'var(--sc-sw-accent)')}
   .sc-sw-field[data-sc-sw-readonly] { opacity:.85; }
-  .sc-sw-combo { padding:0 31px 0 11px; appearance:none; cursor:pointer; border-bottom-color:var(--sc-sw-control-border);
+  .sc-sw-combo { padding:0 31px 0 11px; appearance:none; cursor:pointer; border-bottom-color:var(--sc-sw-control-border); }
+  .sc-sw-choice { display:inline-flex; position:relative; max-width:100%; }
+  .sc-sw-choice::after { content:""; position:absolute; inset:0; pointer-events:none;
     background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);
     background-position:calc(100% - 17px) 15px,calc(100% - 12px) 15px; background-size:5px 5px; background-repeat:no-repeat; }
   .sc-sw-combo option { color:CanvasText; background:Canvas; }

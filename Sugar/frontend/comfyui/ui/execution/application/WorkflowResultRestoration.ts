@@ -14,7 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prepare immutable restored result descriptors without constructing a live job or editor delivery. */
-import type { PromptId } from '../domain/ExecutionIdentity.js';
+import type { OutputSourceId, PromptId } from '../domain/ExecutionIdentity.js';
 import type { WorkflowOrderedSubmission } from '../domain/WorkflowSubmission.js';
 import type { WorkflowOutputSet } from '../domain/WorkflowOutput.js';
 import type { WorkflowMediaPayload, WorkflowMediaReference } from '../domain/WorkflowMedia.js';
@@ -37,12 +37,21 @@ export interface RestoredWorkflowJob {
   readonly delivered: boolean;
 }
 
+/** A restored scene with some media and a known final stage still missing. */
+export interface RestoredSceneStage {
+  readonly prompt: PromptId;
+  readonly order: number;
+  readonly expected: OutputSourceId;
+  readonly final: number;
+}
+
 /** Describe the semantic publication accepted by the result owner for one fresh runtime generation. */
 export interface RestoredWorkflowResults
   extends Pick<WorkflowResultSession, 'outputs' | 'scenes' | 'presentedRunOrder'> {
   /** The order of the newest submission, which the next one follows. */
   readonly submittedOrder: number;
   readonly jobs: readonly RestoredWorkflowJob[];
+  readonly partialScenes: ReadonlyMap<string, RestoredSceneStage>;
 }
 
 /** Copy imported references and preserve sparse batch positions for the next genuine live result update. */

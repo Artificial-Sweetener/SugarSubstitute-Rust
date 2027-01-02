@@ -65,7 +65,7 @@ export interface WorkflowFieldHostOptions
   diagnosePresentationError(error: unknown): void;
   /** Shows what the host has to tell the person; each answers whether it reached them. */
   hostNotices: {
-    pushLastingToast(severity: 'warn', title: string, message: string): boolean;
+    pushLastingToast(severity: 'warn' | 'error', title: string, message: string): boolean;
     pushStandingToast(severity: 'warn', title: string, message: string): (() => void) | null;
     pushToast(severity: 'success' | 'info' | 'warn', title: string, message: string): void;
     showHostLine(line: HostLine): boolean;

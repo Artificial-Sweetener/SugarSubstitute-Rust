@@ -23,7 +23,7 @@ export class NativeCardGeometryObserver {
     #animationFrame = null;
     #disposed = false;
     /** Bind native ResizeObserver updates to one coalesced layout callback. */
-    constructor(documentRef, onGeometryChange) {
+    constructor(documentRef, onGeometryChange, applyHeights) {
         const windowRef = documentRef.defaultView;
         if (!windowRef)
             throw new Error('Cube card geometry requires a browser window.');
@@ -32,18 +32,21 @@ export class NativeCardGeometryObserver {
         this.#observer =
             typeof windowRef.ResizeObserver === 'function'
                 ? new windowRef.ResizeObserver((entries) => {
-                    let changed = entries.length === 0;
+                    let remeasure = entries.length === 0;
+                    const heights = [];
                     for (const entry of entries) {
                         const previous = this.#sizes.get(entry.target);
                         const { width, height } = entry.contentRect;
-                        const disclosing = entry.target.querySelector('[data-sc-disclosure-height]') !== null;
-                        if (!previous ||
-                            Math.abs(previous.width - width) > 0.5 ||
-                            (!disclosing && Math.abs(previous.height - height) > 0.5))
-                            changed = true;
+                        if (!previous || Math.abs(previous.width - width) > 0.5)
+                            remeasure = true;
+                        else if (Math.abs(previous.height - height) > 0.5 &&
+                            !entry.target.querySelector('[data-sc-disclosure-height]'))
+                            heights.push(entry);
                         this.#sizes.set(entry.target, { width, height });
                     }
-                    if (changed)
+                    // ResizeObserver batches the frame's actual sizes before paint. Deferring a direct
+                    // manipulation to another animation frame would leave its neighbors one frame behind.
+                    if (remeasure || (heights.length && !applyHeights?.(heights)))
                         this.request();
                 })
                 : null;

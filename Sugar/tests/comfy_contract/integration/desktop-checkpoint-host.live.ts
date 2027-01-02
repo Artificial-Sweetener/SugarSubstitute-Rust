@@ -915,3 +915,176 @@ test(
     expect(captures).toEqual([]);
   },
 );
+
+/** Measure editing side effects separately from the local presentation preference. */
+async function promptDocumentState(page: Page) {
+  return page.evaluate(async () => {
+    const { app } = await import('/scripts/app.js');
+    const host = app as unknown as {
+      extensionManager: {
+        workflow: {
+          activeWorkflow: {
+            path: string;
+            isModified: boolean;
+            changeTracker: { undoQueue: unknown[]; redoQueue: unknown[]; activeState: unknown };
+          };
+        };
+      };
+    };
+    const workflow = host.extensionManager.workflow.activeWorkflow;
+    const tracker = workflow.changeTracker;
+    return {
+      path: workflow.path,
+      dirty: workflow.isModified,
+      undo: tracker.undoQueue.length,
+      redo: tracker.redoQueue.length,
+      document: JSON.stringify(tracker.activeState),
+    };
+  });
+}
+
+/** Two files share their entire graph, so only workflow identity can separate their heights. */
+async function promptFile(page: Page, path: string, action: 'save' | 'open' | 'close') {
+  await page.evaluate(
+    async ({ path, action }) => {
+      const { app } = await import('/scripts/app.js');
+      const { api } = await import('/scripts/api.js');
+      const host = app as unknown as {
+        graph: { serialize(): unknown };
+        extensionManager: {
+          workflow: {
+            syncWorkflows(): Promise<void>;
+            getWorkflowByPath(path: string): { load(): Promise<void>; activeState: unknown };
+            closeWorkflow(workflow: object): Promise<unknown>;
+          };
+        };
+      };
+      const store = host.extensionManager.workflow;
+      if (action === 'save') {
+        const files = api as unknown as {
+          storeUserData(path: string, data: string, options: object): Promise<unknown>;
+        };
+        await files.storeUserData(path, JSON.stringify(host.graph.serialize()), {
+          overwrite: true,
+          stringify: false,
+        });
+        await store.syncWorkflows();
+        return;
+      }
+      const workflow = store.getWorkflowByPath(path);
+      if (action === 'open') {
+        await workflow.load();
+        const loader = app as unknown as {
+          loadGraphData(
+            data: unknown,
+            clean: boolean,
+            restore: boolean,
+            document: object,
+          ): Promise<void>;
+        };
+        await loader.loadGraphData(workflow.activeState, true, true, workflow);
+      } else await store.closeWorkflow(workflow);
+    },
+    { path, action },
+  );
+  await expect
+    .poll(async () => (await promptDocumentState(page)).path === path)
+    .toBe(action === 'open');
+}
+
+test(
+  'desktop prompt heights follow restored drafts and reopened files without editing the workflow',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+    await connect(page, true);
+    await importIntoBlank(page, 'use "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as Scene');
+    await command(page, 'SugarCubes.ToggleMasonry');
+    const card = page
+      .locator('.sugarcubes-workflow-masonry [data-masonry-card]')
+      .filter({ has: page.locator('.cm-content') })
+      .first();
+    const grip = card.getByRole('separator', { name: /Resize/i });
+    const height = () =>
+      card.locator('.sc-cube-prompt-editor').evaluate((el) => el.getBoundingClientRect().height);
+    await expect(grip).toBeVisible();
+    const original = await height();
+    await grip.press('ArrowDown');
+    const manual = original + 16;
+    await expect.poll(height).toBe(manual);
+    const checkpoint = await capture(page, 2);
+    await reopenDesktop(page);
+    await materialize(page, checkpoint);
+    await expect.poll(height).toBe(manual);
+    const restored = await height();
+    // Projected prompts intentionally have no roll button. Roll their enclosing Cube.
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect(grip).toBeHidden();
+    const collapse = page.locator('.lg-node').getByTestId('node-collapse-button').first();
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await collapse.evaluate((button) => (button as HTMLElement).click());
+    await expect(collapse).toHaveAttribute('aria-expanded', 'false');
+    await collapse.evaluate((button) => (button as HTMLElement).click());
+    await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+    await command(page, 'SugarCubes.ToggleMasonry');
+    await expect.poll(height).toBe(manual);
+    const afterCollapse = await height();
+    const a = 'workflows/Height A ' + crypto.randomUUID() + '.json';
+    const b = 'workflows/Height B ' + crypto.randomUUID() + '.json';
+    await promptFile(page, a, 'save');
+    await promptFile(page, b, 'save');
+    await promptFile(page, a, 'open');
+    await expect.poll(height).toBe(original);
+    const before = await promptDocumentState(page);
+    const stored = () => page.evaluate(() => localStorage.getItem('SugarCubes.PromptHeights.v1'));
+    const initialPreferences = await stored();
+    const box = (await grip.boundingBox())!;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 32, { steps: 4 });
+    await expect.poll(height).toBe(original + 32);
+    expect(await stored()).toEqual(initialPreferences);
+    await page.mouse.up();
+    await expect.poll(stored).not.toEqual(initialPreferences);
+    const after = await promptDocumentState(page);
+    expect(after).toEqual(before);
+    await promptFile(page, b, 'open');
+    await expect.poll(height).toBe(original);
+    const sibling = await height();
+    const tab = (path: string) =>
+      page.getByRole('tab', { name: path.slice('workflows/'.length, -5), exact: true });
+    await tab(a).click();
+    await expect.poll(async () => (await promptDocumentState(page)).path).toBe(a);
+    await expect.poll(height).toBe(original + 32);
+    const switched = await height();
+    await tab(b).click();
+    await expect.poll(async () => (await promptDocumentState(page)).path).toBe(b);
+    await promptFile(page, a, 'close');
+    await promptFile(page, a, 'open');
+    await expect.poll(height).toBe(original + 32);
+    const reopened = await height();
+    await grip.press('Home');
+    await tab(b).click();
+    await expect.poll(async () => (await promptDocumentState(page)).path).toBe(b);
+    await promptFile(page, a, 'close');
+    await promptFile(page, a, 'open');
+    await expect.poll(height).toBe(original);
+    const reset = await height();
+    await observeInstalledBehavior(
+      info,
+      { original, restored, afterCollapse, sibling, switched, reopened, reset },
+      {
+        unchanged:
+          after.document === before.document &&
+          after.undo === before.undo &&
+          after.dirty === before.dirty,
+        isolated: sibling === original,
+        retained: reopened === switched && restored === afterCollapse,
+        automatic: reset === original,
+      },
+    );
+  },
+);

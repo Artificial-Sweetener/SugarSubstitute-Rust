@@ -23,6 +23,8 @@ var COMFY_CARD_FIELDS = Object.freeze({
   /** A field list holding a field that grows to fill the card. */
   expandingList: '[data-expands="true"]',
   row: '[data-testid="node-widget"]',
+  /** Graph-only drag affordance whose handler requires a canonical node identity. */
+  regionHandle: '[data-testid="growable-region-handle"]',
   body: '[data-testid^="node-body-"]',
   innerWrapper: `[data-testid="${innerWrapper}"]`,
   innerWrapperPrefix: `[data-testid^="${innerWrapper}"]`
@@ -47,6 +49,15 @@ var COMFY_NODE_SELECTED_OUTLINE = Object.freeze({
 
 // frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts
 var installed = /* @__PURE__ */ new WeakSet();
+var RESIZABLE_ROW = "data-sc-prompt-resizable";
+function markPromptResizeRow(previous, editor) {
+  const row = editor?.closest(COMFY_CARD_FIELDS.row) ?? null;
+  if (row !== previous) {
+    previous?.removeAttribute(RESIZABLE_ROW);
+    row?.setAttribute(RESIZABLE_ROW, "");
+  }
+  return row;
+}
 function installSugarPromptStyles(document) {
   if (installed.has(document)) return;
   const style = document.createElement("style");
@@ -59,6 +70,18 @@ ${COMFY_NODE_WIDGET} * > label:is(.sc-cube-prompt-editor ~ *, :has(~ .sc-cube-pr
 [data-cube-face-native="nodes-2"] ${COMFY_NODE_WIDGET}:has(.sc-cube-prompt-editor) {
   height: auto !important;
 }
+[data-cube-face-native="nodes-2"] [${RESIZABLE_ROW}] > ${COMFY_CARD_FIELDS.regionHandle} {
+  display:none !important;
+}
+.sc-prompt-resize {
+  position:absolute; z-index:1; inset:auto 12px 0; height:6px; cursor:row-resize;
+  touch-action:none; user-select:none; display:grid; place-items:center;
+}
+.sc-prompt-resize::before {
+  content:""; width:32px; height:2px; border-radius:2px; background:currentColor; opacity:0;
+}
+.sc-prompt-resize:is(:hover,:active,:focus-visible)::before { opacity:.8; }
+.sc-prompt-resize:focus-visible { outline:2px solid var(--sc-focus-ring,currentColor); outline-offset:-2px; }
 .sugarprompt-editor {
   min-height: 0;
   position: relative;
@@ -88,5 +111,6 @@ ${COMFY_NODE_WIDGET} * > label:is(.sc-cube-prompt-editor ~ *, :has(~ .sc-cube-pr
 }
 
 export {
+  markPromptResizeRow,
   installSugarPromptStyles
 };

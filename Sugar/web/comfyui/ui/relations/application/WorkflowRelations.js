@@ -291,7 +291,11 @@ export class WorkflowRelations {
     /** Advance each shared seed exactly once before a queue request is projected. */
     advanceSeeds(step) {
         const snapshot = this.reconcile();
-        this.#edit((state) => advanceSharedSeeds(snapshot.fields, snapshot.nodes, snapshot.groups, state, step));
+        const state = this.port.load();
+        if (!advanceSharedSeeds(snapshot.fields, snapshot.nodes, snapshot.groups, state, step))
+            return snapshot;
+        this.port.transaction(() => this.#saveEdit(state));
+        return this.snapshot();
     }
     /** Apply one explicit intent and let the same resolver project its effects. */
     #edit(operation) {
@@ -299,9 +303,13 @@ export class WorkflowRelations {
         this.port.transaction(() => {
             const state = this.port.load();
             operation(state);
-            this.port.save(state);
-            this.reconcile(false);
+            this.#saveEdit(state);
         });
+    }
+    /** Project a value edit inside its history transaction using this intent's bindings. */
+    #saveEdit(state) {
+        this.port.save(state);
+        this.reconcile(false);
     }
     /** Project only validated editable fields; native connections are never mutated. */
     #apply(inventory, resolved) {

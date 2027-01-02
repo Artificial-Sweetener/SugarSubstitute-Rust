@@ -107,6 +107,8 @@ export class ComfyWorkflowWorkspace {
         return typeof value === 'boolean' ? value : true;
       },
       {
+        savedPath: (sessionId) =>
+          savedWorkflowPath(options.execution.workflowDocuments.readHostWorkflow(sessionId)),
         opensInMasonry: (sessionId) =>
           workflowOpensInMasonry(options.execution.workflowDocuments.readStoredWorkflow(sessionId)),
         recordView: (view) => this.changeTracker.recordView(view),
@@ -145,6 +147,9 @@ export class ComfyWorkflowWorkspace {
         })
       : null;
   }
+
+  /** Bind a prompt to the workflow that owns its rendered field. */
+  readonly promptHeight = (field: string) => this.#presentation.promptHeight(field);
 
   /** Register view restoration before consumers react to workflow activation. */
   setup(): void {

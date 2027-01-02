@@ -23,8 +23,8 @@ import type { WorkflowScene } from './WorkflowScene.js';
 /** One scene of the current scene run with the latest output of each source it produced. */
 export interface WorkflowSceneResult extends WorkflowScene {
   readonly outputs: readonly WorkflowOutputSet[];
-  /** Why the scene has no image; an unqueued scene was never asked for and has no slot to show. */
-  readonly emptyReason: 'pending' | 'failed' | 'cancelled' | 'missing' | 'unqueued';
+  /** A scene can end early, or finish without its last image even when a prior stage succeeded. */
+  readonly emptyReason: 'pending' | 'failed' | 'cancelled' | 'missing' | 'incomplete' | 'unqueued';
 }
 
 /** The scene run whose prompts produced the workflow's current results. */

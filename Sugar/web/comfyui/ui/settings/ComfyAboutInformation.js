@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Read installed runtime metadata through Comfy's authenticated same-origin API. */
 import { api } from '/scripts/api.js';
+import { comfySystemStats } from '../core/ComfySystemStats.js';
 import { isRecord } from '../types/common.js';
 import { sugarCubesProject, } from './AboutInformation.js';
 /** Isolate browser transport from the About page and future native metadata providers. */
@@ -31,13 +32,12 @@ export class ComfyAboutInformation {
     async load() {
         const results = await Promise.allSettled([
             this.#json('/sugarcubes/status'),
-            this.#json('/system_stats'),
+            comfySystemStats((path) => this.#json(path)),
         ]);
         const sugar = results[0];
         const comfy = results[1];
         const status = sugar?.status === 'fulfilled' && isRecord(sugar.value) ? sugar.value : {};
-        const stats = comfy?.status === 'fulfilled' && isRecord(comfy.value) ? comfy.value : {};
-        const system = isRecord(stats.system) ? stats.system : {};
+        const version = comfy?.status === 'fulfilled' ? comfy.value.version : null;
         return {
             components: [
                 { ...sugarCubesProject, version: this.#text(status.sugarCubesVersion) },
@@ -45,7 +45,7 @@ export class ComfyAboutInformation {
                     name: 'ComfyUI',
                     description: 'Workflow engine and node editor',
                     author: 'Comfy Org and contributors',
-                    version: this.#text(system.comfyui_version),
+                    version: this.#text(version),
                     url: 'https://github.com/Comfy-Org/ComfyUI',
                 },
                 {

@@ -20,6 +20,7 @@ import { workflowSessionId } from '../../../frontend/comfyui/ui/execution/domain
 import {
   ComfyWorkflowViewPreferences,
   WORKFLOW_VIEW_STORAGE_KEY,
+  PROMPT_HEIGHT_STORAGE_KEY,
 } from '../../../frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowViewPreferences.js';
 
 const documents = {
@@ -144,5 +145,52 @@ test('embedded choices follow checkpoint occurrences and imported views follow t
   views.change({ canvas: false });
   views.bindScroll()?.record({ cube: 'B', offset: 60 });
   expect(storage.setItem).not.toHaveBeenCalled();
+  views.dispose();
+});
+
+test('a prompt mounted during loading follows the committed tab and never writes through to a sibling', () => {
+  const sessions = new WorkflowSessionStore();
+  const a = { sessionId: workflowSessionId('a'), title: 'Duplicate', path: 'workflows/a.json' };
+  const b = { sessionId: workflowSessionId('b'), title: 'Duplicate', path: 'workflows/b.json' };
+  const storage = {
+    getItem: jest.fn((key: string) =>
+      key === PROMPT_HEIGHT_STORAGE_KEY
+        ? JSON.stringify([['file:' + b.path, [['positive', 208]]]])
+        : null,
+    ),
+    setItem: jest.fn(),
+  };
+  sessions.synchronize([a, b], a.sessionId);
+  const views = new ComfyWorkflowViewPreferences(
+    sessions,
+    () => storage,
+    () => true,
+    {
+      ...documents,
+      savedPath: (id) => (id === a.sessionId ? a.path : b.path),
+    },
+    { warn: jest.fn() },
+  );
+  views.useDesktopCheckpoint(true);
+  views.setup();
+  const load = sessions.beginLoad();
+  const memory = views.promptHeight('positive');
+  const restored = jest.fn();
+  const stop = memory.subscribe(restored);
+  expect(memory.read()).toBeNull();
+  sessions.synchronize([a, b], b.sessionId);
+  sessions.completeLoad(load, true);
+  expect(restored).toHaveBeenCalledTimes(1);
+  expect(memory.read()).toBe(208);
+  sessions.synchronize([a, b], a.sessionId);
+  expect(views.promptHeight('positive').read()).toBeNull();
+  expect(storage.getItem).toHaveBeenCalledTimes(2);
+  expect(storage.setItem).not.toHaveBeenCalled();
+  memory.record(250);
+  expect(storage.setItem).toHaveBeenCalledWith(
+    PROMPT_HEIGHT_STORAGE_KEY,
+    JSON.stringify([['file:' + b.path, [['positive', 250]]]]),
+  );
+  stop();
   views.dispose();
 });

@@ -20,6 +20,7 @@ from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 import sqlite3
+from unittest.mock import patch
 
 import pytest
 
@@ -170,3 +171,90 @@ def test_restart_retains_only_authoritatively_live_queue_snapshots(
     with pytest.raises(ValueError):
         journal.read_ticket(abandoned)
     assert journal.read_ticket(live).run.run_id == "live"
+
+
+def test_a_hundred_scene_tickets_share_one_connection_across_queue_and_workers(
+    tmp_path: Path,
+) -> None:
+    """Keep one atomic policy per job while workers read and retire tickets on other threads."""
+    path = tmp_path / "saving.sqlite"
+    source = SavingSource("sink", "Result", SourceKind.CUBE)
+    with patch.object(sqlite3, "connect", wraps=sqlite3.connect) as opened:
+        journal = SavingTicketJournal(path)
+        first = journal.issue_run(_run("first"), (source,))[0]
+        journal.discard_run("first")
+        assert opened.call_count == 1
+        with pytest.raises(ValueError, match="expired"):
+            journal.read_ticket(first)
+
+        def consume(item: tuple[str, str]) -> str:
+            """Check the exact policy the host handed this worker."""
+            run_id, token = item
+            saved = journal.read_ticket(token)
+            journal.discard_run(run_id)
+            return saved.run.run_id
+
+        names = [f"scene-{i}" for i in range(100)]
+        with ThreadPoolExecutor(max_workers=4) as workers:
+            tasks = [
+                workers.submit(
+                    consume, (name, journal.issue_run(_run(name), (source,))[0])
+                )
+                for name in names
+            ]
+            assert [task.result() for task in tasks] == names
+        assert opened.call_count == 1
+        journal.close()
+        journal.close()
+    path.unlink()
+
+
+def test_scene_metadata_commits_and_durable_numbers_use_independent_sync_policies(
+    tmp_path: Path,
+) -> None:
+    """Read committed tickets independently and retain full disk sync for numbering."""
+    path = tmp_path / "saving.sqlite"
+    db = sqlite3.connect(path)
+    with patch.object(sqlite3, "connect", return_value=db):
+        journal = SavingTicketJournal(path)
+    assert db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
+    modes: list[tuple[str, int]] = []
+
+    def observe(statement: str) -> None:
+        """Read SQLite's effective sync setting at each write, including counter updates."""
+        for operation in (
+            "INSERT INTO runs",
+            "INSERT INTO counters",
+            "UPDATE tickets",
+            "DELETE FROM runs",
+        ):
+            if statement.startswith(operation):
+                modes.append(
+                    (operation, db.execute("PRAGMA synchronous").fetchone()[0])
+                )
+
+    db.set_trace_callback(observe)
+    source = SavingSource("sink", "Result", SourceKind.CUBE)
+    run = _run("morning")
+    token = journal.issue_run(run, (source,))[0]
+    reader = SavingTicketJournal(path)
+    assert reader.read_ticket(token).run == run
+    reader.close()
+    assert journal.run_number("morning", "job", lambda: 4) == 4
+    assert journal.image_number("image", lambda: 9) == 9
+    assert journal.next_source_index(token) == 1
+    journal.discard_run("morning")
+    assert modes == [
+        ("INSERT INTO runs", 1),
+        ("INSERT INTO counters", 2),
+        ("INSERT INTO counters", 2),
+        ("UPDATE tickets", 2),
+        ("DELETE FROM runs", 1),
+    ]
+    assert db.execute("PRAGMA synchronous").fetchone() == (2,)
+    journal.close()
+    reopened = SavingTicketJournal(path)
+    reopened.issue_run(_run("evening"), (source,))
+    assert reopened.run_number("evening", "job", lambda: 1) == 5
+    assert reopened.image_number("image", lambda: 1) == 10
+    reopened.close()

@@ -43,6 +43,24 @@ export interface WorkflowOrderedSubmission extends WorkflowSubmissionContext {
 /** Why a submission became no job: it could not be queued, or it was stopped before it was sent. */
 export type WorkflowSubmissionRefusal = 'failed' | 'cancelled';
 
+const capturedSources = new WeakSet<readonly WorkflowOutputSource[]>();
+
+/** Only inventories detached here are safe to share among scene associations and receipts. */
+function freezeSources(sources: readonly WorkflowOutputSource[]): readonly WorkflowOutputSource[] {
+  if (capturedSources.has(sources)) return sources;
+  const snapshot = Object.freeze(
+    sources.map((source) =>
+      Object.freeze({
+        ...source,
+        ...(source.cube ? { cube: Object.freeze({ ...source.cube }) } : {}),
+        breadcrumb: Object.freeze([...source.breadcrumb]),
+      }),
+    ),
+  );
+  capturedSources.add(snapshot);
+  return snapshot;
+}
+
 /** Copy ownership metadata so neither callers nor host mutations can change accepted routing. */
 export function freezeWorkflowSubmissionContext(
   context: WorkflowSubmissionContext,
@@ -78,13 +96,6 @@ export function freezeWorkflowSubmissionContext(
         }
       : {}),
     session: Object.freeze({ ...context.session }),
-    sources: Object.freeze(
-      context.sources.map((source) =>
-        Object.freeze({
-          ...source,
-          breadcrumb: Object.freeze([...source.breadcrumb]),
-        }),
-      ),
-    ),
+    sources: freezeSources(context.sources),
   });
 }

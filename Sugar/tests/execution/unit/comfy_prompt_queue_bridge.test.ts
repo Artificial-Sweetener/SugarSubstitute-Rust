@@ -328,7 +328,7 @@ test.each([0, -1])(
     const queuePrompt = jest.fn(async (_position: number, payload: unknown) => {
       if (scene(payload) === 'b') throw failure;
       accepted.push(scene(payload));
-      return { prompt_id: scene(payload) };
+      return { prompt_id: scene(payload), number: -5 };
     });
     const api = { queuePrompt };
     const bridge = new ComfyPromptQueueBridge({
@@ -355,5 +355,119 @@ test.each([0, -1])(
     expect(observed).toEqual(['accepted a', 'rejected b', 'cancelled c']);
     expect(queuePrompt).toHaveBeenCalledTimes(2);
     bridge.dispose();
+  },
+);
+
+test('Stop during a request cancels a late refusal and the unsent scenes without an error', async () => {
+  const cancelled = jest.fn();
+  const rejected = jest.fn();
+  const sceneFailure = jest.fn();
+  const api: ComfyPromptQueueApi = {
+    queuePrompt: async () => {
+      void bridge.stopSending();
+      throw new Error('Refusal after Stop');
+    },
+  };
+  const bridge = new ComfyPromptQueueBridge({
+    api,
+    transform: async (payload) => ({ payload }),
+    expand: () => [{}, {}],
+    sceneFailure,
+    observer: {
+      logger: { error: jest.fn() },
+      capture: () => ({
+        prepared: () => undefined,
+        accepted: () => undefined,
+        rejected,
+        cancelled,
+      }),
+    },
+  });
+  bridge.install();
+  await expect(api.queuePrompt?.(0, {})).resolves.toEqual({ node_errors: {} });
+  expect(cancelled).toHaveBeenCalledTimes(2);
+  expect(rejected).not.toHaveBeenCalled();
+  expect(sceneFailure).not.toHaveBeenCalled();
+  bridge.dispose();
+});
+
+test('a hundred scenes share one prepared workflow and one host check before any send', async () => {
+  const prepared = { seed: 347 };
+  const prepare = jest.fn(() => prepared);
+  const checkScenes = jest.fn(async () => {});
+  const capture = jest.fn(async (payload: unknown) => ({ payload }));
+  const positions: number[] = [];
+  const api: ComfyPromptQueueApi = {
+    queuePrompt: async (place, payload) => {
+      expect(capture).toHaveBeenCalledTimes(100);
+      expect(payload).toEqual({ index: positions.length, workflow: prepared });
+      positions.push(place);
+      return { prompt_id: 'id' + String(positions.length), number: place === -1 ? -9 : place };
+    },
+  };
+  const queue = new ComfyPromptQueueBridge({
+    api,
+    prepare,
+    checkScenes,
+    transform: capture,
+    expand: (workflow) => Array.from({ length: 100 }, (_, index) => ({ index, workflow })),
+  });
+  queue.install();
+  await api.queuePrompt?.(-1, {});
+  expect(prepare).toHaveBeenCalledTimes(1);
+  expect(checkScenes).toHaveBeenCalledTimes(1);
+  expect(positions).toEqual([
+    -1,
+    ...Array.from({ length: 99 }, (_, index) => -9 + (index + 1) / 100),
+  ]);
+  queue.dispose();
+});
+
+test.each([
+  {
+    error: 'duplicate job ID',
+    responses: [{ prompt_id: 'first', number: -7 }, { prompt_id: 'first' }],
+    confirmed: 1,
+  },
+  { error: 'queue position', responses: [{ prompt_id: 'first', number: null }], confirmed: 1 },
+  {
+    error: 'cannot place',
+    responses: [{ prompt_id: 'first', number: -Number.MAX_VALUE }],
+    confirmed: 1,
+  },
+  {
+    error: 'confirm a job ID',
+    responses: [{ prompt_id: 'first', number: -7 }, { prompt_id: ' ' }],
+    confirmed: 1,
+  },
+  {
+    error: 'confirm a job ID',
+    responses: [{ accepted: false, prompt_id: 'refused' }],
+    confirmed: 0,
+  },
+])(
+  'a scene with an unusable receipt stops the group and reports the confirmed count ($error)',
+  async ({ error, responses, confirmed }) => {
+    const sceneFailure = jest.fn();
+    let index = 0;
+    const api: ComfyPromptQueueApi = { queuePrompt: async () => responses[index++] };
+    const queue = new ComfyPromptQueueBridge({
+      api,
+      sceneFailure,
+      transform: async (payload) => ({ payload }),
+      expand: () => ['one', 'two', 'three'],
+    });
+    queue.install();
+    await expect(api.queuePrompt?.(-1, {})).rejects.toThrow(error);
+    expect(index).toBe(responses.length);
+    expect(sceneFailure).toHaveBeenCalledTimes(1);
+    expect(sceneFailure).toHaveBeenCalledWith({
+      confirmed,
+      total: 3,
+      cause: expect.any(Error),
+      attempted: responses.length > confirmed,
+      payload: ['one', 'two', 'three'][confirmed],
+    });
+    queue.dispose();
   },
 );

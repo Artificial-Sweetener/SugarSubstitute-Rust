@@ -26,6 +26,7 @@ import type { NativeCanvasBinding } from './NativeCanvasBinding.js';
 import type { NativeCanvasPreviewContext } from './NativeCanvasPreview.js';
 import type {
   CanvasSurfaceHost,
+  CanvasSurfaceOverviewCell,
   CanvasSurfacePresentationDisplay,
   CanvasSurfaceViewportState,
 } from '../../../../../integrations/contracts/CanvasSurface.js';
@@ -43,6 +44,8 @@ export interface NativeCanvasPresentationOptions extends NativeCanvasPreviewCont
   prepared(): void;
   /** Reveal acknowledged native pixels, including the retained image during source replacement. */
   visible(value: boolean): void;
+  /** Confirm the exact selected cells once their surface is committed and visible. */
+  overviewPresented?(cells: readonly CanvasSurfaceOverviewCell[]): void;
   /** Publish only the current host operation's presentation outcome. */
   status(value: NativeCanvasPresentationStatus): void;
   /** Publish only authoritative state for the currently presented source and allocation. */

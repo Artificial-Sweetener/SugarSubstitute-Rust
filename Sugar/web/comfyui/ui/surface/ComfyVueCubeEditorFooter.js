@@ -15,6 +15,7 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Adapt Comfy's native Nodes 2.0 subgraph footer into a Cube editor action. */
 import { COMFY_CARD_ACTIONS, COMFY_NODE_CARD, comfyCardChinOf, } from '../core/ComfyNodeCardLandmarks.js';
+import { measureCubeShellFlowHeight } from './ComfyVueCubeMinimumHeight.js';
 const EDIT_LABEL = 'Edit Cube';
 const DRAG_THRESHOLD = 4;
 /** Own the label, interaction, and flow measurement of one native footer button. */
@@ -65,12 +66,7 @@ export class ComfyVueCubeEditorFooter {
     }
     /** Return the footer's net flex-column contribution, including negative margins. */
     getFlowHeight() {
-        const wrapper = this.#button ? comfyCardChinOf(this.#button) : null;
-        const view = wrapper?.ownerDocument.defaultView;
-        if (!wrapper || !view)
-            return 0;
-        const styles = view.getComputedStyle(wrapper);
-        return Math.max(0, finite(styles.marginTop) + wrapper.offsetHeight + finite(styles.marginBottom));
+        return measureCubeShellFlowHeight(this.#button ? comfyCardChinOf(this.#button) : null);
     }
     /** Restore the native footer before releasing the host seam. */
     dispose() {
@@ -177,9 +173,4 @@ function findOwningFooterButton(root) {
         found = button;
     }
     return found;
-}
-/** Parse one computed length without allowing invalid geometry to propagate. */
-function finite(value) {
-    const parsed = Number.parseFloat(value);
-    return Number.isFinite(parsed) ? parsed : 0;
 }

@@ -124,6 +124,7 @@ held_by = "The module's tests and, where the query goes through an owning adapte
 "frontend/comfyui/ui/prompt_editor/runtime/ComfyPromptInput.ts" = ["DOM lookup '.cm-content'", "DOM probe .cm-content"]
 "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptMenu.ts" = ["DOM lookup '.cm-content'", "DOM lookup 'input,textarea,button,.cm-tooltip'", "DOM probe .cm-content", "DOM probe input,textarea,button,.cm-tooltip"]
 "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts" = ["DOM lookup '.cm-content'", "DOM lookup '.cm-scroller'", "DOM probe .cm-content", "DOM probe .cm-scroller"]
+"frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts" = ["DOM lookup \"[data-testid=\\\"node-widget\\\"]\"", "DOM probe [data-testid=\"node-widget\"]", "native selector consumer [data-testid=\"node-widget\"]"]
 "frontend/comfyui/ui/relations/infrastructure/NativeLinkChoiceLabels.ts" = ["DOM lookup `${COMFY_SELECT_TRIGGER} > span`", "DOM probe [data-testid=\"widget-select-default-trigger\"] > span"]
 "frontend/comfyui/ui/relations/infrastructure/NativeOverrideToolbarHost.ts" = ["DOM lookup 'button'", "DOM probe button"]
 "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts" = ["DOM lookup 'canvas[data-cube-face-native=\"nodes-1\"]'", "DOM probe canvas[data-cube-face-native=\"nodes-1\"]"]
@@ -222,10 +223,11 @@ held_by = "The module's tests and, where the query goes through an owning adapte
 [[class]]
 id = "style-token"
 kinds = ["CSS custom property", "native CSS consumer"]
-meaning = "A CSS custom property a stylesheet reads or sets that the product-theme detector does not attribute to the pack: a bundled Spectrum or Fluent token, or a theme variable read through the adapter that declares it."
-held_by = "Appearance tests and the look contracts. Comfy's --p-, --comfy and --litegraph variables need an owner instead."
+meaning = "A CSS custom property a stylesheet reads or sets that the product-theme detector does not attribute to the pack: a bundled Spectrum or Fluent token, or a theme variable read through the adapter that declares it. The same scanner also recognizes the double hyphens of the server concurrency option and its unambiguous prefix in ComfySystemStats."
+held_by = "Appearance tests and the look contracts. The scene-serial-host check covers the server command line. Comfy's --p-, --comfy and --litegraph variables need an owner instead."
 
 [class.sites]
+"frontend/comfyui/ui/core/ComfySystemStats.ts" = ["CSS custom property --max-c", "CSS custom property --max-concurrent-workflows"]
 "frontend/comfyui/ui/menus/MenuTokens.ts" = ["CSS custom property --colorNeutralBackground1", "CSS custom property --colorNeutralBackground1Hover", "CSS custom property --colorNeutralBackground1Pressed", "CSS custom property --colorNeutralForeground2", "CSS custom property --colorNeutralForegroundDisabled", "CSS custom property --colorNeutralStroke2", "CSS custom property --colorTransparentStroke"]
 "frontend/comfyui/ui/search/presentation/FinderStyles.ts" = ["CSS custom property --mod-textfield-background-color", "CSS custom property --mod-textfield-border-width"]
 "frontend/comfyui/ui/surface/appearance/AccentThemeStyles.ts" = ["CSS custom property --colorCompoundBrandBackgroundHover", "CSS custom property --colorCompoundBrandBackgroundPressed", "CSS custom property --colorNeutralForegroundInverted", "CSS custom property --mod-checkbox-checkmark-color", "CSS custom property --mod-checkbox-emphasized-color-default", "CSS custom property --mod-checkbox-emphasized-color-down", "CSS custom property --mod-checkbox-emphasized-color-focus", "CSS custom property --mod-checkbox-emphasized-color-hover", "CSS custom property --mod-slider-handle-border-color", "CSS custom property --mod-slider-handle-border-color-down", "CSS custom property --mod-slider-handle-border-color-hover", "CSS custom property --mod-slider-handle-border-color-key-focus", "CSS custom property --mod-slider-track-fill-color", "CSS custom property --mod-switch-handle-background-color-selected-default", "CSS custom property --mod-switch-handle-background-color-selected-down", "CSS custom property --mod-switch-handle-background-color-selected-focus", "CSS custom property --mod-switch-handle-background-color-selected-hover", "CSS custom property --spectrum-accent-color-1000", "CSS custom property --spectrum-accent-color-1100", "CSS custom property --spectrum-accent-color-700", "CSS custom property --spectrum-accent-color-800", "CSS custom property --spectrum-accent-color-900", "CSS custom property --spectrum-focus-indicator-color", "CSS custom property --spectrum-switch-background-color-emphasized-selected-down"]
@@ -459,11 +461,11 @@ meaning = "A module path, endpoint or setting written as a literal whose use the
 held_by = "The owning interaction in host-ownership.toml. A literal matching a reviewed signature needs an owner itself."
 
 [class.sites]
+"frontend/comfyui/ui/core/ComfySystemStats.ts" = ["module, endpoint or setting /system_stats"]
 "frontend/comfyui/ui/core/CubeIconResolver.ts" = ["module, endpoint or setting /api"]
 "frontend/comfyui/ui/model_library/ModelCatalog.ts" = ["module, endpoint or setting /api"]
 "frontend/comfyui/ui/model_library/ModelDiscoveryCodec.ts" = ["module, endpoint or setting /api"]
 "frontend/comfyui/ui/model_library/ModelReleases.ts" = ["module, endpoint or setting /api"]
-"frontend/comfyui/ui/settings/ComfyAboutInformation.ts" = ["module, endpoint or setting /system_stats"]
 
 [[class]]
 id = "style-atom"

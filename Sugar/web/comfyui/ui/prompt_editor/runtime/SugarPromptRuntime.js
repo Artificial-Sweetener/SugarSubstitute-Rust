@@ -2,6 +2,9 @@ import {
   SugarPromptTooltip
 } from "./chunk-5N7RXSME.js";
 import {
+  containPromptGestures
+} from "./chunk-4FKT567N.js";
+import {
   PromptLoraScheduling
 } from "./chunk-CDG4SMUZ.js";
 import {
@@ -10,9 +13,6 @@ import {
 import {
   SugarPromptMenu
 } from "./chunk-CHP3IUC5.js";
-import {
-  installSugarPromptStyles
-} from "./chunk-6FVGWDIK.js";
 import {
   followPromptTagCatalog,
   promptTagConfiguration,
@@ -31,6 +31,12 @@ import {
 import {
   PromptCompletionCatalog
 } from "./chunk-FQCCUXRN.js";
+import {
+  sizePromptEditor
+} from "./chunk-VDG4AP5V.js";
+import {
+  installSugarPromptStyles
+} from "./chunk-SKHHJHME.js";
 import {
   PromptLineGutter,
   promptDocumentKind,
@@ -153,9 +159,6 @@ import {
   wildcardReplacement,
   wildcardSuffix
 } from "./chunk-L7Y4VI3F.js";
-import {
-  containPromptGestures
-} from "./chunk-4FKT567N.js";
 
 // frontend/comfyui/ui/prompt_editor/runtime/SugarPromptRuntime.ts
 import { decodeModelPixels } from "../../model_library/ModelImagePresentation.js";
@@ -48111,7 +48114,7 @@ var SugarPromptEditor = class {
   #committedSource;
   #regionAccent;
   #accentPending = false;
-  #allocatedHeight = null;
+  #fieldSize;
   #menuPoint = null;
   #scheduling;
   #promptControl;
@@ -48133,15 +48136,12 @@ var SugarPromptEditor = class {
     this.element.dataset.scPromptEditor = "";
     this.element.dataset.scHostOpaque = "";
     captureComfyWheel(this.element);
-    this.element.style.width = "100%";
-    this.element.style.minHeight = options.document ? "0" : "128px";
-    this.element.style.height = options.document ? "100%" : "128px";
-    this.element.style.position = "relative";
-    if (options.document) this.element.classList.add("sc-prompt-document");
+    this.#fieldSize = sizePromptEditor(this.element, options);
     this.#content = document2.createElement("div");
     this.#readiness = new PromptMountReadiness();
     this.#content.style.cssText = "width:100%;height:100%;min-width:0;min-height:0";
     options.place(this.element);
+    this.#fieldSize?.placed();
     this.#gutter = options.document ? new PromptLineGutter(this.element) : null;
     this.#applyAppearance();
     this.#stopAppearance = options.appearance.subscribeAppearance(() => this.#applyAppearance());
@@ -48254,6 +48254,7 @@ var SugarPromptEditor = class {
   /** Preserve the native document and history when the host moves the same field to another presentation. */
   /** Announce the editor under the title its node has now. */
   setLabel(label2) {
+    this.#fieldSize?.setLabel(label2);
     const content2 = this.element.querySelector(".cm-content");
     if (content2 && content2.getAttribute("aria-label") !== label2)
       content2.setAttribute("aria-label", label2);
@@ -48262,6 +48263,7 @@ var SugarPromptEditor = class {
     const parent = textarea.parentElement;
     if (!parent || parent === this.element.parentElement) return;
     relocateControl(this.element, parent, textarea);
+    this.#fieldSize?.placed();
   }
   /**
    * Continue where a person was typing in the native textarea this editor is replacing.
@@ -48382,6 +48384,7 @@ var SugarPromptEditor = class {
   dispose() {
     if (this.#disposed) return;
     this.#disposed = true;
+    this.#fieldSize?.dispose();
     this.#readiness.dispose();
     this.#admission.dispose();
     this.#stopAppearance();
@@ -48531,19 +48534,7 @@ var SugarPromptEditor = class {
   /** Preserve native CSS-local geometry under both Comfy canvas transforms and ordinary masonry layout. */
   #layout(metrics) {
     if (this.#disposed) return;
-    if (this.#options.document) {
-      this.#readiness.publish(metrics.viewportWidth);
-      return;
-    }
-    const height = Math.max(
-      128,
-      Math.min(320, Math.ceil(metrics.contentHeight + metrics.outerPadding))
-    );
-    if (this.#allocatedHeight !== height) {
-      this.#allocatedHeight = height;
-      this.element.style.height = `${String(height)}px`;
-      this.#options.layout(height);
-    }
+    this.#fieldSize?.measure(metrics.contentHeight + metrics.outerPadding);
     this.#readiness.publish(metrics.viewportWidth);
   }
 };

@@ -24,6 +24,7 @@ import type { WorkflowOutputItem } from '../../execution/domain/WorkflowOutput.j
 import type { ImageDimensions } from '../../execution/domain/WorkflowOutput.js';
 import { canvasBatchLayout } from './CanvasBatchLayout.js';
 import type { CanvasCommand } from '../domain/CanvasViewPort.js';
+import type { CanvasImageFrame } from '../domain/CanvasImageResource.js';
 
 export interface CanvasOverviewCell {
   readonly key: string;
@@ -31,9 +32,19 @@ export interface CanvasOverviewCell {
   readonly label: string;
   readonly item: WorkflowOutputItem | null;
   readonly preview: boolean;
-  readonly availability?: 'pending' | 'missing' | 'failed' | 'cancelled';
+  readonly availability?: 'pending' | 'missing' | 'failed' | 'cancelled' | 'incomplete';
+  /** A scene slot may be reused by later stages of this prompt only. */
+  readonly sceneRunOrder?: number | null;
   /** The scene a cell of the every-scene overview opens. */
   readonly scene?: string;
+}
+
+/** Match an outgoing image in the same scoped scene slot and prompt. */
+export function canvasSceneHandoff(
+  cell: CanvasOverviewCell,
+  frame: CanvasImageFrame<unknown> | null | undefined,
+): boolean {
+  return cell.scene !== undefined && !!frame && cell.sceneRunOrder === frame.runOrder;
 }
 
 /** Open the scene of an every-scene overview cell; other cells select their own image. */
@@ -177,9 +188,13 @@ export function canvasOverviewWindow(
             output.provenance.runOrder >= (entry.preview?.runOrder ?? catalog.result.runOrder),
         );
         const availability =
-          preview || item
-            ? undefined
-            : (entry.sceneEmptyReason ?? (running && !returned ? 'pending' : 'missing'));
+          entry.sceneEmptyReason === 'failed' ||
+          entry.sceneEmptyReason === 'cancelled' ||
+          entry.sceneEmptyReason === 'incomplete'
+            ? entry.sceneEmptyReason
+            : preview || item
+              ? undefined
+              : (entry.sceneEmptyReason ?? (running && !returned ? 'pending' : 'missing'));
         const selection = Object.freeze({
           sourceId: preview ? entry.source.id : (item?.provenance.sourceId ?? entry.source.id),
           batchIndex: index,
@@ -187,7 +202,15 @@ export function canvasOverviewWindow(
         cells.push(
           Object.freeze({
             key: JSON.stringify(
-              entry.scene === undefined ? [selection.sourceId, index] : ['scene', entry.scene],
+              entry.scene === undefined
+                ? [selection.sourceId, index]
+                : [
+                    'scene',
+                    catalog.sessionId,
+                    catalog.generation,
+                    catalog.result.scenes?.id,
+                    entry.scene,
+                  ],
             ),
             selection,
             label:
@@ -197,7 +220,12 @@ export function canvasOverviewWindow(
             item,
             preview,
             ...(availability ? { availability } : {}),
-            ...(entry.scene === undefined ? {} : { scene: entry.scene }),
+            ...(entry.scene === undefined
+              ? {}
+              : {
+                  scene: entry.scene,
+                  sceneRunOrder: entry.preview?.runOrder ?? item?.provenance.runOrder ?? null,
+                }),
           }),
         );
       }
@@ -221,13 +249,21 @@ export function canvasOverviewWindow(
   });
 }
 
+/** Keep the last good frame visibly distinct from a successful result after an interruption. */
+export function canvasSceneNotice(cell: CanvasOverviewCell): string {
+  if (cell.availability === 'failed') return 'Generation failed.';
+  if (cell.availability === 'cancelled') return 'Generation cancelled.';
+  if (cell.availability === 'incomplete') return 'Final image missing.';
+  return '';
+}
+
 /** Explain an unpainted cell consistently in both presenters. */
 export function canvasOverviewCellStatus(cell: CanvasOverviewCell): string {
   if (cell.item?.unavailable) return cell.item.unavailable.message;
+  const notice = canvasSceneNotice(cell);
+  if (notice) return notice;
   if (cell.preview) return 'Waiting for preview.';
   if (cell.availability === 'pending') return 'Waiting for this image.';
-  if (cell.availability === 'failed') return 'Generation failed.';
-  if (cell.availability === 'cancelled') return 'Generation cancelled.';
   if (!cell.item) return 'This image is missing.';
   if (cell.item.mediaKind === 'unsupported') return 'This media format is unsupported.';
   return cell.item.mediaKind === 'image' ? '' : 'Select to open this media.';

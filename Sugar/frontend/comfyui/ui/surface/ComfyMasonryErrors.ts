@@ -17,31 +17,11 @@
 import { HostSurfaceObserver } from '../core/HostSurfaceObserver.js';
 import { raiseHostSurface } from '../menus/FloatingSurface.js';
 import { hostComfyStore } from '../core/ComfyPiniaStores.js';
+import { comfyErrorDetails } from '../core/ComfyErrorDetails.js';
 import { ConfirmDialog } from '../dialogs/ConfirmDialog.js';
 import { isRecord } from '../types/common.js';
 
 const overlaySelector = '[data-testid="error-overlay"]';
-
-/** Display only diagnostic fields. Execution inputs can include the entire workflow. */
-function diagnostic(value: unknown): string[] {
-  if (!isRecord(value)) return [];
-  const lines: string[] = [];
-  if (typeof value.prompt_id === 'string') lines.push('Job ' + value.prompt_id);
-  if (typeof value.node_id === 'string' || typeof value.node_id === 'number')
-    lines.push('Node ' + String(value.node_id));
-  for (const item of [
-    value.node_type,
-    value.exception_type,
-    value.exception_message,
-    value.message,
-    value.details,
-  ]) {
-    if (typeof item === 'string' && item.trim()) lines.push(item);
-  }
-  if (Array.isArray(value.traceback))
-    for (const line of value.traceback) if (typeof line === 'string') lines.push(line);
-  return lines;
-}
 
 /** Read and dismiss the same graph even if the active tab changes while the dialog opens. */
 function currentErrors(document: Document) {
@@ -62,7 +42,7 @@ function currentErrors(document: Document) {
     )
       return null;
     return {
-      message: details(
+      message: comfyErrorDetails(
         errors.executionErrorFor(id),
         errors.promptErrorFor(id),
         errors.nodeErrorsFor(id),
@@ -73,24 +53,15 @@ function currentErrors(document: Document) {
     };
   }
   return {
-    message: details(errors.lastExecutionError, errors.lastPromptError, errors.lastNodeErrors),
+    message: comfyErrorDetails(
+      errors.lastExecutionError,
+      errors.lastPromptError,
+      errors.lastNodeErrors,
+    ),
     dismiss: () => {
       if (typeof errors.dismissErrorOverlay === 'function') errors.dismissErrorOverlay();
     },
   };
-}
-
-/** Capture the same active run as the host overlay, including submission validation errors. */
-function details(execution: unknown, prompt: unknown, nodes: unknown): string[] {
-  const lines = [...diagnostic(execution), ...diagnostic(prompt)];
-  if (isRecord(nodes)) {
-    for (const [id, node] of Object.entries(nodes)) {
-      if (!isRecord(node) || !Array.isArray(node.errors)) continue;
-      const details = node.errors.flatMap(diagnostic);
-      if (details.length) lines.push('Node ' + id, ...details);
-    }
-  }
-  return lines;
 }
 
 /** Lease the native details button only for the lifetime of the panel constraint. */

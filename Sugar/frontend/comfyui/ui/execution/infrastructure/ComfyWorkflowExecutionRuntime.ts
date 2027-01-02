@@ -18,7 +18,12 @@
 import type { WorkflowFileIntent } from '../../core/file_drag/DraggedFiles.js';
 import { ComfyUserFiles } from '../../core/user_files/ComfyUserFileTransport.js';
 import { ComfyQueuePresses } from './ComfyQueuePresses.js';
-import { ComfyWorkflowScenePrompts, type ComfySceneApp } from './ComfyWorkflowScenePrompts.js';
+import { ComfySceneFailures, type SceneFailureHost } from './ComfySceneFailures.js';
+import {
+  ComfyWorkflowScenePrompts,
+  type ComfySceneApp,
+  type ComfyPromptOrder,
+} from './ComfyWorkflowScenePrompts.js';
 import { WildcardLibrary } from '../../wildcards/application/WildcardLibrary.js';
 import {
   ComfyWildcardFiles,
@@ -70,6 +75,7 @@ import type { WorkflowGenerationEvent } from '../domain/WorkflowGenerationEvent.
 import type { WorkflowRun } from '../domain/WorkflowRun.js';
 
 export interface ComfyWorkflowExecutionRuntimeOptions {
+  readonly sceneFailureHost?: SceneFailureHost;
   readonly app: unknown;
   readonly api: unknown;
   readonly logger: Pick<Console, 'error' | 'warn'>;
@@ -79,11 +85,12 @@ export interface ComfyWorkflowExecutionRuntimeOptions {
   readonly previewUrls: CubePreviewUrlPort;
   readonly previewVisibility: CubePreviewVisibilityPort;
   /** Tell the user why a run was not queued, through the product's notification owner. */
-  readonly notify?: (severity: 'error', title: string, message: string) => void;
+  readonly notify?: (severity: 'error' | 'warn', title: string, message: string) => void;
   /** Create a ComfyUI node outside every graph, or null when ComfyUI cannot. */
   readonly createNode: (type: string) => ComfyNode | null;
   /** Whether a queued run has its prompts' wildcards resolved; when false they run as written. */
   readonly resolveWildcards: () => boolean;
+  readonly promptOrder?: ComfyPromptOrder;
 }
 
 /** Supply one result/session authority to all views and one observer to the existing queue bridge. */
@@ -100,6 +107,7 @@ export class ComfyWorkflowExecutionRuntime {
   readonly presses = new ComfyQueuePresses(() => this.options.app);
   /** Split constructed prompts into one prompt per authored prompt scene. */
   readonly scenes: ComfyWorkflowScenePrompts;
+  readonly sceneFailures: ComfySceneFailures;
   /** The user's wildcard folder: its files, its catalog for editors and its candidates. */
   readonly wildcardFiles: ComfyWildcardFiles;
   readonly wildcardLibrary: WildcardLibrary;
@@ -139,6 +147,12 @@ export class ComfyWorkflowExecutionRuntime {
 
   /** Construct pure owners immediately and defer public-host capability access until extension setup. */
   constructor(private readonly options: ComfyWorkflowExecutionRuntimeOptions) {
+    this.sceneFailures = new ComfySceneFailures(
+      this.#runs,
+      this.presses,
+      options.logger,
+      options.sceneFailureHost,
+    );
     this.#generation = new WorkflowGenerationEvents((error) =>
       options.logger.error('SugarCubes generation lifecycle consumer failed.', { error }),
     );
@@ -180,6 +194,8 @@ export class ComfyWorkflowExecutionRuntime {
       this.#contexts,
       { pushToast: (severity, title, message) => options.notify?.(severity, title, message) },
       this.presses,
+      undefined,
+      options.promptOrder,
     );
     const account = new ComfyUserFiles<WildcardApiResponse>(() => options.api);
     this.wildcardFiles = new ComfyWildcardFiles((path, init) => account.fetch(path, init));
@@ -228,6 +244,8 @@ export class ComfyWorkflowExecutionRuntime {
         results: this.results,
         ingestor: this.#ingestor,
         logger: this.options.logger,
+        unsuccessful: (run, status, entry) =>
+          this.sceneFailures.recovered(run.promptId, status, entry),
       });
       this.#history = history;
       const queue = new ComfyWorkflowQueueReconciler({
@@ -266,12 +284,14 @@ export class ComfyWorkflowExecutionRuntime {
         preview: (source, blob) => this.previews.deliver(source, blob),
         connection: (connected) => this.#setConnected(connected),
         reconnect: () => history.reconnect(),
+        unsuccessful: (id, status, event) => this.sceneFailures.execution(id, status, event),
         queue: (remaining) => queue.remaining(remaining),
       });
       this.#lifecycle.install();
       this.#loads.install();
       this.#construction.install();
       adapter.install();
+      this.sceneFailures.install();
       this.#events.install();
       this.#installed = true;
     } catch (error: unknown) {
@@ -431,6 +451,7 @@ export class ComfyWorkflowExecutionRuntime {
     this.#disposed = true;
     this.#installed = false;
     this.#events?.dispose();
+    this.sceneFailures.dispose();
     this.progress.dispose();
     this.#construction?.dispose();
     this.#loads?.dispose();
@@ -466,7 +487,14 @@ export class ComfyWorkflowExecutionRuntime {
 export function createComfyWorkflowExecutionRuntime(
   options: Pick<
     ComfyWorkflowExecutionRuntimeOptions,
-    'app' | 'api' | 'logger' | 'notify' | 'createNode' | 'resolveWildcards'
+    | 'app'
+    | 'api'
+    | 'logger'
+    | 'notify'
+    | 'createNode'
+    | 'resolveWildcards'
+    | 'promptOrder'
+    | 'sceneFailureHost'
   >,
 ): ComfyWorkflowExecutionRuntime {
   return new ComfyWorkflowExecutionRuntime({

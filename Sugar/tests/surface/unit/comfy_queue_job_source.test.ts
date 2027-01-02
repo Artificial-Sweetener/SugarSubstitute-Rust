@@ -173,20 +173,25 @@ test('a queue signal reads once for the source it reaches, and a replaced source
   await settle();
   expect(old.listening()).toBe(6);
 
-  for (const signal of [
-    'status',
-    'execution_start',
-    'execution_success',
-    'execution_error',
-    'execution_interrupted',
-    'reconnected',
-  ]) {
-    old.asked.length = 0;
-    old.raise(signal);
-    await settle();
-    expect(old.asked.filter((route) => route === ACTIVE)).toHaveLength(1);
+  jest.useFakeTimers();
+  try {
+    for (const signal of [
+      'status',
+      'execution_start',
+      'execution_success',
+      'execution_error',
+      'execution_interrupted',
+      'reconnected',
+    ]) {
+      old.asked.length = 0;
+      old.raise(signal);
+      jest.advanceTimersByTime(100);
+      await settle();
+      expect(old.asked.filter((route) => route === ACTIVE)).toHaveLength(1);
+    }
+  } finally {
+    jest.useRealTimers();
   }
-
   stopFirst();
   expect(old.listening()).toBe(6);
   stopSecondListener();
@@ -336,4 +341,33 @@ test('the empty status ComfyUI sends when its connection closes asks nothing of 
   expect(host.asked.length).toBeGreaterThan(asked);
   expect(diagnose).not.toHaveBeenCalled();
   stop();
+});
+
+test('a burst of scene events reads immediately and settles the latest count without continuing after disposal', async () => {
+  jest.useFakeTimers();
+  try {
+    const host = comfy({ [ACTIVE]: { jobs: [] }, [HISTORY]: { jobs: [] } });
+    const source = new ComfyQueueJobSource(host.api, jest.fn());
+    const stop = source.subscribe(() => {});
+    await settle();
+    host.asked.length = 0;
+    for (let index = 0; index < 100; index++) {
+      host.raise('status');
+      await settle();
+    }
+    expect(host.asked).toEqual([ACTIVE, HISTORY]);
+    host.routes[ACTIVE] = { jobs: [{ id: 'last', status: 'pending' }] };
+    host.routes['/queue'] = { queue_running: [], queue_pending: [[100, 'last', {}, {}]] };
+    jest.advanceTimersByTime(100);
+    await settle();
+    expect(source.snapshot.jobs.map((job) => job.id)).toEqual(['last']);
+    expect(host.asked).toEqual([ACTIVE, HISTORY, ACTIVE, HISTORY, '/queue']);
+    host.raise('execution_success');
+    stop();
+    jest.advanceTimersByTime(100);
+    await settle();
+    expect(host.asked).toHaveLength(5);
+  } finally {
+    jest.useRealTimers();
+  }
 });

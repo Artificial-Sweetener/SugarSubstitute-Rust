@@ -23,26 +23,51 @@ import { isRecord } from '../../types/common.js';
  * scene's text for a scene run, or a text with its wildcards resolved. Only whole widget values
  * equal to a mapped text change. A serialized Cube holds a prompt on its face and in its
  * definition, as ordered `widgets_values`, as the host's own by-name copy where it saves one, and
- * as SugarCubes' named widget values, and every one
- * of them is replaced. The workflow passed in is never modified.
+ * as SugarCubes' named widget values. Only the branches holding changed values are copied.
+ * The downstream input projector detaches any payload it edits.
  */
-export function workflowWithPromptTexts(workflow, texts) {
-    const replaced = (item) => typeof item === 'string' ? (texts.get(item) ?? item) : item;
-    const rewrite = (value, depth) => {
-        if (depth > 64)
-            return value;
-        if (Array.isArray(value))
-            return value.map((entry) => rewrite(entry, depth + 1));
-        if (!isRecord(value))
-            return value;
-        const copy = {};
-        for (const [key, entry] of Object.entries(value))
-            copy[key] = isOrderedWidgetEntry(key, entry)
-                ? entry.map(replaced)
-                : (key === 'sugarcubes_widget_values' && isRecord(entry)) || isNamedWidgetEntry(key, entry)
-                    ? Object.fromEntries(Object.entries(entry).map(([name, item]) => [name, replaced(item)]))
-                    : rewrite(entry, depth + 1);
-        return copy;
+export function workflowWithPromptTexts(workflow, texts, index) {
+    if (!texts.size || !isRecord(workflow))
+        return workflow;
+    let rewrite = index?.get(workflow);
+    if (rewrite === undefined) {
+        rewrite = indexWidgetTexts(workflow, 0, false);
+        index?.set(workflow, rewrite);
+    }
+    return rewrite ? rewrite(texts) : workflow;
+}
+/** Index every string widget once, including values the first scene leaves unchanged. */
+function indexWidgetTexts(value, depth, widgets) {
+    if (!widgets && depth > 64)
+        return null;
+    const branches = new Map();
+    for (const [key, entry] of Object.entries(value)) {
+        if (widgets) {
+            if (typeof entry === 'string')
+                branches.set(key, (texts) => texts.get(entry) ?? entry);
+        }
+        else if (isRecord(entry)) {
+            const child = indexWidgetTexts(entry, depth + 1, isOrderedWidgetEntry(key, entry) ||
+                isNamedWidgetEntry(key, entry) ||
+                key === 'sugarcubes_widget_values');
+            if (child)
+                branches.set(key, child);
+        }
+    }
+    if (!branches.size)
+        return null;
+    return (texts) => {
+        let copy;
+        for (const [key, replace] of branches) {
+            const next = replace(texts);
+            if (next === value[key])
+                continue;
+            copy ??= Array.isArray(value) ? value.slice() : { ...value };
+            if (Array.isArray(copy))
+                copy[Number(key)] = next;
+            else
+                copy[key] = next;
+        }
+        return copy ?? value;
     };
-    return texts.size ? rewrite(workflow, 0) : workflow;
 }

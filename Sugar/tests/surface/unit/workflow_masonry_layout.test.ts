@@ -204,6 +204,49 @@ describe('workflow masonry sections', () => {
     expect(result.height).toBe(132);
   });
 
+  test('resizes only changed grids and shifts later runs by their actual height delta', () => {
+    const sections = [
+      { id: 'before', cards: [{ id: 'fixed', height: 80 }] },
+      {
+        id: 'active',
+        cards: [
+          { id: 'left', height: 120 },
+          { id: 'right', height: 100 },
+          { id: 'prompt', height: 140, columnSpan: 2 },
+          { id: 'neighbor', height: 60 },
+        ],
+      },
+      { id: 'after', cards: [{ id: 'last', height: 80 }] },
+    ];
+    const options = { availableWidth: 840, minimumColumnWidth: 400, gap: 8 };
+    const layout = computeWorkflowMasonry(sections, options);
+    const partial = layout.resize(new Map([['right', 110]]));
+    expect(partial.sections.map(({ id }) => id)).toEqual(['active']);
+    expect(partial.height).toBe(layout.height);
+    for (const height of [310, 130, 220]) {
+      const changes = layout.resize(
+        new Map([
+          ['prompt', height],
+          ['right', 150],
+        ]),
+      );
+      const full = computeWorkflowMasonry(
+        sections.map((section) => ({
+          ...section,
+          cards: section.cards.map((card) => ({
+            ...card,
+            height: card.id === 'right' ? 150 : card.id === 'prompt' ? height : card.height,
+          })),
+        })),
+        options,
+      );
+      expect(changes.sections).toEqual(full.sections.slice(1));
+      expect(changes.placements).toEqual(full.placements.slice(1));
+      expect(changes.height).toBe(full.height);
+      expect(layout.resize(new Map([['prompt', height]])).placements).toEqual([]);
+    }
+  });
+
   test('clamps spans in narrow viewports and handles empty sections', () => {
     const result = computeWorkflowMasonry(
       [

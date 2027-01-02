@@ -23,6 +23,8 @@ import { ACTIVE_COMFY_JOBS, FINISHED_COMFY_JOBS, comfyJobPath } from './ComfyJob
 import { comfyFileViewPath } from '../../../core/ComfyFileView.js';
 import { isRecord } from '../../../types/common.js';
 import { NO_QUEUE_PROGRESS, } from './GenerationQueueRows.js';
+/** Refresh the queue badge promptly, but do not read all jobs for every event of a scene burst. */
+const SIGNAL_INTERVAL_MS = 100;
 /** ComfyUI's events after which its job lists may have changed. */
 const REFRESH_EVENTS = [
     'status',
@@ -55,12 +57,31 @@ export class ComfyQueueJobSource {
     urls;
     #names = new Map();
     #listeners = new Set();
+    #lastSignalRead = -Infinity;
+    #scheduled = null;
     #onRefresh = (event) => {
         // ComfyUI sends an empty status when its connection closes; the reconnection asks again.
         if (event.type === 'status' && 'detail' in event && event.detail === null)
             return;
-        void this.refresh();
+        if (this.#scheduled !== null)
+            return;
+        const wait = this.#lastSignalRead + SIGNAL_INTERVAL_MS - performance.now();
+        if (wait <= 0)
+            this.#readSignal();
+        else
+            this.#scheduled = setTimeout(() => this.#readSignal(), wait);
     };
+    #readSignal() {
+        this.#scheduled = null;
+        this.#lastSignalRead = performance.now();
+        void this.refresh();
+    }
+    #cancelSignal() {
+        if (this.#scheduled !== null)
+            clearTimeout(this.#scheduled);
+        this.#scheduled = null;
+        this.#lastSignalRead = -Infinity;
+    }
     #eventApi;
     #jobs = [];
     #preview = null;
@@ -70,6 +91,7 @@ export class ComfyQueueJobSource {
     #again = false;
     #started = false;
     #listed = false;
+    #workflowNamesVisible = true;
     /** Project node names when the running workflow is present in the page. */
     constructor(api, diagnose, progress = null, nodeName = () => null, urls = URL) {
         this.api = api;
@@ -125,6 +147,7 @@ export class ComfyQueueJobSource {
             if (this.#listeners.size > 0 || !this.#started)
                 return;
             this.#started = false;
+            this.#cancelSignal();
             for (const type of REFRESH_EVENTS)
                 this.#eventApi.removeEventListener(type, this.#onRefresh);
             this.#stopReconnections?.();
@@ -134,8 +157,18 @@ export class ComfyQueueJobSource {
             this.#forgetPreview();
         };
     }
+    /** A badge needs only job statuses. Fetch the workflow names when a list becomes visible. */
+    setWorkflowNamesVisible(visible) {
+        if (visible === this.#workflowNamesVisible)
+            return;
+        this.#workflowNamesVisible = visible;
+        if (visible && this.#started && this.#jobs.some((job) => !this.#names.has(job.id)))
+            void this.refresh();
+    }
     /** Read ComfyUI's jobs again; overlapping requests collapse into one further read. */
     refresh() {
+        if (this.#scheduled !== null)
+            this.#cancelSignal();
         if (this.#reading) {
             this.#again = true;
             return this.#reading;
@@ -153,7 +186,8 @@ export class ComfyQueueJobSource {
                     this.#list(FINISHED_COMFY_JOBS),
                 ]);
                 const records = [...active, ...history];
-                await this.#learnNames(records);
+                if (this.#workflowNamesVisible)
+                    await this.#learnNames(records);
                 this.#jobs = records.flatMap((record) => this.#job(record));
                 this.#listed = true;
                 this.#publish();

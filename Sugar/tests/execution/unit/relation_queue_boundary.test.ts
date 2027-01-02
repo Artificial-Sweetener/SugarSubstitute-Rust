@@ -29,7 +29,8 @@ test.each([true, false])(
       };
     const bridge = new ComfyPromptQueueBridge({
       api,
-      prepare: () => {
+      prepare: (_payload, route) => {
+        expect(route).toBe(direct ? 'cube' : 'native');
         order.push('relations');
         return { effective: 42 };
       },

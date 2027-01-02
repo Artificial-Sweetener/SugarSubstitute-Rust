@@ -131,19 +131,12 @@ export function analyzeWorkflowScenes(input: WorkflowSceneInput): WorkflowSceneA
         });
       }),
     ),
-    invalid = Object.freeze(
-      diagnostics
-        .filter((item) => item.orphanKeys.length || item.duplicateKeys.length)
-        .map((item) => item.promptId),
-    ),
     generation: WorkflowSceneGeneration = Object.freeze(
       !authority
         ? { status: 'no-authority' }
         : !scenes.length
           ? { status: 'no-scenes' }
-          : invalid.length
-            ? { status: 'invalid-scenes', promptIds: invalid }
-            : { status: 'ready' },
+          : { status: 'ready' },
     );
   return Object.freeze({
     revision,

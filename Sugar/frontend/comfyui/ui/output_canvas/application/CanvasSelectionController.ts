@@ -17,10 +17,7 @@
 
 import type { OutputSourceId } from '../../execution/domain/ExecutionIdentity.js';
 import type { WorkflowPreview } from '../../execution/domain/WorkflowPreview.js';
-import type {
-  WorkflowSceneResult,
-  WorkflowSceneResults,
-} from '../../execution/domain/WorkflowResultSession.js';
+import type { WorkflowSceneResults } from '../../execution/domain/WorkflowResultSession.js';
 import type { CanvasCatalogSnapshot } from '../domain/CanvasCatalog.js';
 import { resolveCanvasReveal } from '../domain/CanvasReveal.js';
 import type { WorkflowSubmissionOrderSource } from '../../execution/domain/WorkflowSubmission.js';
@@ -34,6 +31,7 @@ import {
   canvasSelectedItem,
   canvasAvailableSelection,
   canvasItemSelection,
+  canvasSceneOpening,
   canvasBatchGridCatalog,
 } from './CanvasContentSelection.js';
 
@@ -66,7 +64,7 @@ function autoCandidate(catalog: CanvasCatalogSnapshot): Candidate | null {
     for (const item of entry.items) {
       const frontier: Frontier = [
         item.provenance.runOrder,
-        entry.source.order,
+        item.provenance.sourceOrder,
         1,
         item.provenance.revision,
       ];
@@ -79,7 +77,7 @@ function autoCandidate(catalog: CanvasCatalogSnapshot): Candidate | null {
     if (entry.preview) {
       const frontier: Frontier = [
         entry.preview.runOrder,
-        entry.source.order,
+        entry.preview.scene?.sourceOrder ?? entry.source.order,
         0,
         entry.preview.sequence,
       ];
@@ -102,28 +100,6 @@ function receivingPreviews(catalog: CanvasCatalogSnapshot, source: OutputSourceI
 function sceneRun(catalog: CanvasCatalogSnapshot): WorkflowSceneResults | null {
   const run = catalog.result.scenes;
   return run && run.scenes.length > 1 ? run : null;
-}
-
-/** Open one scene at its first source's first image, or its batch grid when that has several. */
-function sceneOpening(
-  catalog: CanvasCatalogSnapshot,
-  scene: WorkflowSceneResult,
-  running: boolean,
-): { selection: CanvasSelection; mode: CanvasViewState['mode'] } | null {
-  const outputs = new Map(scene.outputs.map((output) => [output.source.id, output]));
-  for (const source of [...catalog.sources].sort((a, b) => a.order - b.order)) {
-    const output = outputs.get(source.id);
-    const item = output?.items[0];
-    if (output && item)
-      return {
-        selection: { sourceId: source.id, batchIndex: item.batchIndex },
-        mode: output.batchCount > 1 ? 'overview' : 'image',
-      };
-  }
-  const preview = running ? catalog.result.preview : null;
-  return preview
-    ? { selection: { sourceId: preview.sourceId, batchIndex: 0 }, mode: 'image' }
-    : null;
 }
 
 /** Keep per-view selection policy separate from immutable registry storage and result ingestion. */
@@ -161,10 +137,18 @@ export class CanvasSelectionController {
     const scenes = sceneRun(catalog);
     if (!scenes && state.scene !== null)
       state = this.views.update(viewId, (current) => ({ ...current, scene: null }));
-    const automatic = canvasOutputCatalog(catalog.result, catalog.sources);
+    const automatic = catalog.sceneOverview
+      ? catalog
+      : canvasOutputCatalog(catalog.result, catalog.sources);
     const candidate = autoCandidate(automatic);
     if (candidate && candidate.frontier[0] > cursor.presentedRun) {
+      if (scenes && state.selection && candidate.frontier[0] < catalog.result.runOrder)
+        return state;
       cursor.presentedRun = candidate.frontier[0];
+      if (scenes) {
+        cursor.frontier = candidate.frontier;
+        return this.#followScenes(viewId, state, candidate.selection);
+      }
       cursor.frontier = null;
       state = this.views.update(viewId, (current) => ({
         ...current,
@@ -197,17 +181,7 @@ export class CanvasSelectionController {
     // An older run can remain visible, but cannot displace the frontier after a new run begins.
     if (state.selection && candidate.frontier[0] < catalog.result.runOrder) return state;
     cursor.frontier = candidate.frontier;
-    // A scene run opens on every scene together, as Substitute's scene overview did.
-    if (scenes) {
-      if (state.scene === null && state.mode === 'overview') return state;
-      return this.views.update(viewId, (current) => ({
-        ...current,
-        selection: candidate.selection,
-        scene: null,
-        mode: 'overview',
-        sourcePreview: true,
-      }));
-    }
+    if (scenes) return this.#followScenes(viewId, state, candidate.selection);
     const batch = canvasBatchGridCatalog(automatic, candidate.selection, true);
     const multiplePositions = batch.entries[0]?.items.some((item) => item.batchIndex > 0);
     const mode = multiplePositions ? 'overview' : 'image';
@@ -291,7 +265,7 @@ export class CanvasSelectionController {
           return true;
         }
         const scene = run.scenes.find((entry) => entry.key === command.scene);
-        const opening = scene ? sceneOpening(catalog, scene, run.running === scene.key) : null;
+        const opening = scene ? canvasSceneOpening(catalog, scene) : null;
         if (!scene || !opening) return true;
         this.views.update(viewId, (current) => ({
           ...current,
@@ -387,9 +361,37 @@ export class CanvasSelectionController {
       follow: 'auto',
       sourcePreview: true,
       comparison: null,
-      mode: 'image',
+      mode: sceneRun(catalog) ? 'overview' : 'image',
+      scene: null,
     }));
     this.reconcile(viewId, catalog);
+  }
+
+  /** Publish All in one transition. Each new scene prompt must leave its siblings mounted. */
+  #followScenes(
+    viewId: CanvasViewId,
+    state: CanvasViewState,
+    selection: CanvasSelection,
+  ): CanvasViewState {
+    if (
+      state.follow === 'auto' &&
+      state.mode === 'overview' &&
+      state.scene === null &&
+      state.sourcePreview &&
+      !state.comparison &&
+      state.selection?.sourceId === selection.sourceId &&
+      state.selection.batchIndex === selection.batchIndex
+    )
+      return state;
+    return this.views.update(viewId, (current) => ({
+      ...current,
+      follow: 'auto',
+      mode: 'overview',
+      scene: null,
+      selection,
+      sourcePreview: true,
+      comparison: null,
+    }));
   }
 
   /** Hold deliberate content navigation for the current output session. */
@@ -443,13 +445,19 @@ export class CanvasSelectionController {
     const hasInterest = allScenes
       ? catalog.entries.some((entry) => entry.preview?.sourceId === source)
       : state.selection?.sourceId === source &&
-        catalog.entries.some((entry) => entry.source.id === source);
+        catalog.entries.some(
+          (entry) =>
+            entry.source.id === source &&
+            (state.scene === null || entry.preview?.sourceId === source),
+        );
     return (
       state.sessionId === catalog.sessionId &&
       this.#cursors.get(viewId)?.generation === catalog.generation &&
       (state.mode === 'image' ||
         (state.mode === 'overview' &&
-          (catalog.result.runStatus === 'running' || catalog.result.runStatus === 'queued'))) &&
+          (allScenes ||
+            catalog.result.runStatus === 'running' ||
+            catalog.result.runStatus === 'queued'))) &&
       state.comparison === null &&
       state.sourcePreview &&
       (state.mode === 'overview' || state.selection?.batchIndex === 0) &&

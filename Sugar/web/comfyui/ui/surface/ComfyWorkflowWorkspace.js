@@ -63,6 +63,7 @@ export class ComfyWorkflowWorkspace {
             const value = read ? read(OUTPUT_CANVAS_VISIBLE_SETTING, true) : true;
             return typeof value === 'boolean' ? value : true;
         }, {
+            savedPath: (sessionId) => savedWorkflowPath(options.execution.workflowDocuments.readHostWorkflow(sessionId)),
             opensInMasonry: (sessionId) => workflowOpensInMasonry(options.execution.workflowDocuments.readStoredWorkflow(sessionId)),
             recordView: (view) => this.changeTracker.recordView(view),
         }, logger);
@@ -97,6 +98,8 @@ export class ComfyWorkflowWorkspace {
             })
             : null;
     }
+    /** Bind a prompt to the workflow that owns its rendered field. */
+    promptHeight = (field) => this.#presentation.promptHeight(field);
     /** Register view restoration before consumers react to workflow activation. */
     setup() {
         try {

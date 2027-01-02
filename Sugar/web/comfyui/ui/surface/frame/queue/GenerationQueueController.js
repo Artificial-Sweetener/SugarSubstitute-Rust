@@ -160,8 +160,10 @@ export class GenerationQueueController {
             return;
         event.preventDefault();
         event.stopImmediatePropagation();
-        if (this.#flyout.open)
+        if (this.#flyout.open) {
             this.#flyout.hide();
+            this.#render();
+        }
         else
             this.#openFlyout(button);
     };
@@ -174,6 +176,7 @@ export class GenerationQueueController {
         event.preventDefault();
         event.stopImmediatePropagation();
         this.#flyout.hide();
+        this.#render();
         this.#menu.open({
             label: 'Generation queue',
             anchor: { kind: 'below', bounds: button.getBoundingClientRect() },
@@ -187,7 +190,7 @@ export class GenerationQueueController {
         return event.target.closest(BUTTON);
     }
     #openFlyout(button) {
-        this.#flyout.show(button, () => undefined);
+        this.#flyout.show(button, () => this.#render());
         applyOwnedTheme(this.#flyoutView.element, this.#dark);
         this.#render();
     }
@@ -198,6 +201,7 @@ export class GenerationQueueController {
         const host = findGenerationQueueDock(this.options.document);
         if (!host) {
             this.#panelView.element.remove();
+            this.#render();
             return;
         }
         this.#flyout.hide();
@@ -210,10 +214,19 @@ export class GenerationQueueController {
         if (this.#disposed)
             return;
         const snapshot = this.#source.snapshot;
-        const view = { ...this.#view, currentWorkflowId: this.#actions.currentWorkflowId };
+        const visible = this.#flyout.open || this.#panelView.element.isConnected;
+        this.#source.setWorkflowNamesVisible(visible);
         const pending = pendingJobCount(snapshot.jobs);
         if (this.#source.listed)
             this.options.showPending(pending);
+        if (visible)
+            this.#renderRows(snapshot, pending);
+        // A job that started or left while it was being dragged is no longer the person's to move.
+        for (const reorder of this.#reorders)
+            reorder.reconcile();
+    }
+    #renderRows(snapshot, pending) {
+        const view = { ...this.#view, currentWorkflowId: this.#actions.currentWorkflowId };
         const details = new Map(snapshot.jobs.map((job) => [job.id, describe(job)]));
         const narrowed = view.tab !== 'all' || view.workflow !== 'all' || view.search.trim().length > 0;
         const summary = queueSummary(snapshot.jobs);
@@ -234,9 +247,6 @@ export class GenerationQueueController {
                 narrowed,
                 details,
             });
-        // A job that started or left while it was being dragged is no longer the person's to move.
-        for (const reorder of this.#reorders)
-            reorder.reconcile();
     }
     /** Read a node's title from the graph on the page, which is the one that was queued. */
     #nodeName(id) {

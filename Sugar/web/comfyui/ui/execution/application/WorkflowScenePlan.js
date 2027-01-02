@@ -564,8 +564,8 @@ function parseScenes(source, enabled = true) {
 }
 
 // frontend/sugarprompt/core/src/scenes/context.ts
-function materializeScenePrompt(universalText, sceneText2) {
-  const universal = strip(universalText), local = strip(sceneText2);
+function materializeScenePrompt(universalText, sceneText) {
+  const universal = strip(universalText), local = strip(sceneText);
   return joinTrimmedPrompt(universal, local);
 }
 function joinTrimmedPrompt(universal, local) {
@@ -904,10 +904,8 @@ function analyzeWorkflowScenes(input) {
         duplicateKeys: Object.freeze([...duplicateKeys])
       });
     })
-  ), invalid = Object.freeze(
-    diagnostics.filter((item) => item.orphanKeys.length || item.duplicateKeys.length).map((item) => item.promptId)
   ), generation = Object.freeze(
-    !authority ? { status: "no-authority" } : !scenes.length ? { status: "no-scenes" } : invalid.length ? { status: "invalid-scenes", promptIds: invalid } : { status: "ready" }
+    !authority ? { status: "no-authority" } : !scenes.length ? { status: "no-scenes" } : { status: "ready" }
   );
   return Object.freeze({
     revision,
@@ -1010,8 +1008,22 @@ function isRecord(value) {
   return typeof value === "object" && value !== null;
 }
 
+// frontend/comfyui/ui/execution/domain/WorkflowScene.ts
+var immutableRuns = /* @__PURE__ */ new WeakSet();
+function freezeWorkflowSceneRun(run) {
+  if (immutableRuns.has(run)) return run;
+  const snapshot = Object.freeze({
+    id: run.id,
+    scenes: Object.freeze(
+      run.scenes.map(({ key, title, order }) => Object.freeze({ key, title, order }))
+    )
+  });
+  immutableRuns.add(snapshot);
+  return snapshot;
+}
+
 // frontend/comfyui/ui/execution/application/WorkflowScenePlan.ts
-function planWorkflowScenes(fields, stackOrder, nodes, runId, only = null) {
+function planWorkflowScenes(fields, stackOrder, nodes, runId, only = null, warn) {
   const stacks = new Set(fields.map((field) => field.stack));
   const analysis = analyzeWorkflowScenes({
     revision: "queue",
@@ -1024,31 +1036,33 @@ function planWorkflowScenes(fields, stackOrder, nodes, runId, only = null) {
       source: field.source
     }))
   });
-  if (analysis.scenes.length <= 1 && only === null) return null;
-  if (analysis.generation.status !== "ready")
-    throw new Error(
-      "Prompt scenes cannot be queued: every scene title must be unique and named by the first positive prompt."
-    );
-  const run = Object.freeze({
-    id: runId,
-    scenes: Object.freeze(
-      analysis.scenes.map(
-        (scene) => Object.freeze({ key: scene.key, title: scene.title, order: scene.order })
-      )
-    )
-  });
-  const documents = fields.filter((field) => field.source !== null).map((field) => ({ field, document: parseScenes(field.source ?? "") }));
+  const duplicates = new Set(analysis.diagnostics.flatMap((item) => item.duplicateKeys));
+  const unmatched = new Set(analysis.diagnostics.flatMap((item) => item.orphanKeys));
+  const ordinary = analysis.scenes.length <= 1 && only === null;
+  if (only !== null && !analysis.scenes.some((scene) => scene.key === only))
+    throw new Error("The chosen prompt scene is no longer in the workflow.");
+  if (duplicates.size || unmatched.size) {
+    const notes = [
+      duplicates.size ? "Repeated titles: " + titles(duplicates) + "." : "",
+      unmatched.size ? "Missing from the first positive prompt: " + titles(unmatched) + "." : "",
+      ordinary ? "Fewer than two distinct scenes were defined there. This runs as one prompt." : "Only the first block for each matching title is used."
+    ];
+    warn?.(notes.filter(Boolean).join(" "));
+  }
+  if (ordinary) return null;
+  const run = freezeWorkflowSceneRun({ id: runId, scenes: analysis.scenes });
+  const documents = fields.flatMap(
+    (field) => field.source === null ? [] : [{ field, textFor: indexSceneText(field.source) }]
+  );
+  const texts = Object.freeze(documents.map(({ field }) => queuedPromptText(field)));
   const scenes = only === null ? run.scenes : run.scenes.filter((scene) => scene.key === only);
-  if (!scenes.length) throw new Error("The chosen prompt scene is no longer in the workflow.");
   return Object.freeze(
     scenes.map((scene) => {
       const copy = { ...nodes };
-      const texts = [];
-      for (const { field, document } of documents) {
+      for (const { field, textFor } of documents) {
         const node = copy[field.node];
         if (!isRecord(node) || !isRecord(node.inputs)) continue;
-        const text = sceneText(document, scene.key);
-        texts.push(queuedPromptText(field));
+        const text = textFor(scene.key);
         copy[field.node] = { ...node, inputs: { ...node.inputs, [field.input]: text } };
       }
       return Object.freeze({
@@ -1067,17 +1081,19 @@ function queuedPromptText(field) {
     drawn: field.undrawn !== null
   };
 }
-function promptTextOfScene(text, key) {
-  return sceneText(parseScenes(text), key);
+function indexSceneText(text) {
+  const { universalText, scenes } = parseScenes(text);
+  const blocks = /* @__PURE__ */ new Map();
+  for (const { marker, text: body } of scenes)
+    if (!marker.duplicate) blocks.set(marker.normalizedKey, body);
+  return (key) => materializeScenePrompt(universalText, blocks.get(key) ?? "");
 }
-function sceneText(document, key) {
-  const block = document.scenes.find(
-    (candidate) => candidate.marker.normalizedKey === key && !candidate.marker.duplicate
-  );
-  return materializeScenePrompt(document.universalText, block?.text ?? "");
+function titles(keys) {
+  const names = [...keys].slice(0, 3).map((name) => name.slice(0, 64)).join(", ");
+  return keys.size > 3 ? names + " and " + String(keys.size - 3) + " more" : names;
 }
 export {
+  indexSceneText,
   planWorkflowScenes,
-  promptTextOfScene,
   queuedPromptText
 };

@@ -350,7 +350,7 @@ test('queue keeps its original parent, listeners and popover anchor while counts
   parent.className = 'actionbar-container';
   graphShell().append(parent);
   document.body.append(frame);
-  jest.spyOn(slot, 'getBoundingClientRect').mockReturnValue({
+  const positions = jest.spyOn(slot, 'getBoundingClientRect').mockReturnValue({
     x: 1200,
     y: 0,
     left: 1200,
@@ -366,6 +366,7 @@ test('queue keeps its original parent, listeners and popover anchor while counts
   const surface = new ComfyGenerationQueueSurface(document, frame, slot);
   expect(button.parentElement).toBe(parent);
   expect(button.style.getPropertyValue('--sc-queue-left')).toBe('1200px');
+  positions.mockClear();
   expect(button.querySelector('.sc-generation-queue-badge')?.textContent).toBe('3');
   button.click();
   expect(open).toHaveBeenCalledTimes(1);
@@ -401,6 +402,8 @@ test('queue keeps its original parent, listeners and popover anchor while counts
   expect(button.style.getPropertyValue('--sc-queue-left')).toBe('');
   button.click();
   expect(open).toHaveBeenCalledTimes(2);
+  expect(positions).not.toHaveBeenCalled();
+  positions.mockRestore();
 });
 
 test.each(['button', 'group'])(

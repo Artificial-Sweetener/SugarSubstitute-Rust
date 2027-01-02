@@ -228,7 +228,11 @@ function renderControl(document, context, control, report, stops) {
             options();
             stops.push(control.choices.subscribe(options), control.value.subscribe(options));
             select.addEventListener('change', () => write(control.value, select.value, report, options));
-            return select;
+            // The field's background belongs to its focus underline. Keep the arrow independent.
+            const choice = document.createElement('span');
+            choice.className = 'sc-sw-choice';
+            choice.append(select);
+            return choice;
         }
         case 'number':
         case 'slider': {

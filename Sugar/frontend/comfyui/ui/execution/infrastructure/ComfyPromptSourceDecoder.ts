@@ -52,6 +52,9 @@ export function decodeComfyPromptSources(
         label: source?.label ?? title,
         breadcrumb: source?.breadcrumb ?? Object.freeze([]),
         order: source?.order ?? authored.size + (positions.get(semanticPath) ?? sources.length),
+        ...(source?.cubeImage && semanticPath === executionPath
+          ? { cubeImage: true as const }
+          : {}),
         ...(route && route.boundPath !== executionPath ? { transientOnly: true as const } : {}),
       }),
     );

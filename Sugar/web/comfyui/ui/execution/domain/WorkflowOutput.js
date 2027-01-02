@@ -16,7 +16,7 @@
 /** Describe attributable workflow media without decoded images or host values. */
 import { outputSourceId, } from './ExecutionIdentity.js';
 /**
- * Reduce execution-path attributions to one entry per output source.
+ * Capture one final path per output in workflow order for the desktop submission snapshot.
  *
  * A Cube routes every node inside it to its exposed output so their previews appear there, which
  * gives several paths one source identity. Only the path that delivers the source's finals
@@ -29,7 +29,7 @@ export function finalOutputSources(values) {
         if (!current || finalPathRank(value) < finalPathRank(current))
             chosen.set(value.id, value);
     }
-    return Object.freeze([...chosen.values()]);
+    return Object.freeze([...chosen.values()].sort((a, b) => a.order - b.order));
 }
 /** Order one source's paths by how directly each delivers its final media. */
 function finalPathRank(source) {

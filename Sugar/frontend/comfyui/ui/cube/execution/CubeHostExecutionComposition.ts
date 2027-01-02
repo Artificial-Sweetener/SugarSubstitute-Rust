@@ -14,19 +14,25 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Compose the sole Comfy queue and output-event integration without expanding host registration. */
+import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
+import { requireSerialComfyQueue } from '../../core/ComfySystemStats.js';
 import type { ComfyGraph } from '../../types/graph.js';
 import type { CubeNode } from '../node/ComfyCubeNodeFactory.js';
 import type { NativeSubgraphBoundaryResolver } from '../graph/NativeSubgraphBoundaryResolver.js';
 import { ComfyPromptQueueBridge } from '../../execution/infrastructure/ComfyPromptQueueBridge.js';
-import { ComfyDirectPromptTransport } from '../../execution/infrastructure/ComfyDirectPromptTransport.js';
+import { ComfyPromptTransport } from '../../execution/infrastructure/ComfyPromptTransport.js';
 import type { ComfyPromptQueueApi } from '../../execution/infrastructure/ComfyPromptQueueBridge.js';
 import type { ComfyQueuePresses } from '../../execution/infrastructure/ComfyQueuePresses.js';
+import type { ComfySceneFailures } from '../../execution/infrastructure/ComfySceneFailures.js';
 import type { PromptQueueObserver } from '../../execution/infrastructure/ObservedPrompt.js';
 import { CubePromptPipeline } from './CubePromptPipeline.js';
 import { CubeOutputPromptAdapter } from './CubeOutputPromptAdapter.js';
 import { createCubeDirectExecution, type SettledCubeRun } from './CubeDirectExecutionService.js';
 import type { CubeStackView } from '../chain/CubeStackView.js';
-import type { WorkflowPromptPreparation } from '../../execution/domain/WorkflowPreparation.js';
+import type {
+  WorkflowPromptPreparation,
+  WorkflowExecutionRoute,
+} from '../../execution/domain/WorkflowPreparation.js';
 
 export interface CubeHostExecutionOptions {
   api: unknown;
@@ -35,6 +41,7 @@ export interface CubeHostExecutionOptions {
     readonly presses: ComfyQueuePresses;
     readonly submissionObserver: PromptQueueObserver;
     readonly scenes: CubeHostScenePrompts;
+    readonly sceneFailures: ComfySceneFailures;
     readonly wildcards: CubeHostWildcardPrompts;
   };
   logger: Pick<Console, 'debug' | 'warn' | 'error'>;
@@ -44,7 +51,7 @@ export interface CubeHostExecutionOptions {
   getStack(): CubeStackView | null;
   applyProximity(payload: unknown): unknown;
   /** Prepare relation values; every prompt of one submission shares one seed advance. */
-  prepareRelations(payload: unknown, submission?: object): unknown;
+  prepareRelations(payload: unknown, route: WorkflowExecutionRoute): unknown;
   preflight(): void;
   /** Prepare input images; every prompt of one submission shares the pixels captured for it. */
   readonly canvasInputs?: CubeHostCanvasInputs;
@@ -58,7 +65,7 @@ export interface CubeHostCanvasInputs {
 
 /** Expand prompt scenes. */
 export interface CubeHostScenePrompts {
-  expand(payload: unknown): readonly unknown[] | null;
+  expand(payload: unknown, original: unknown): readonly unknown[] | null;
 }
 
 /** Resolve a queued prompt's wildcards, alone or together with the workflow of a Cube run. */
@@ -73,7 +80,8 @@ export interface CubeHostExecution {
 
 /** Preserve existing execution sequencing while adding a common relation boundary for both queue paths. */
 export function createCubeHostExecution(options: CubeHostExecutionOptions): CubeHostExecution {
-  const scenes = options.execution.scenes;
+  const { scenes, sceneFailures } = options.execution;
+  const api = new ComfyApiRequests(options.api);
   const wildcards = options.execution.wildcards;
   const canvasInputs = options.canvasInputs;
   const outputAdapter = new CubeOutputPromptAdapter({
@@ -94,17 +102,27 @@ export function createCubeHostExecution(options: CubeHostExecutionOptions): Cube
       : {}),
     settleTexts: (payload, workflow) => wildcards.cubeRun(payload, workflow),
   });
-  const transport = new ComfyDirectPromptTransport({ api: options.api });
+  const transport = new ComfyPromptTransport({
+    api: options.api,
+    sending: (payload, id) => sceneFailures.sending(payload, id),
+  });
   const queue = new ComfyPromptQueueBridge({
     api: options.api as ComfyPromptQueueApi,
     presses: options.execution.presses,
     observer: options.execution.submissionObserver,
     preflight: options.preflight,
-    expand: (payload) => scenes.expand(payload),
+    expand: (payload, original) => {
+      const prompts = scenes.expand(payload, original);
+      if (prompts) sceneFailures.planned(prompts);
+      return prompts;
+    },
+    checkScenes: () => requireSerialComfyQueue((path) => api.timedJson(path)),
+    sceneFailure: (failure) => sceneFailures.submissionFailed(failure),
     prepare: options.prepareRelations,
+    submitScene: (payload, submit) => transport.nativeScene(payload, submit),
     transform: async (payload, submission) => {
       // Scenes are already materialized, so each scene's own text is what gets resolved.
-      const candidate = await wildcards.prompt(await pipeline.transform(payload));
+      const candidate = await wildcards.prompt(pipeline.transform(payload));
       return canvasInputs
         ? await canvasInputs.preparePrompt(candidate, submission)
         : { payload: candidate };
@@ -113,7 +131,8 @@ export function createCubeHostExecution(options: CubeHostExecutionOptions): Cube
       const run = await direct.capture(payload, queueOptions, submission);
       return {
         preparation: run.preparation,
-        send: (position, submit) => transport.queue(payload, () => run.send(position), submit),
+        send: (position, submit) =>
+          transport.queue(payload, (id) => run.send(position, id), submit),
       };
     },
     shouldExecuteDirect: (payload) => direct.owns(payload),
@@ -122,7 +141,7 @@ export function createCubeHostExecution(options: CubeHostExecutionOptions): Cube
     queue,
     prepareAnalysisPrompt: async (payload) => {
       options.preflight();
-      return await pipeline.transform(options.prepareRelations(payload));
+      return pipeline.transform(options.prepareRelations(payload, 'native'));
     },
   };
 }

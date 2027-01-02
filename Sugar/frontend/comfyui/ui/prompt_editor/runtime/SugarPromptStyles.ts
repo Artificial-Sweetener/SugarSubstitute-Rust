@@ -14,9 +14,24 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Style prompt decorations while shared provider controls own field presentation. */
-import { COMFY_NODE_WIDGET } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_NODE_WIDGET, COMFY_CARD_FIELDS } from '../../core/ComfyNodeCardLandmarks.js';
 import { promptLineGutterCss } from './PromptDocumentMode.js';
 const installed = new WeakSet<Document>();
+const RESIZABLE_ROW = 'data-sc-prompt-resizable';
+
+/** Move the native handle suppression with the editor and release the previous row. */
+export function markPromptResizeRow(
+  previous: Element | null,
+  editor: HTMLElement | null,
+): Element | null {
+  const row = editor?.closest(COMFY_CARD_FIELDS.row) ?? null;
+  if (row !== previous) {
+    previous?.removeAttribute(RESIZABLE_ROW);
+    row?.setAttribute(RESIZABLE_ROW, '');
+  }
+  return row;
+}
+
 /** Install editor-only decoration rules without recreating input chrome. */
 export function installSugarPromptStyles(document: Document): void {
   if (installed.has(document)) return;
@@ -30,6 +45,18 @@ ${COMFY_NODE_WIDGET} * > label:is(.sc-cube-prompt-editor ~ *, :has(~ .sc-cube-pr
 [data-cube-face-native="nodes-2"] ${COMFY_NODE_WIDGET}:has(.sc-cube-prompt-editor) {
   height: auto !important;
 }
+[data-cube-face-native="nodes-2"] [${RESIZABLE_ROW}] > ${COMFY_CARD_FIELDS.regionHandle} {
+  display:none !important;
+}
+.sc-prompt-resize {
+  position:absolute; z-index:1; inset:auto 12px 0; height:6px; cursor:row-resize;
+  touch-action:none; user-select:none; display:grid; place-items:center;
+}
+.sc-prompt-resize::before {
+  content:""; width:32px; height:2px; border-radius:2px; background:currentColor; opacity:0;
+}
+.sc-prompt-resize:is(:hover,:active,:focus-visible)::before { opacity:.8; }
+.sc-prompt-resize:focus-visible { outline:2px solid var(--sc-focus-ring,currentColor); outline-offset:-2px; }
 .sugarprompt-editor {
   min-height: 0;
   position: relative;

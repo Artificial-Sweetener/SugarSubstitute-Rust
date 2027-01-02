@@ -18,7 +18,7 @@
 import { jest } from '@jest/globals';
 import { CubePromptPipeline } from '../../../frontend/comfyui/ui/cube/execution/CubePromptPipeline.js';
 
-test('applies dotted routing directly to Comfy native subgraph output', async () => {
+test('applies dotted routing directly to Comfy native subgraph output', () => {
   const applyProximity = jest.fn(() => ({ output: { cube: { connected: true } } }));
   const adaptCubeOutputs = jest.fn((payload: unknown) => ({
     ...(payload as object),
@@ -29,7 +29,7 @@ test('applies dotted routing directly to Comfy native subgraph output', async ()
     adaptCubeOutputs,
   });
 
-  await expect(pipeline.transform({ output: { root: {} } })).resolves.toEqual({
+  expect(pipeline.transform({ output: { root: {} } })).toEqual({
     output: { cube: { connected: true }, sink: { class_type: 'SugarCubes.CubeOutput' } },
   });
   expect(applyProximity).toHaveBeenCalledWith({ output: { root: {} } });

@@ -175,15 +175,16 @@ const { queue: promptQueueBridge, prepareAnalysisPrompt } = createCubeHostExecut
   getStack: () => cubeRuntimeLifecycle.current()?.chain.view() ?? null,
   applyProximity: (payload) => overlayManager.proximity.applyProximityToPrompt(payload),
   canvasInputs: canvasInputs.preparation,
-  prepareRelations: (payload, submission) => {
+  prepareRelations: (payload, route) => {
     try {
       workflowExecution.assertCurrentPrompt(payload);
       return attachSavingRunContext(
-        relations.prepare(payload, submission),
+        relations.prepare(payload, route),
         workflowExecution.submissionContext(payload),
       );
     } catch (error: unknown) {
       pushToastMessage('error', 'Workflow run not queued', readErrorMessage(error));
+      workflowExecution.presses.reported(error);
       throw error;
     }
   },
@@ -192,6 +193,7 @@ const { queue: promptQueueBridge, prepareAnalysisPrompt } = createCubeHostExecut
       assertNoNestedCubes('run this workflow');
     } catch (error: unknown) {
       pushToastMessage('error', 'SugarCube execution blocked', readErrorMessage(error));
+      workflowExecution.presses.reported(error);
       throw error;
     }
   },
@@ -372,6 +374,7 @@ const promptEditors = new CubePromptEditorHost(
   modelCatalog,
   modelBackgroundReporter(logger, 'prompt editor'),
   new OwnedSurfaceAppearance(document, appearance.state),
+  workflowWorkspace.promptHeight,
 );
 const graphConfigurationLifecycle = new CubeGraphConfigurationLifecycle({
   app: appRef,

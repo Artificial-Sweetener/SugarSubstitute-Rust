@@ -47,25 +47,26 @@ function popup(options: readonly string[], highlighted: number | null) {
   return { element, shell, input };
 }
 
-test('the ghost shows the current value, completes a prefix and names any other highlight', () => {
-  expect(suggestionText('', 'euler', 'karras')).toEqual({ typed: '', rest: 'karras' });
-  expect(suggestionText('', null, '')).toBeNull();
-  expect(suggestionText('eu', 'euler_ancestral', 'karras')).toEqual({
+test('the ghost only completes typed text or names a non-prefix highlight', () => {
+  expect(suggestionText('', 'euler')).toBeNull();
+  expect(suggestionText('', null)).toBeNull();
+  expect(suggestionText('eu', 'euler_ancestral')).toEqual({
     typed: 'eu',
     rest: 'ler_ancestral',
   });
-  expect(suggestionText('EU', 'euler', 'karras')).toEqual({ typed: 'EU', rest: 'ler' });
-  expect(suggestionText('euler', 'euler', 'karras')).toBeNull();
-  expect(suggestionText('ler', 'euler', 'karras')).toEqual({ typed: 'ler', rest: '  euler' });
-  expect(suggestionText('zz', null, 'karras')).toBeNull();
+  expect(suggestionText('EU', 'euler')).toEqual({ typed: 'EU', rest: 'ler' });
+  expect(suggestionText('euler', 'euler')).toBeNull();
+  expect(suggestionText('ler', 'euler')).toEqual({ typed: 'ler', rest: '  euler' });
+  expect(suggestionText('zz', null)).toBeNull();
 });
 
 test('the ghost follows typing and the highlight, and Tab or Right Arrow at the end pick it', () => {
   const f = popup(['euler', 'euler_ancestral', 'euler_cfg_pp'], 0);
-  const suggestion = new NativeInlineComboSuggestion(f.input, f.element, () => 'karras');
+  const suggestion = new NativeInlineComboSuggestion(f.input, f.element);
   const ghost = f.shell.querySelector<HTMLElement>('[data-sc-inline-search-ghost]')!;
   expect(ghost.getAttribute('aria-hidden')).toBe('true');
-  expect(ghost.textContent).toBe('karras');
+  expect(ghost.hidden).toBe(true);
+  expect(ghost.textContent).toBe('');
   f.input.value = 'eu';
   f.input.setSelectionRange(2, 2);
   suggestion.update();
@@ -90,6 +91,8 @@ test('the ghost follows typing and the highlight, and Tab or Right Arrow at the 
   // With nothing typed, Tab is left to the page.
   f.input.value = '';
   suggestion.update();
+  expect(ghost.hidden).toBe(true);
+  expect(ghost.textContent).toBe('');
   const untouched = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
   f.input.dispatchEvent(untouched);
   expect(untouched.defaultPrevented).toBe(false);
@@ -99,14 +102,14 @@ test('the ghost follows typing and the highlight, and Tab or Right Arrow at the 
 
 test('a typed text with no match shows no ghost', () => {
   const f = popup([], null);
-  const suggestion = new NativeInlineComboSuggestion(f.input, f.element, () => 'euler');
+  const suggestion = new NativeInlineComboSuggestion(f.input, f.element);
   f.input.value = 'zz';
   suggestion.update();
   expect(f.shell.querySelector<HTMLElement>('[data-sc-inline-search-ghost]')!.hidden).toBe(true);
   suggestion.dispose();
 });
 
-test('the inline search hides the value beneath it and leaves fill, edge and underline to the field', () => {
+test('the empty search retains the original selection and the field owns the fill, edge and underline', () => {
   jest.spyOn(window, 'requestAnimationFrame').mockReturnValue(1);
   const f = popup(['euler'], 0);
   const field = document.createElement('div');
@@ -118,8 +121,9 @@ test('the inline search hides the value beneath it and leaves fill, edge and und
   document.body.append(field);
   const search = new NativeInlineComboSearch(document);
   search.present(trigger, f.element);
-  expect(trigger.hasAttribute('data-sc-inline-search-target')).toBe(true);
-  expect(f.shell.querySelector('[data-sc-inline-search-ghost]')!.textContent).toBe('euler');
+  expect(trigger.dataset.scInlineSearchTarget).toBe('empty');
+  expect(trigger.textContent).toBe('euler');
+  expect(f.shell.querySelector('[data-sc-inline-search-ghost]')!.textContent).toBe('');
   search.clear();
   expect(trigger.hasAttribute('data-sc-inline-search-target')).toBe(false);
   expect(f.shell.querySelector('[data-sc-inline-search-ghost]')).toBeNull();

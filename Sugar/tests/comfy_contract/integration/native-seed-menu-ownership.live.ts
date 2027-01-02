@@ -310,77 +310,146 @@ test('the linked native seed control advances a shared seed once and preserves i
   });
 });
 
-test('moving a native seed into global overrides hides its linked companion and restores both original controls', async ({
-  loaded: page,
-}, info) => {
-  const { scene, card } = await seedScene(page);
-  const toolbar = page.getByRole('toolbar', { name: 'Global overrides' });
-  const read = async () => {
-    const native = await scene.evaluate(async (s) => {
-      const uri = '/extensions/SugarCubes/comfyui/ui/surface/NativeWidgetPresentation.js';
-      const {
-        isNativeWidgetPresented,
-      }: typeof import('../../../frontend/comfyui/ui/surface/NativeWidgetPresentation.js') =
-        await import(uri);
-      const w = s.node.widgets.find((x) => x.name === 'noise_seed')!,
-        linked = w.linkedWidgets ?? [];
+/** Exercise the two mode controls in the same toolbar field across a native redraw. */
+async function exerciseToolbarSeed(page: Page) {
+  await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+  const field = page.locator('.sc-overrides-toolbar [data-semantic="seed"]');
+  const toggle = field.locator('[data-sc-seed-toggle]');
+  const chevron = field.locator('[data-sc-seed-menu]');
+  await expect(toggle).toHaveAttribute('data-sc-seed-mode', 'fixed');
+  const original = await toggle.elementHandle();
+  const measure = () =>
+    field.evaluate(async (root, button) => {
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      const box = root.getBoundingClientRect();
       return {
-        owner: isNativeWidgetPresented(w),
-        linked: linked.map((x) => ({ name: x.name, visible: isNativeWidgetPresented(x) })),
-        seed: w.value,
-        group: s.group()?.enabled ?? null,
+        retained: root.contains(button),
+        mode: button?.getAttribute('data-sc-seed-mode'),
+        width: box.width,
+        height: box.height,
+      };
+    }, original);
+  try {
+    const initial = await measure();
+    const input = field.getByRole('spinbutton');
+    await input.focus();
+    const focus = await field.locator('[data-sc-number-spinner]').evaluate((frame) => {
+      const style = getComputedStyle(frame);
+      const bar = getComputedStyle(frame, '::after');
+      return {
+        focused: frame.matches(':focus-within'),
+        shadow: style.boxShadow,
+        underline: bar.backgroundImage,
+        scale: new DOMMatrixReadOnly(bar.transform === 'none' ? undefined : bar.transform).a,
+        display: bar.display,
       };
     });
-    return {
-      native,
-      local: await card.getByTestId('value-control').filter({ visible: true }).count(),
-      toolbar: await toolbar
-        .locator('[data-semantic="seed"] input[role=spinbutton]')
-        .filter({ visible: true })
-        .count(),
+    expect(focus.focused).toBe(true);
+    expect(focus.underline).toContain('linear-gradient');
+    expect(focus.scale).toBe(1);
+    expect(focus.display).not.toBe('none');
+    expect(focus.shadow.replaceAll(/rgba\([^)]*, 0\)[^,]*/g, '').replaceAll(/[, ]/g, '')).toMatch(
+      /^(none)?$/,
+    );
+    await toggle.click();
+    const toggled = await measure();
+    expect(toggled).toEqual({ ...initial, retained: true, mode: 'randomize' });
+    await chevron.click();
+    const menu = page.locator('[data-sc-seed-options]');
+    await expect(menu).toBeVisible();
+    const anchor = await chevron.boundingBox();
+    const popup = await menu.boundingBox();
+    expect(popup!.x + popup!.width).toBeGreaterThan(anchor!.x);
+    expect(popup!.x).toBeLessThan(anchor!.x + anchor!.width);
+    await menu.locator('[data-sc-seed-option="fixed"]').click();
+    await expect(menu).toBeHidden();
+    const selected = await measure();
+    expect(selected).toEqual(initial);
+    return { initial, focus, toggled, anchor, popup, selected };
+  } finally {
+    await original?.dispose();
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'comfy');
+  }
+}
+
+test(
+  'moving a native seed into global overrides hides its linked companion and restores both original controls',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    const { scene, card } = await seedScene(page);
+    const toolbar = page.getByRole('toolbar', { name: 'Global overrides' });
+    const read = async () => {
+      const native = await scene.evaluate(async (s) => {
+        const uri = '/extensions/SugarCubes/comfyui/ui/surface/NativeWidgetPresentation.js';
+        const {
+          isNativeWidgetPresented,
+        }: typeof import('../../../frontend/comfyui/ui/surface/NativeWidgetPresentation.js') =
+          await import(uri);
+        const w = s.node.widgets.find((x) => x.name === 'noise_seed')!,
+          linked = w.linkedWidgets ?? [];
+        return {
+          owner: isNativeWidgetPresented(w),
+          linked: linked.map((x) => ({ name: x.name, visible: isNativeWidgetPresented(x) })),
+          seed: w.value,
+          group: s.group()?.enabled ?? null,
+        };
+      });
+      return {
+        native,
+        local: await card.getByTestId('value-control').filter({ visible: true }).count(),
+        toolbar: await toolbar
+          .locator('[data-semantic="seed"] input[role=spinbutton]')
+          .filter({ visible: true })
+          .count(),
+      };
     };
-  };
-  await scene.evaluate((s) => s.write(318, 'fixed'));
-  const before = await read();
-  await scene.evaluate((s) => s.override(true));
-  await expect
-    .poll(async () => (await read()).native.owner)
-    .toBe(false)
-    .catch(() => {});
-  // The toolbar mounts Comfy's own widget once its module is resolved; the mounted field is the
-  // signal, and only the scenario's own guard bounds the wait.
-  await toolbar
-    .locator('[data-semantic="seed"] input[role=spinbutton]')
-    .waitFor({ state: 'visible', timeout: OPERATION_HANG_GUARD_MS })
-    .catch(() => {});
-  const owned = await read();
-  await scene.evaluate((s) => s.override(false));
-  await expect
-    .poll(async () => (await read()).native.owner)
-    .toBe(true)
-    .catch(() => {});
-  const restored = await read();
-  const outcome = {
-    modes: [before, owned, restored].map(
-      (s) => s.native.linked.find((x) => x.name === 'control_after_generate')?.visible ?? null,
-    ),
-    owner: [before.native.owner, owned.native.owner, restored.native.owner],
-    toolbar: owned.toolbar === 1,
-    local: [before.local, owned.local, restored.local],
-    sameSeed: before.native.seed === restored.native.seed,
-  };
-  await observeInstalledBehavior(info, { before, owned, restored }, outcome);
-  expect(
-    outcome,
-    'Moving seed ownership into the toolbar hides the card and its native linked mode widget, then restores both controls with the same seed',
-  ).toEqual({
-    modes: [true, false, true],
-    owner: [true, false, true],
-    toolbar: true,
-    local: [1, 0, 1],
-    sameSeed: true,
-  });
-});
+    await scene.evaluate((s) => s.write(318, 'fixed'));
+    const before = await read();
+    await scene.evaluate((s) => s.override(true));
+    await expect
+      .poll(async () => (await read()).native.owner)
+      .toBe(false)
+      .catch(() => {});
+    // The toolbar mounts Comfy's own widget once its module is resolved; the mounted field is the
+    // signal, and only the scenario's own guard bounds the wait.
+    await toolbar
+      .locator('[data-semantic="seed"] input[role=spinbutton]')
+      .waitFor({ state: 'visible', timeout: OPERATION_HANG_GUARD_MS })
+      .catch(() => {});
+    const owned = await read();
+    // The shared mode belongs to the override independently of the local seed's mode.
+    await scene.evaluate((s) => s.shared('fixed'));
+    const toolbarSeed = await exerciseToolbarSeed(page);
+    await scene.evaluate((s) => s.override(false));
+    await expect
+      .poll(async () => (await read()).native.owner)
+      .toBe(true)
+      .catch(() => {});
+    const restored = await read();
+    const outcome = {
+      modes: [before, owned, restored].map(
+        (s) => s.native.linked.find((x) => x.name === 'control_after_generate')?.visible ?? null,
+      ),
+      owner: [before.native.owner, owned.native.owner, restored.native.owner],
+      toolbar: owned.toolbar === 1,
+      local: [before.local, owned.local, restored.local],
+      sameSeed: before.native.seed === restored.native.seed,
+    };
+    await observeInstalledBehavior(info, { before, owned, toolbarSeed, restored }, outcome);
+    expect(
+      outcome,
+      'Moving seed ownership into the toolbar hides the card and its native linked mode widget, then restores both controls with the same seed',
+    ).toEqual({
+      modes: [true, false, true],
+      owner: [true, false, true],
+      toolbar: true,
+      local: [1, 0, 1],
+      sameSeed: true,
+    });
+  },
+);
 test(
   'undoing the shared seed mode focuses the replacement native numeric input with the original mode restored',
   { tag: '@browser' },

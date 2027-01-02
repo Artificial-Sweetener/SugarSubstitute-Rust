@@ -17,6 +17,7 @@
 import { afterEach, expect, jest, test } from '@jest/globals';
 import { SURFACE_GEOMETRY_MOTION_EVENT } from '../../../frontend/comfyui/ui/surface/motion/SurfaceGeometryMotion.js';
 import { SurfaceMotion } from '../../../frontend/comfyui/ui/surface/motion/SurfaceMotion.js';
+import { DisclosureTimeline } from '../../../frontend/comfyui/ui/surface/motion/DisclosureLayout.js';
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -27,14 +28,27 @@ afterEach(() => {
 function fixture() {
   const element = document.createElement('article');
   document.body.append(element);
-  const effects: { frames: Keyframe[]; cancel: ReturnType<typeof jest.fn>; finish(): void }[] = [];
+  const effects: {
+    frames: Keyframe[];
+    currentTime: number;
+    pause: ReturnType<typeof jest.fn>;
+    cancel: ReturnType<typeof jest.fn>;
+    finish(): void;
+  }[] = [];
   Object.defineProperty(element, 'animate', {
     value: (frames: Keyframe[]) => {
       let finish = (): void => undefined;
       const finished = new Promise<void>((resolve) => {
         finish = resolve;
       });
-      const effect = { frames, finished, cancel: jest.fn(), finish: () => finish() };
+      const effect = {
+        frames,
+        finished,
+        currentTime: 0,
+        pause: jest.fn(),
+        cancel: jest.fn(),
+        finish: () => finish(),
+      };
       effects.push(effect);
       return effect;
     },
@@ -63,6 +77,78 @@ test('preserves committed geometry and coalesces unchanged placement while inter
   expect(effects[1]?.cancel).toHaveBeenCalledTimes(1);
   expect(moving).toEqual([true, false, true, false]);
   expect(element.hasAttribute('data-sc-surface-moving')).toBe(false);
+});
+
+test('direct resizing interrupts placement and scroll motion without sampling style or starting effects', () => {
+  const { element, effects, motion } = fixture();
+  const scroll = fixture();
+  const place = (y: number, animate: boolean) => {
+    motion.place([{ element, rectangle: { x: 0, y, width: 300, height: 100 } }], animate);
+    motion.resizeHeight(scroll.element, y + 100, animate);
+  };
+  place(0, true);
+  motion.settle();
+  place(100, true);
+  const reads = jest.spyOn(window, 'getComputedStyle');
+  place(60, false);
+  place(170, false);
+  expect(reads).not.toHaveBeenCalled();
+  for (const animations of [effects, scroll.effects]) {
+    expect(animations).toHaveLength(1);
+    expect(animations[0]?.cancel).toHaveBeenCalledTimes(1);
+  }
+  expect(element.style.transform).toBe('translate(0px, 170px)');
+  expect(scroll.element.style.height).toBe('270px');
+  place(0, true);
+  expect(effects[1]?.frames[0]?.transform).toBe('translate(0px, 170px)');
+  motion.dispose();
+});
+
+test('samples one eased height for every neighbor and the scroll extent without reading layout per frame', async () => {
+  const frames: FrameRequestCallback[] = [];
+  jest
+    .spyOn(window, 'requestAnimationFrame')
+    .mockImplementation((callback) => frames.push(callback));
+  const cancelFrame = jest
+    .spyOn(window, 'cancelAnimationFrame')
+    .mockImplementation(() => undefined);
+  const first = fixture(),
+    second = fixture(),
+    extent = fixture();
+  const { motion } = first;
+  const placements = (y: number) =>
+    [first, second].map(({ element }, index) => ({
+      element,
+      rectangle: { x: 0, y: y + index * 108, width: 300, height: 100 },
+    }));
+  motion.place(placements(0));
+  motion.resizeHeight(extent.element, 300);
+  motion.settle();
+  const timing = jest.fn(() => ({ progress: 0.625 }));
+  let finish = (): void => undefined;
+  const finished = new Promise<void>((resolve) => {
+    finish = resolve;
+  });
+  const source = { finished, effect: { getComputedTiming: timing } } as unknown as Animation;
+  const timeline = new DisclosureTimeline(source, window);
+  motion.place(placements(200), timeline);
+  motion.resizeHeight(extent.element, 500, timeline);
+  expect(frames).toHaveLength(1);
+  const reads = jest.spyOn(window, 'getComputedStyle');
+  frames[0]!(10);
+  expect(reads).not.toHaveBeenCalled();
+  expect(timing).toHaveBeenCalledTimes(1);
+  for (const { effects } of [first, second, extent]) {
+    expect(effects[0]?.pause).toHaveBeenCalledTimes(1);
+    expect(effects[0]?.currentTime).toBe(0.625);
+  }
+  finish();
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(cancelFrame).toHaveBeenCalledTimes(1);
+  for (const { effects } of [first, second, extent])
+    expect(effects[0]?.cancel).toHaveBeenCalledTimes(1);
+  motion.dispose();
 });
 
 test('reads all interrupted positions before committing any neighbor destination', () => {

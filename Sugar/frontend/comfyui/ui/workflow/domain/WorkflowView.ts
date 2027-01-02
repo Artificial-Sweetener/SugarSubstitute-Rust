@@ -69,3 +69,15 @@ export interface WorkflowScrollSource {
    */
   bindScroll(): WorkflowScrollMemory | null;
 }
+
+/** Manual allocations in CSS pixels, shared by the editor and stored view validation. */
+export const MIN_PROMPT_HEIGHT = 128;
+/** The largest manual prompt allocation accepted during resizing and restoration. */
+export const MAX_PROMPT_HEIGHT = 16384;
+
+/** A single manual allocation. Null lets text measurement choose the height. */
+export interface PromptHeightMemory {
+  read(): number | null;
+  record(height: number | null): void;
+  subscribe(restored: () => void): () => void;
+}

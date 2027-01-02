@@ -17,11 +17,7 @@
 import { materializeScenePrompt, parseScenes } from '../../../../sugarprompt/core/src/index.js';
 import { analyzeWorkflowScenes } from '../../../../sugarprompt/services/src/index.js';
 import { isRecord } from '../../types/common.js';
-import type {
-  WorkflowScene,
-  WorkflowSceneMember,
-  WorkflowSceneRun,
-} from '../domain/WorkflowScene.js';
+import { freezeWorkflowSceneRun, type WorkflowSceneMember } from '../domain/WorkflowScene.js';
 
 /** One prompt field of the workflow as the queued prompt carries it. */
 export interface WorkflowScenePromptField {
@@ -62,9 +58,8 @@ export interface WorkflowScenePrompt {
  *
  * The first positive field in stack order names the scenes; every text field becomes its universal
  * text joined with its block for the scene. Linked fields keep their link. A workflow with one
- * scene or none queues unchanged and yields null. Fields whose scene titles are duplicated or are
- * unknown to the naming field refuse the queue rather than silently dropping text. `only` queues a
- * single scene of the run.
+ * scene or none queues unchanged and yields null. Unmatched and repeated titles are reported
+ * together. The first block for each title wins. An explicit selection runs only that scene.
  */
 export function planWorkflowScenes(
   fields: readonly WorkflowScenePromptField[],
@@ -72,6 +67,7 @@ export function planWorkflowScenes(
   nodes: WorkflowPromptNodes,
   runId: string,
   only: string | null = null,
+  warn?: (message: string) => void,
 ): readonly WorkflowScenePrompt[] | null {
   const stacks = new Set(fields.map((field) => field.stack));
   const analysis = analyzeWorkflowScenes({
@@ -85,34 +81,35 @@ export function planWorkflowScenes(
       source: field.source,
     })),
   });
-  if (analysis.scenes.length <= 1 && only === null) return null;
-  if (analysis.generation.status !== 'ready')
-    throw new Error(
-      'Prompt scenes cannot be queued: every scene title must be unique and named by the first positive prompt.',
-    );
-  const run: WorkflowSceneRun = Object.freeze({
-    id: runId,
-    scenes: Object.freeze(
-      analysis.scenes.map(
-        (scene): WorkflowScene =>
-          Object.freeze({ key: scene.key, title: scene.title, order: scene.order }),
-      ),
-    ),
-  });
-  const documents = fields
-    .filter((field) => field.source !== null)
-    .map((field) => ({ field, document: parseScenes(field.source ?? '') }));
+  const duplicates = new Set(analysis.diagnostics.flatMap((item) => item.duplicateKeys));
+  const unmatched = new Set(analysis.diagnostics.flatMap((item) => item.orphanKeys));
+  const ordinary = analysis.scenes.length <= 1 && only === null;
+  if (only !== null && !analysis.scenes.some((scene) => scene.key === only))
+    throw new Error('The chosen prompt scene is no longer in the workflow.');
+  if (duplicates.size || unmatched.size) {
+    const notes = [
+      duplicates.size ? 'Repeated titles: ' + titles(duplicates) + '.' : '',
+      unmatched.size ? 'Missing from the first positive prompt: ' + titles(unmatched) + '.' : '',
+      ordinary
+        ? 'Fewer than two distinct scenes were defined there. This runs as one prompt.'
+        : 'Only the first block for each matching title is used.',
+    ];
+    warn?.(notes.filter(Boolean).join(' '));
+  }
+  if (ordinary) return null;
+  const run = freezeWorkflowSceneRun({ id: runId, scenes: analysis.scenes });
+  const documents = fields.flatMap((field) =>
+    field.source === null ? [] : [{ field, textFor: indexSceneText(field.source) }],
+  );
+  const texts = Object.freeze(documents.map(({ field }) => queuedPromptText(field)));
   const scenes = only === null ? run.scenes : run.scenes.filter((scene) => scene.key === only);
-  if (!scenes.length) throw new Error('The chosen prompt scene is no longer in the workflow.');
   return Object.freeze(
     scenes.map((scene) => {
       const copy: Record<string, unknown> = { ...nodes };
-      const texts: QueuedPromptText[] = [];
-      for (const { field, document } of documents) {
+      for (const { field, textFor } of documents) {
         const node = copy[field.node];
         if (!isRecord(node) || !isRecord(node.inputs)) continue;
-        const text = sceneText(document, scene.key);
-        texts.push(queuedPromptText(field));
+        const text = textFor(scene.key);
         copy[field.node] = { ...node, inputs: { ...node.inputs, [field.input]: text } };
       }
       return Object.freeze({
@@ -134,15 +131,20 @@ export function queuedPromptText(field: WorkflowScenePromptField): QueuedPromptT
   };
 }
 
-/** Cut a whole prompt text to what one scene runs of it. */
-export function promptTextOfScene(text: string, key: string): string {
-  return sceneText(parseScenes(text), key);
+/** Parse a field once, whether typed directly or drawn by ComfyUI for the whole run. */
+export function indexSceneText(text: string): (key: string) => string {
+  const { universalText, scenes } = parseScenes(text);
+  const blocks = new Map<string, string>();
+  for (const { marker, text: body } of scenes)
+    if (!marker.duplicate) blocks.set(marker.normalizedKey, body);
+  return (key) => materializeScenePrompt(universalText, blocks.get(key) ?? '');
 }
 
-/** Join a field's universal text with its block for one scene. */
-function sceneText(document: ReturnType<typeof parseScenes>, key: string): string {
-  const block = document.scenes.find(
-    (candidate) => candidate.marker.normalizedKey === key && !candidate.marker.duplicate,
-  );
-  return materializeScenePrompt(document.universalText, block?.text ?? '');
+/** Keep a single warning readable even for a long script. */
+function titles(keys: ReadonlySet<string>): string {
+  const names = [...keys]
+    .slice(0, 3)
+    .map((name) => name.slice(0, 64))
+    .join(', ');
+  return keys.size > 3 ? names + ' and ' + String(keys.size - 3) + ' more' : names;
 }

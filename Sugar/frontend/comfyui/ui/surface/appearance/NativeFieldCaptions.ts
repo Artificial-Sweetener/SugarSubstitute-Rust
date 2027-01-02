@@ -62,8 +62,11 @@ export class NativeFieldCaptions {
       const target = label.getAttribute('for');
       if (target === null) caption.removeAttribute('for');
       else if (caption.getAttribute('for') !== target) caption.setAttribute('for', target);
-      if (caption.parentElement !== layout || caption.nextElementSibling !== value)
-        layout.insertBefore(caption, value);
+      // Vue's tooltip fragment starts with text anchors before the field. A caption inside
+      // those anchors would become the fragment's first element on the next redraw.
+      const previous = value.previousElementSibling;
+      if (previous !== caption)
+        layout.insertBefore(caption, previous?.nextSibling ?? layout.firstChild);
       this.#markCaptioned(caption, layout);
     }
     for (const [label, caption] of this.#captions) {

@@ -154,6 +154,9 @@ test('the wildcard folder is listed, read, created in and renamed through Comfy 
 
 test('the run seed is the first seed input in workflow stack order', () => {
   expect(queuedPromptSeed(graph(), output())).toBe('42');
+  const distinct = { ...output(), '9': { inputs: { seed: 99 } } };
+  expect(queuedPromptSeed(graph(), distinct, ['4', '9'])).toBe('42');
+  expect(queuedPromptSeed(graph(), distinct, ['9', '4'])).toBe('99');
   expect(queuedPromptSeed(graph(), { '9': { inputs: { value: 'text' } } })).toBeNull();
   expect(queuedPromptSeed(graph(), { '4:2': { inputs: { seed: [1, 0], noise_seed: 5 } } })).toBe(
     '5',
@@ -431,8 +434,48 @@ function promptNode(text: string, linked = false) {
     const direct = run.workflow as typeof workflow;
     return [queued.output['9'].inputs.text, direct.nodes[0]?.widgets_values[0]];
   };
-  return { payload, scenes, runs, api };
+  return { payload, scenes, runs, api, wildcards };
 }
+
+test('one Cube capture indexes its widgets once and isolates all 100 scene texts', async () => {
+  const sections = Array.from({ length: 100 }, (_, i) => `**Scene ${i}\nitem ${i}`);
+  const text = ['{colors} sky', ...sections].join('\n');
+  const f = promptNode(text);
+  const prompts = f.scenes.expand(f.payload)!;
+  expect(prompts).toHaveLength(100);
+  const reads = jest.fn(() => text);
+  const extra = Object.freeze({
+    get note() {
+      return reads();
+    },
+  });
+  const widget = Object.freeze({
+    widgets_values: Object.freeze([text]),
+    widgets_values_named: Object.freeze({ text }),
+    sugarcubes_widget_values: Object.freeze({ text }),
+  });
+  const workflow = Object.freeze({ nodes: Object.freeze([widget]), extra });
+  const runs = await Promise.all(prompts.map((prompt) => f.wildcards.cubeRun(prompt, workflow)));
+  expect(reads).toHaveBeenCalledTimes(1);
+  for (const [i, run] of runs.entries()) {
+    const copy = run.workflow as typeof workflow;
+    const expected = `teal sky\n\nitem ${i}`;
+    expect(copy.extra).toBe(extra);
+    expect(copy.nodes[0]).toEqual({
+      widgets_values: [expected],
+      widgets_values_named: { text: expected },
+      sugarcubes_widget_values: { text: expected },
+    });
+  }
+  expect(new Set(runs.map((run) => (run.workflow as typeof workflow).nodes[0]))).toHaveProperty(
+    'size',
+    100,
+  );
+  expect(widget.widgets_values[0]).toBe(text);
+  const next = { nodes: [{ widgets_values: [7, text] }] };
+  const repeated = await f.wildcards.cubeRun(prompts[0], next);
+  expect(repeated.workflow).toEqual({ nodes: [{ widgets_values: [7, 'teal sky\n\nitem 0'] }] });
+});
 
 test("a prompt node's scenes split on both routes when ComfyUI drew its choices", async () => {
   const f = promptNode('a {small|large} hat // note\n**One\nred\n**Two\nblue');

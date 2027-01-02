@@ -84,6 +84,7 @@ export function canvasDisplayPlan(
   const signature = JSON.stringify([
     catalog.generation,
     view.mode,
+    catalog.sceneOverview ? catalog.result.scenes?.id : null,
     grid.map((entry) => [
       entry.scene ?? null,
       entry.source.id,

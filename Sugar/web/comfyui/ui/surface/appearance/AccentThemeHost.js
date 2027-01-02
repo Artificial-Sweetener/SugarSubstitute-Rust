@@ -142,7 +142,7 @@ export class AccentThemeHost {
             subtree: true,
             characterData: true,
             attributes: true,
-            attributeFilter: ['href', 'media', 'disabled'],
+            attributeFilter: ['href', 'media', 'disabled', 'rel'],
         });
         this.#releaseEmbedded = this.embedded?.subscribe(() => this.refresh()) ?? null;
         this.#releaseHostAccent = this.hostAccent?.subscribe(() => this.refresh()) ?? null;
@@ -306,16 +306,17 @@ export class AccentThemeHost {
                 styles.add(style);
             if (record.type === 'attributes' && style instanceof HTMLStyleElement)
                 changed = true;
-            if (target instanceof HTMLLinkElement)
+            // Comfy updates its tab icon on progress. A rel change can also remove a stylesheet.
+            if (isStylesheetLink(target) || record.attributeName === 'rel')
                 changed = true;
             for (const node of record.addedNodes) {
                 if (node instanceof HTMLStyleElement)
                     styles.add(node);
-                else if (node instanceof HTMLLinkElement)
+                else if (isStylesheetLink(node))
                     changed = true;
             }
             for (const node of record.removedNodes)
-                if (node instanceof HTMLStyleElement || node instanceof HTMLLinkElement)
+                if (node instanceof HTMLStyleElement || isStylesheetLink(node))
                     changed = true;
         }
         for (const style of styles) {
@@ -358,7 +359,10 @@ export class AccentThemeHost {
     }
     /** Resolve a newly loaded external stylesheet after its rules join the cascade. */
     #onStylesheetLoad = (event) => {
-        if (event.target instanceof HTMLLinkElement && event.target.rel === 'stylesheet')
+        if (isStylesheetLink(event.target))
             this.#schedule();
     };
+}
+function isStylesheetLink(target) {
+    return target instanceof HTMLLinkElement && /(?:^|\s)stylesheet(?:\s|$)/iu.test(target.rel);
 }

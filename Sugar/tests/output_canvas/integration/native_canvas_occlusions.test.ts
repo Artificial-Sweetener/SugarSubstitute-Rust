@@ -143,6 +143,35 @@ function surfaceRoot() {
 const measure = (occlusions: NativeCanvasOcclusions) =>
   occlusions.read({ x: 100, y: 50 }, { width: 400, height: 300 });
 
+test('a full scene grid routes the entire viewport without measuring the document on each preview', () => {
+  const { place } = layout();
+  const { root, occlusions } = surfaceRoot();
+  const popup = place(document.body, { left: 210, top: 80, width: 80, height: 50 });
+  const measured = jest.mocked(Element.prototype.getBoundingClientRect).mock.contexts;
+  const traversals = jest.spyOn(document, 'createTreeWalker');
+  const grid = place(root, viewportBox, { className: 'sc-output-overview' });
+  for (let i = 0; i < 100; i++) {
+    grid.replaceChildren(document.createElement('img'));
+    expect(measure(occlusions)).toEqual({
+      occlusions: [{ x: 0, y: 0, width: 400, height: 300 }],
+      modal: false,
+    });
+  }
+  expect(measured).toHaveLength(100);
+  expect(measured.every((target) => target === grid)).toBe(true);
+  expect(traversals).not.toHaveBeenCalled();
+  popup.setAttribute('aria-modal', 'true');
+  expect(measure(occlusions).modal).toBe(true);
+  popup.removeAttribute('aria-modal');
+  grid.remove();
+  expect(measure(occlusions)).toEqual({
+    occlusions: [{ x: 110, y: 30, width: 80, height: 50 }],
+    modal: false,
+  });
+  expect(measured).toContain(popup);
+  expect(traversals).toHaveBeenCalledTimes(1);
+});
+
 test('detects an unknown third-party popup painted over the viewport', () => {
   const { place } = layout();
   const { occlusions } = surfaceRoot();

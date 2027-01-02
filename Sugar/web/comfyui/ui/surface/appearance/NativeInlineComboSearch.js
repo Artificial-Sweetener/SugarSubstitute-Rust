@@ -17,7 +17,23 @@
 import { COMFY_WHEEL_SELECTOR } from '../../core/ComfyWheelCapture.js';
 import { COMFY_SELECT_TRIGGER_ID } from '../../core/ComfyWidgetSelect.js';
 import { NativeInlineComboSuggestion } from './NativeInlineComboSuggestion.js';
-const geometryProperties = ['left', 'top', 'width', 'height', 'font'];
+const searchProperties = [
+    'left',
+    'top',
+    'width',
+    'height',
+    'inset',
+    'family',
+    'size',
+    'weight',
+    'style',
+    'leading',
+    'spacing',
+];
+/** Scale computed lengths into the popup's coordinate space, preserving keywords like normal. */
+function scaled(length, scale) {
+    return length.endsWith('px') ? `${String(Number.parseFloat(length) * scale)}px` : length;
+}
 /** Own the reversible geometry of one native searchable combobox, without duplicating its state. */
 export class NativeInlineComboSearch {
     #binding = null;
@@ -38,18 +54,16 @@ export class NativeInlineComboSearch {
         if (!(input instanceof HTMLInputElement) || !input.parentElement)
             return;
         const shell = input.parentElement;
-        const suggestion = new NativeInlineComboSuggestion(input, popup, () => (trigger.textContent ?? '').trim());
         this.#binding = {
             trigger,
             popup,
             input,
             shell,
             label: input.getAttribute('aria-label'),
-            suggestion,
+            value: trigger.querySelector(':scope > span') ?? trigger,
+            suggestion: new NativeInlineComboSuggestion(input, popup),
         };
         input.setAttribute('data-sc-inline-search', '');
-        // The search shows through to the field's own surface, so the value beneath it is hidden.
-        trigger.setAttribute('data-sc-inline-search-target', '');
         shell.setAttribute('data-sc-inline-search-shell', '');
         input.setAttribute('aria-label', trigger.getAttribute('aria-label') ?? 'Search');
         this.#layout();
@@ -72,8 +86,8 @@ export class NativeInlineComboSearch {
             binding.input.removeAttribute('aria-label');
         else
             binding.input.setAttribute('aria-label', binding.label);
-        for (const property of geometryProperties)
-            binding.input.style.removeProperty(`--sc-search-${property}`);
+        for (const property of searchProperties)
+            binding.shell.style.removeProperty(`--sc-search-${property}`);
     }
     /** Restore only the search belonging to a retired native popup relationship. */
     release(popup) {
@@ -110,21 +124,36 @@ export class NativeInlineComboSearch {
         const fieldRectangle = field.getBoundingClientRect();
         const scale = fieldRectangle.height / Math.max(1, field.offsetHeight);
         const popupStyle = this.#document.defaultView?.getComputedStyle(binding.popup);
-        const font = Number.parseFloat(this.#document.defaultView?.getComputedStyle(binding.trigger).fontSize || '12');
+        const text = this.#document.defaultView?.getComputedStyle(binding.value);
+        if (!text)
+            return;
+        const inset = binding.value.getBoundingClientRect().left -
+            fieldRectangle.left +
+            Number.parseFloat(text.paddingLeft || '0') * scale;
         const values = {
             left: fieldRectangle.left - popup.left - Number.parseFloat(popupStyle?.borderLeftWidth || '0'),
             top: fieldRectangle.top - popup.top - Number.parseFloat(popupStyle?.borderTopWidth || '0'),
             width: trigger.width,
             height: fieldRectangle.height,
-            font: font * scale,
+            inset,
+            family: text.fontFamily,
+            size: scaled(text.fontSize, scale),
+            weight: text.fontWeight,
+            style: text.fontStyle,
+            leading: scaled(text.lineHeight, scale),
+            spacing: scaled(text.letterSpacing, scale),
         };
-        for (const property of geometryProperties) {
-            const value = `${String(values[property])}px`;
+        const style = binding.shell.style;
+        for (const property of searchProperties) {
             const name = `--sc-search-${property}`;
-            if (binding.input.style.getPropertyValue(name) !== value)
-                binding.input.style.setProperty(name, value);
+            const raw = values[property];
+            const value = typeof raw === 'number' ? `${String(raw)}px` : raw;
+            if (style.getPropertyValue(name) !== value)
+                style.setProperty(name, value);
         }
-        binding.suggestion.place(binding.input.style);
+        const state = binding.input.value ? 'typing' : 'empty';
+        if (binding.trigger.dataset.scInlineSearchTarget !== state)
+            binding.trigger.dataset.scInlineSearchTarget = state;
         binding.suggestion.update();
     }
 }

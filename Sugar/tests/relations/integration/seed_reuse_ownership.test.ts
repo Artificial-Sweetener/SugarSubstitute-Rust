@@ -251,7 +251,7 @@ test.each([
       undefined,
       step,
     );
-    expect(execution.prepare({})).toEqual({});
+    expect(execution.prepare({}, 'native')).toEqual({});
     expect(step).not.toHaveBeenCalled();
 
     for (const [index, value] of expected.entries()) {
@@ -263,7 +263,7 @@ test.each([
           unlinked: { inputs: { seed: nativeSeed } },
         },
       };
-      expect(execution.prepare(payload)).toMatchObject({
+      expect(execution.prepare(payload, 'native')).toMatchObject({
         output: {
           'left:a': { inputs: { seed: value } },
           'right:b': { inputs: { seed: value } },
@@ -302,12 +302,12 @@ test('one queue press that queues a prompt per scene advances shared seeds once 
   const api = {
     queuePrompt: jest.fn(async (_position: number, payload: unknown) => {
       sent.push(payload as Prompt);
-      return {};
+      return { prompt_id: String(sent.length) };
     }),
   };
   const bridge = new ComfyPromptQueueBridge({
     api,
-    prepare: (payload, submission) => execution.prepare(payload, submission),
+    prepare: (payload, route) => execution.prepare(payload, route),
     transform: async (payload) => ({ payload }),
     expand: (payload) =>
       'scene' in (payload as Prompt)

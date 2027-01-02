@@ -39,6 +39,7 @@ export interface RelationInventory {
 }
 export interface RelationWorkflowPort {
   inventory(): RelationInventory;
+  /** Return a detached state so a proposed edit can be checked before entering history. */
   load(inventory?: RelationInventory): RelationState;
   save(state: RelationState): void;
   transaction(operation: () => void): void;

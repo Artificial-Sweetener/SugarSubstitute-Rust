@@ -18,6 +18,7 @@ import { isComfyWidgetDisabled } from '../graph/ComfyWidgetPresentation.js';
 import { comfyNodeTitle } from '../graph/ComfyNodeTitle.js';
 import { ModelSearch } from '../model_library/ModelSearch.js';
 import { currentComfyWidgetValue, hasCurrentComfyWidgetText } from '../graph/ComfyWidgetValue.js';
+import type { PromptHeightMemory } from '../workflow/domain/WorkflowView.js';
 import { comfyNodeGraph } from '../graph/ComfyNodeGraph.js';
 import { preferredGraphNodes } from '../graph/GraphQuery.js';
 import type { ComfyNode, ComfyWidget } from '../types/graph.js';
@@ -41,7 +42,7 @@ import type { PromptMenuPoint } from './runtime/SugarPromptRuntime.js';
 import { promptModelCompletions } from './PromptModelCompletions.js';
 import type { PromptModelGallery } from './PromptModelCompletions.js';
 import type { ModelCompletionPopupHost } from '../../../sugarprompt/editor/src/model-completion-popup.js';
-import { registerPromptEditorSurfaceOwner } from './PromptEditorSurface.js';
+import { promptFieldLayout, registerPromptEditorSurfaceOwner } from './PromptEditorSurface.js';
 import type { PromptEditorSurface, PromptEditorSurfaceOwner } from './PromptEditorSurface.js';
 import type {
   PromptSceneQueue,
@@ -64,10 +65,7 @@ import type { AppearanceSource } from '../surface/appearance/AppearanceState.js'
 import { ComfyAdapter } from '../core/ComfyAdapter.js';
 import { ToastService } from '../core/ToastService.js';
 import { SURFACE_INPUT_HELD_ATTRIBUTE } from '../surface/motion/SurfaceInputHold.js';
-import {
-  setCubePromptWidgetHeight,
-  clearCubePromptWidgetHeight,
-} from '../surface/CubePromptWidgetHeightStore.js';
+import { clearCubePromptWidgetHeight } from '../surface/CubePromptWidgetHeightStore.js';
 
 /** The regional owner that links prompt separators with the mask regions they name. */
 export interface PromptRegionLinks {
@@ -152,6 +150,7 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
       Partial<Pick<ModelCatalogClient, 'search'>>,
     report: (error: unknown) => void,
     private readonly appearance: AppearanceSource,
+    private readonly promptHeight?: (field: string) => PromptHeightMemory,
   ) {
     this.#document = document;
     this.#catalog = catalog;
@@ -426,10 +425,7 @@ export class CubePromptEditorHost implements PromptEditorSurfaceOwner {
       label: comfyNodeTitle(surface.node) ?? 'Cube prompt',
       readOnly: this.#readOnly(session.active),
       commit: (source) => session.binding.commit(source),
-      layout: (height) => {
-        if (setCubePromptWidgetHeight(surface.widget, height + 20))
-          session.active?.geometryChanged();
-      },
+      ...promptFieldLayout(surface, this.promptHeight, () => session.active?.geometryChanged()),
       regionAccent: this.#regions?.accent.current() ?? null,
       sceneQueue: this.#sceneQueue,
       promptControl: () => feedsPromptControl(session.node),

@@ -83,7 +83,7 @@ export class CanvasImageSlot<Payload, Handle> {
     );
   }
 
-  /** Replace interest while preserving only eligible final pixels and same-lane previews. */
+  /** Keep same-lane previews and explicitly matched scene frames until the next decode commits. */
   update(input: CanvasImageInput<Payload>, retry: boolean): number {
     if (
       this.wanted.key === input.key &&
@@ -103,6 +103,7 @@ export class CanvasImageSlot<Payload, Handle> {
     if (
       displayed &&
       !this.retained &&
+      !(input.role === 'thumbnail' && displayed.frame.key === input.fallbackKey) &&
       (canvasInspectionSlotKey(displayed.frame.selection) !==
         canvasInspectionSlotKey(input.selection) ||
         (displayed.frame.preview && (!input.preview || displayed.lane !== input.lane)))

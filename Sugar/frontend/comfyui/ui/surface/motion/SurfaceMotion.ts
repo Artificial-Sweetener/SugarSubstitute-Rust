@@ -16,6 +16,9 @@
 /** Own interruptible presentation motion without changing graph geometry or native controls. */
 import { setSurfaceGeometryMoving } from './SurfaceGeometryMotion.js';
 import { surfaceMotion } from '../appearance/SurfaceMotionTokens.js';
+import type { DisclosureTimeline } from './DisclosureLayout.js';
+
+type PlacementMotion = boolean | DisclosureTimeline;
 
 export interface SurfaceRectangle {
   x: number;
@@ -49,13 +52,14 @@ export class SurfaceMotion {
   }
 
   /** Read interrupted positions together before committing compositor placement destinations. */
-  place(placements: readonly SurfacePlacement[], animate = true): void {
+  place(placements: readonly SurfacePlacement[], animate: PlacementMotion = true): void {
     const prepared = placements.flatMap(({ element, rectangle }) => {
       const previous = this.#placements.get(element);
       if (previous && sameRectangle(previous, rectangle)) return [];
-      const interrupted = this.#animations.has(element)
-        ? element.ownerDocument.defaultView?.getComputedStyle(element).transform
-        : undefined;
+      const interrupted =
+        animate && this.#animations.has(element)
+          ? element.ownerDocument.defaultView?.getComputedStyle(element).transform
+          : undefined;
       return [{ element, rectangle, previous, interrupted }];
     });
     for (const { element, rectangle, previous, interrupted } of prepared)
@@ -68,7 +72,7 @@ export class SurfaceMotion {
     rectangle: SurfaceRectangle,
     previous: SurfaceRectangle | undefined,
     interrupted: string | undefined,
-    animate: boolean,
+    animate: PlacementMotion,
   ): void {
     const target = `translate(${String(rectangle.x)}px, ${String(rectangle.y)}px)`;
     this.cancel(element);
@@ -93,7 +97,7 @@ export class SurfaceMotion {
         { transform: from, opacity: previous ? 1 : 0 },
         { transform: target, opacity: 1 },
       ],
-      surfaceMotion.duration,
+      animate === true ? surfaceMotion.duration : animate,
     );
     if (this.#animations.has(element)) {
       this.#moving.add(element);
@@ -103,11 +107,11 @@ export class SurfaceMotion {
   }
 
   /** Resize the scroll extent continuously so closing cards cannot clamp scrolling in one jump. */
-  resizeHeight(element: HTMLElement, height: number): void {
+  resizeHeight(element: HTMLElement, height: number, animate: PlacementMotion = true): void {
     const previous = this.#heights.get(element);
     if (previous !== undefined && Math.abs(previous - height) < 0.5) return;
     const from =
-      this.#ready && previous !== undefined
+      animate && this.#ready && previous !== undefined
         ? Number.parseFloat(
             element.ownerDocument.defaultView?.getComputedStyle(element).height || '0',
           )
@@ -115,11 +119,11 @@ export class SurfaceMotion {
     this.cancel(element);
     this.#heights.set(element, height);
     element.style.height = `${String(height)}px`;
-    if (!this.#ready || previous === undefined || Math.abs(from - height) < 0.5) return;
+    if (!animate || !this.#ready || previous === undefined || Math.abs(from - height) < 0.5) return;
     this.#run(
       element,
       [{ height: `${String(from)}px` }, { height: `${String(height)}px` }],
-      surfaceMotion.duration,
+      animate === true ? surfaceMotion.duration : animate,
     );
   }
 
@@ -166,7 +170,12 @@ export class SurfaceMotion {
   }
 
   /** Respect live reduced-motion preferences and suppress stale completion callbacks. */
-  #run(element: HTMLElement, frames: Keyframe[], duration: number, complete?: () => void): void {
+  #run(
+    element: HTMLElement,
+    frames: Keyframe[],
+    timing: number | DisclosureTimeline,
+    complete?: () => void,
+  ): void {
     const reduced = element.ownerDocument.defaultView?.matchMedia?.(
       '(prefers-reduced-motion: reduce)',
     ).matches;
@@ -174,11 +183,10 @@ export class SurfaceMotion {
       complete?.();
       return;
     }
-    const animation = element.animate(frames, {
-      duration,
-      easing: surfaceMotion.easing,
-      fill: 'both',
-    });
+    const animation =
+      typeof timing === 'number'
+        ? element.animate(frames, { duration: timing, easing: surfaceMotion.easing, fill: 'both' })
+        : timing.follow(element, frames);
     this.#animations.set(element, animation);
     void Promise.allSettled([animation.finished]).then(() => {
       if (this.#animations.get(element) !== animation) return;

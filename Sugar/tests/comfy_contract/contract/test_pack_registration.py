@@ -429,6 +429,7 @@ def test_withdrawing_output_saving_restores_the_application(
     runtime = SimpleNamespace(
         policy=SimpleNamespace(retain_active=lambda ids: None),
         images=object(),
+        journal=SimpleNamespace(close=lambda: released.append("journal")),
         artifact_workers=object(),
     )
     monkeypatch.setattr(
@@ -479,7 +480,7 @@ def test_withdrawing_output_saving_restores_the_application(
     assert len(host.app.on_cleanup) == len(untouched[1]) + 1
 
     installation.withdraw()
-    assert released == ["observer", "hook", "images"]
+    assert released == ["observer", "hook", "images", "journal"]
     assert list(host.app.middlewares) == []
     assert (list(host.app.on_shutdown), list(host.app.on_cleanup)) == untouched
 

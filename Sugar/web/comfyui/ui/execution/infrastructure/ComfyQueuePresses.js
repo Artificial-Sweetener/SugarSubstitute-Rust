@@ -25,6 +25,7 @@ import { isRecord } from '../../types/common.js';
 export class ComfyQueuePresses {
     app;
     #sending = new Set();
+    #reported = null;
     #stops = 0;
     /** Settles once every stopped press is through; null while none is on its way out. */
     #leaving = null;
@@ -45,6 +46,7 @@ export class ComfyQueuePresses {
     }
     /** Give the app its own queue back unless an extension wrapped it since. */
     dispose() {
+        this.#reported = null;
         const installation = this.#installation;
         this.#installation = null;
         if (installation && installation.app.queuePrompt === installation.wrapper)
@@ -63,9 +65,19 @@ export class ComfyQueuePresses {
     }
     /** Answer from now on whether the press handing over a prompt at this moment was stopped. */
     watch() {
+        this.#reported = null;
         const stops = this.#stops;
         const stopped = this.#leaving !== null;
         return () => stopped || stops !== this.#stops;
+    }
+    /** Remember a rejection already presented while ComfyUI handles this handover. */
+    reported(error) {
+        if (this.#sending.size)
+            this.#reported = error;
+    }
+    /** The next handover and the end of this press both release its rejection. */
+    get reportedError() {
+        return this.#reported;
     }
     /**
      * Press for one run once no other press is sending, so the next prompt handed over is this
@@ -94,6 +106,8 @@ export class ComfyQueuePresses {
         }
         finally {
             this.#sending.delete(sending);
+            if (!this.#sending.size)
+                this.#reported = null;
         }
     }
     /** Start at once, or after the stopped presses unless another stop ended this one too. */

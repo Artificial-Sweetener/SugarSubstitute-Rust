@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Exercise Comfy's native sampler combobox as presented in the Fluent global overrides toolbar. */
+import type { Locator } from '@playwright/test';
 import { test, expect } from '../support/LiveComfy.js';
 import { loadWorkflow, setting, waitForWorkflowRestore } from '../support/NativeWorkflow.js';
 
@@ -42,12 +43,16 @@ test(
       trigger,
       'Adding KSampler exposes its native Sampler combobox in the Global overrides toolbar',
     ).toBeVisible();
-    await trigger.click();
     // The overlay is the listbox itself on one host form and holds an inner option listbox beside
     // its search input on another.
     const list = page
       .getByTestId('widget-select-default-overlay')
       .filter({ has: page.getByTestId('widget-select-default-search-input') });
+    const scheduler = page
+      .getByRole('toolbar', { name: 'Global overrides' })
+      .getByRole('combobox', { name: 'Scheduler', exact: true });
+    const text = await checkComboText(scheduler, list);
+    await trigger.click();
     await expect(list, 'The sampler opens its own visible native listbox').toBeVisible();
     const search = list.getByTestId('widget-select-default-search-input');
     await expect(
@@ -87,7 +92,7 @@ test(
       });
     try {
       await info.attach('measured-host-state', {
-        body: JSON.stringify(await measure()),
+        body: JSON.stringify({ ...(await measure()), text }),
         contentType: 'application/json',
       });
       await expect
@@ -136,3 +141,95 @@ test(
     }
   },
 );
+
+/** Measure actual glyph ranges, including the two runs that form the highlighted completion. */
+async function comboText(trigger: Locator) {
+  return trigger.evaluate((button) => {
+    const selection = button.querySelector(':scope > span') ?? button;
+    const input = document.querySelector('[data-sc-inline-search]');
+    const ghost = document.querySelector('[data-sc-inline-search-ghost]');
+    const font = (element: Element) => {
+      const style = getComputedStyle(element);
+      return [
+        style.fontFamily,
+        style.fontSize,
+        style.fontWeight,
+        style.fontStyle,
+        style.lineHeight,
+        style.letterSpacing,
+      ];
+    };
+    const bounds = (element: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const { x, y, width, height } = range.getBoundingClientRect();
+      return { x, y, width, height };
+    };
+    return {
+      selection: bounds(selection),
+      font: font(selection),
+      color: getComputedStyle(selection).color,
+      inputFont: input && font(input),
+      inputStart:
+        input &&
+        input.getBoundingClientRect().left +
+          parseFloat(getComputedStyle(input).paddingLeft) +
+          parseFloat(getComputedStyle(input).borderLeftWidth),
+      completion: ghost?.lastElementChild && bounds(ghost.lastElementChild),
+      prefix: ghost?.firstElementChild && bounds(ghost.firstElementChild),
+      completionFont: ghost?.lastElementChild && font(ghost.lastElementChild),
+    };
+  });
+}
+
+/** Follow one native value through dimming, matching, clearing and dismissal. */
+async function checkComboText(trigger: Locator, list: Locator) {
+  const input = list.getByTestId('widget-select-default-search-input');
+  const ghost = list.locator('[data-sc-inline-search-ghost]');
+  await trigger.click();
+  await list.getByRole('option', { name: 'normal', exact: true }).click();
+  await expect(list).toBeHidden();
+  await expect(trigger).toHaveText('normal');
+  const closed = await comboText(trigger);
+  await trigger.click();
+  await expect(trigger).toHaveAttribute('data-sc-inline-search-target', 'empty');
+  await expect(ghost).toBeHidden();
+  const open = await comboText(trigger);
+  expect(open.selection).toEqual(closed.selection);
+  expect(open.color).not.toBe(closed.color);
+  expect(open.color).not.toBe('rgba(0, 0, 0, 0)');
+  await input.fill('nor');
+  await list.getByRole('option', { name: 'normal', exact: true }).hover();
+  await expect(ghost).toHaveText('normal');
+  await expect(ghost).toBeVisible();
+  const typed = await comboText(trigger);
+  expect(typed.inputFont).toEqual(closed.font);
+  expect(typed.completionFont).toEqual(closed.font);
+  expect(typed.inputStart).toBeCloseTo(closed.selection.x, 1);
+  expect(typed.prefix).toMatchObject({
+    x: closed.selection.x,
+    y: closed.selection.y,
+    height: closed.selection.height,
+  });
+  expect(typed.completion).toMatchObject({
+    y: closed.selection.y,
+    height: closed.selection.height,
+  });
+  expect(typed.completion!.x + typed.completion!.width).toBeCloseTo(
+    closed.selection.x + closed.selection.width,
+    0,
+  );
+  await input.fill('');
+  await expect(trigger).toHaveAttribute('data-sc-inline-search-target', 'empty');
+  await expect(ghost).toBeHidden();
+  const cleared = await comboText(trigger);
+  expect(cleared.selection).toEqual(closed.selection);
+  expect(cleared.color).toBe(open.color);
+  await input.press('Escape');
+  await expect(list).toBeHidden();
+  await expect(trigger).not.toHaveAttribute('data-sc-inline-search-target');
+  const dismissed = await comboText(trigger);
+  expect(dismissed.selection).toEqual(closed.selection);
+  expect(dismissed.color).toBe(closed.color);
+  return { closed, open, typed, cleared, dismissed };
+}

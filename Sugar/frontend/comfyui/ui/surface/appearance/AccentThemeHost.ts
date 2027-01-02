@@ -149,7 +149,7 @@ export class AccentThemeHost {
       subtree: true,
       characterData: true,
       attributes: true,
-      attributeFilter: ['href', 'media', 'disabled'],
+      attributeFilter: ['href', 'media', 'disabled', 'rel'],
     });
     this.#releaseEmbedded = this.embedded?.subscribe(() => this.refresh()) ?? null;
     this.#releaseHostAccent = this.hostAccent?.subscribe(() => this.refresh()) ?? null;
@@ -322,13 +322,14 @@ export class AccentThemeHost {
       const style = target?.closest('style');
       if (style instanceof HTMLStyleElement) styles.add(style);
       if (record.type === 'attributes' && style instanceof HTMLStyleElement) changed = true;
-      if (target instanceof HTMLLinkElement) changed = true;
+      // Comfy updates its tab icon on progress. A rel change can also remove a stylesheet.
+      if (isStylesheetLink(target) || record.attributeName === 'rel') changed = true;
       for (const node of record.addedNodes) {
         if (node instanceof HTMLStyleElement) styles.add(node);
-        else if (node instanceof HTMLLinkElement) changed = true;
+        else if (isStylesheetLink(node)) changed = true;
       }
       for (const node of record.removedNodes)
-        if (node instanceof HTMLStyleElement || node instanceof HTMLLinkElement) changed = true;
+        if (node instanceof HTMLStyleElement || isStylesheetLink(node)) changed = true;
     }
     for (const style of styles) {
       const text = style.textContent;
@@ -369,7 +370,10 @@ export class AccentThemeHost {
 
   /** Resolve a newly loaded external stylesheet after its rules join the cascade. */
   readonly #onStylesheetLoad = (event: Event): void => {
-    if (event.target instanceof HTMLLinkElement && event.target.rel === 'stylesheet')
-      this.#schedule();
+    if (isStylesheetLink(event.target)) this.#schedule();
   };
+}
+
+function isStylesheetLink(target: EventTarget | null): boolean {
+  return target instanceof HTMLLinkElement && /(?:^|\s)stylesheet(?:\s|$)/iu.test(target.rel);
 }

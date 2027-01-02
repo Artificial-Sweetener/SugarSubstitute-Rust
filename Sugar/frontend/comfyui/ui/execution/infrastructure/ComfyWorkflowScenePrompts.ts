@@ -34,7 +34,7 @@ export interface ComfySceneApp {
 
 /** The product's notification owner, which tells the user why a run was not queued. */
 export interface SceneQueueNotice {
-  pushToast(severity: 'error', summary: string, detail: string): void;
+  pushToast(severity: 'error' | 'warn', summary: string, detail: string): void;
 }
 import { cubeFacePromptRole } from '../../surface/CubeFacePromptPolicy.js';
 import type { WorkflowSceneMember } from '../domain/WorkflowScene.js';
@@ -54,8 +54,18 @@ import type { ComfyQueuePresses, LonePress } from './ComfyQueuePresses.js';
  */
 const SCENE_PROMPT = Symbol('sugarcubes.scenePrompt');
 type ScenePrompt = Record<PropertyKey, unknown> & {
-  [SCENE_PROMPT]?: Pick<WorkflowScenePrompt, 'texts' | 'member'>;
+  [SCENE_PROMPT]?: Pick<WorkflowScenePrompt, 'texts' | 'member'> & {
+    readonly order: readonly string[];
+  };
 };
+
+/** Root execution IDs in the same order as the workflow's fields and Cube stack. */
+export type ComfyPromptOrder = (graph: ComfyGraph) => readonly string[];
+
+/** The wildcard seed follows the captured stack, even if the user moves a Cube. */
+export function queuedSceneOrder(payload: unknown): readonly string[] | undefined {
+  return isRecord(payload) ? (payload as ScenePrompt)[SCENE_PROMPT]?.order : undefined;
+}
 
 /** The scene of an expanded submission survives prompt copies and stays off the wire. */
 export function queuedScene(payload: unknown): WorkflowSceneMember | undefined {
@@ -78,8 +88,9 @@ export class ComfyWorkflowScenePrompts {
     private readonly app: () => ComfySceneApp | null | undefined,
     private readonly contexts: WorkflowSubmissionContexts,
     private readonly notice: SceneQueueNotice,
-    private readonly presses: Pick<ComfyQueuePresses, 'alone'>,
+    private readonly presses: Pick<ComfyQueuePresses, 'alone' | 'reported'>,
     private readonly nextId: () => string = randomUuid,
+    private readonly promptOrder?: ComfyPromptOrder,
   ) {}
 
   /** Queue only one scene of its scene run, in a press of ComfyUI's own queue. */
@@ -95,19 +106,26 @@ export class ComfyWorkflowScenePrompts {
   }
 
   /** Return the scene prompts to queue in place of this prompt, or null to queue it unchanged. */
-  expand(payload: unknown): readonly object[] | null {
+  expand(payload: unknown, original: unknown = payload): readonly object[] | null {
     const only = this.#only;
     this.#only = null;
     if (!isRecord(payload) || SCENE_PROMPT in payload || !isRecord(payload.output)) return null;
     const graph = this.app()?.graph;
     if (!graph) return null;
     const { fields, stacks } = queuedPromptFields(graph, payload.output);
+    // Ordinary prompts need neither a stack walk nor a scene run.
+    if (only === null && !fields.some(({ source }) => source?.includes('**'))) return null;
+    let order: readonly string[];
     let prompts: ReturnType<typeof planWorkflowScenes>;
     try {
-      prompts = planWorkflowScenes(fields, stacks, payload.output, this.nextId(), only);
+      order = Object.freeze([...(this.promptOrder?.(graph) ?? stacks)]);
+      prompts = planWorkflowScenes(fields, order, payload.output, this.nextId(), only, (message) =>
+        this.notice.pushToast('warn', 'Check scene titles', message),
+      );
     } catch (error: unknown) {
       const detail = error instanceof Error ? error.message : String(error);
       this.notice.pushToast('error', 'Workflow run not queued', detail);
+      this.presses.reported(error);
       throw error;
     }
     if (!prompts) return null;
@@ -115,9 +133,9 @@ export class ComfyWorkflowScenePrompts {
       const copy: ScenePrompt = {
         ...payload,
         output: prompt.nodes,
-        [SCENE_PROMPT]: { texts: prompt.texts, member: prompt.member },
+        [SCENE_PROMPT]: { texts: prompt.texts, member: prompt.member, order },
       };
-      this.contexts.associateScene(copy, payload, prompt.member);
+      if (isRecord(original)) this.contexts.associateScene(copy, original, prompt.member);
       return copy;
     });
   }

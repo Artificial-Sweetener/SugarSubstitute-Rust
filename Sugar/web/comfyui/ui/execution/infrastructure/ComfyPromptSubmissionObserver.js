@@ -14,6 +14,7 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Translate queue observations into validated accepted submission identities. */
+import { acceptedComfyPromptId } from '../../core/ComfyQueuedPrompts.js';
 import { isRecord } from '../../types/common.js';
 import { promptId } from '../domain/ExecutionIdentity.js';
 import { decodeComfyPromptSources } from './ComfyPromptSourceDecoder.js';
@@ -53,8 +54,8 @@ export class ComfyPromptSubmissionObserver {
                 if (!active)
                     return;
                 active = false;
-                const id = isRecord(response) ? response.prompt_id : null;
-                if (typeof id !== 'string' || !id.trim() || id.length > 4096) {
+                const id = acceptedComfyPromptId(response);
+                if (id === null) {
                     this.options.rejected?.(submission, 'failed');
                     this.logger.warn('SugarCubes cannot associate a queue response without a valid prompt ID.', {
                         sessionId: context.session.sessionId,

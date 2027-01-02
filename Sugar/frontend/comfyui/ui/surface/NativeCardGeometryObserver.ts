@@ -25,7 +25,11 @@ export class NativeCardGeometryObserver {
   #disposed = false;
 
   /** Bind native ResizeObserver updates to one coalesced layout callback. */
-  constructor(documentRef: Document, onGeometryChange: () => void) {
+  constructor(
+    documentRef: Document,
+    onGeometryChange: () => void,
+    applyHeights?: (entries: readonly ResizeObserverEntry[]) => boolean,
+  ) {
     const windowRef = documentRef.defaultView;
     if (!windowRef) throw new Error('Cube card geometry requires a browser window.');
     this.#window = windowRef;
@@ -33,20 +37,22 @@ export class NativeCardGeometryObserver {
     this.#observer =
       typeof windowRef.ResizeObserver === 'function'
         ? new windowRef.ResizeObserver((entries) => {
-            let changed = entries.length === 0;
+            let remeasure = entries.length === 0;
+            const heights: ResizeObserverEntry[] = [];
             for (const entry of entries) {
               const previous = this.#sizes.get(entry.target);
               const { width, height } = entry.contentRect;
-              const disclosing = entry.target.querySelector('[data-sc-disclosure-height]') !== null;
-              if (
-                !previous ||
-                Math.abs(previous.width - width) > 0.5 ||
-                (!disclosing && Math.abs(previous.height - height) > 0.5)
+              if (!previous || Math.abs(previous.width - width) > 0.5) remeasure = true;
+              else if (
+                Math.abs(previous.height - height) > 0.5 &&
+                !entry.target.querySelector('[data-sc-disclosure-height]')
               )
-                changed = true;
+                heights.push(entry);
               this.#sizes.set(entry.target, { width, height });
             }
-            if (changed) this.request();
+            // ResizeObserver batches the frame's actual sizes before paint. Deferring a direct
+            // manipulation to another animation frame would leave its neighbors one frame behind.
+            if (remeasure || (heights.length && !applyHeights?.(heights))) this.request();
           })
         : null;
   }

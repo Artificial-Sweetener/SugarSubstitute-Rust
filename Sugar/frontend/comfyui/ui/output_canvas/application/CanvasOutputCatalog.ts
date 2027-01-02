@@ -16,12 +16,16 @@
 /** Project current source membership and authoritative execution results into stable navigation. */
 
 import type {
+  WorkflowOutputItem,
   WorkflowOutputSet,
   WorkflowOutputSource,
 } from '../../execution/domain/WorkflowOutput.js';
 import type { WorkflowPreview } from '../../execution/domain/WorkflowPreview.js';
 import type { CanvasSceneSummary } from '../domain/CanvasViewPort.js';
-import type { WorkflowResultSession } from '../../execution/domain/WorkflowResultSession.js';
+import type {
+  WorkflowResultSession,
+  WorkflowSceneResult,
+} from '../../execution/domain/WorkflowResultSession.js';
 import type { CanvasCatalogEntry, CanvasCatalogSnapshot } from '../domain/CanvasCatalog.js';
 import { canvasSessionId } from '../domain/CanvasIdentity.js';
 import type { CanvasSelection } from '../domain/CanvasViewState.js';
@@ -58,26 +62,35 @@ export function canvasSceneCatalog(
 ): CanvasCatalogSnapshot {
   const run = result.scenes;
   if (!run || run.scenes.length <= 1) return canvasOutputCatalog(result, inventory, inspection);
-  const ordered = [...inventory].sort((a, b) => a.order - b.order);
+  const sources = new Map(inventory.map((source) => [source.id, source]));
+  const first = inventory.reduce<WorkflowOutputSource | undefined>(
+    (prior, source) => (!prior || source.order < prior.order ? source : prior),
+    undefined,
+  );
   const scenes = Object.freeze(
     run.scenes.map((entry) =>
       Object.freeze({
         key: entry.key,
-        title: entry.title,
+        title: sceneLabel(entry),
         available:
-          entry.outputs.some((output) => output.items.length > 0) ||
-          (run.running === entry.key && result.preview !== null),
+          entry.emptyReason !== 'unqueued' &&
+          (entry.outputs.some(
+            (output) =>
+              sources.has(output.source.id) &&
+              output.items.some((item) => item.file.type !== 'input'),
+          ) ||
+            !!scenePreview(result, entry, sources)),
       }),
     ),
   );
   const chosen = run.scenes.find((entry) => entry.key === scene);
   if (chosen) {
-    const preview = run.running === chosen.key ? result.preview : null;
+    const preview = scenePreview(result, chosen, sources);
     const presentedRun = latestRun(chosen.outputs, preview?.runOrder ?? 0);
     return catalog(
       result,
       inventory,
-      sourceEntries(result, chosen.outputs, preview, presentedRun, ordered, inspection),
+      sourceEntries(result, chosen.outputs, preview, presentedRun, inventory, inspection),
       scenes,
       false,
     );
@@ -85,32 +98,23 @@ export function canvasSceneCatalog(
   const entries: CanvasCatalogEntry[] = [];
   for (const entry of run.scenes) {
     if (entry.emptyReason === 'unqueued') continue;
-    const outputs = new Map(entry.outputs.map((output) => [output.source.id, output]));
-    const presentedRun = latestRun(entry.outputs, 0);
-    const representative = ordered
-      .map((source) => ({
-        source,
-        item:
-          outputs.get(source.id)?.items.find((item) => item.provenance.runOrder === presentedRun) ??
-          null,
-      }))
-      .find((candidate) => candidate.item !== null);
-    const preview = run.running === entry.key && !representative ? result.preview : null;
-    const source =
-      representative?.source ??
-      ordered.find((candidate) => candidate.id === preview?.sourceId) ??
-      ordered[0];
+    const { item, preview } = canvasSceneVisual(result, entry, sources);
+    const source = preview
+      ? sources.get(preview.sourceId)
+      : item
+        ? sources.get(item.provenance.sourceId)
+        : first;
     if (!source) continue;
     entries.push(
       Object.freeze({
         source,
-        items: Object.freeze(representative?.item ? [representative.item] : []),
+        items: Object.freeze(item ? [item] : []),
         preview,
         scene: entry.key,
         sceneEmptyReason: entry.emptyReason,
         summary: Object.freeze({
           id: source.id,
-          label: entry.title,
+          label: sceneLabel(entry),
           breadcrumb: Object.freeze([]),
           batchCount: 1,
           preview: Boolean(preview),
@@ -120,6 +124,69 @@ export function canvasSceneCatalog(
     );
   }
   return catalog(result, inventory, Object.freeze(entries), scenes, true);
+}
+
+/** A retained frame belongs only to the prompt scene that produced it. */
+function scenePreview(
+  result: WorkflowResultSession,
+  entry: WorkflowSceneResult,
+  sources: ReadonlyMap<WorkflowOutputSource['id'], WorkflowOutputSource>,
+): WorkflowPreview | null {
+  const preview = result.preview;
+  return preview?.scene &&
+    preview.scene.runId === result.scenes?.id &&
+    preview.scene.key === entry.key &&
+    result.scenes.running === entry.key &&
+    preview.runOrder === result.runOrder &&
+    sources.has(preview.sourceId)
+    ? preview
+    : null;
+}
+
+/** Choose the furthest submitted stage, preferring its first final over its own preview. */
+export function canvasSceneVisual(
+  result: WorkflowResultSession,
+  entry: WorkflowSceneResult,
+  sources: ReadonlyMap<WorkflowOutputSource['id'], WorkflowOutputSource>,
+): { item: WorkflowOutputItem | null; preview: WorkflowPreview | null; batchCount: number } {
+  let item: WorkflowOutputItem | null = null;
+  let batchCount = 1;
+  for (const output of entry.outputs) {
+    if (!sources.has(output.source.id)) continue;
+    for (const candidate of output.items) {
+      if (candidate.file.type === 'input') continue;
+      const { runOrder, sourceOrder } = candidate.provenance;
+      if (
+        !item ||
+        runOrder > item.provenance.runOrder ||
+        (runOrder === item.provenance.runOrder &&
+          (sourceOrder > item.provenance.sourceOrder ||
+            (sourceOrder === item.provenance.sourceOrder &&
+              candidate.batchIndex < item.batchIndex)))
+      ) {
+        item = candidate;
+        batchCount = output.batchCount;
+      }
+    }
+  }
+  const preview = scenePreview(result, entry, sources);
+  if (
+    preview?.scene &&
+    (!item ||
+      preview.runOrder > item.provenance.runOrder ||
+      (preview.runOrder === item.provenance.runOrder &&
+        preview.scene.sourceOrder > item.provenance.sourceOrder))
+  )
+    return { item: null, preview, batchCount: 1 };
+  return { item, preview: null, batchCount };
+}
+
+/** A node can deliver a usable image before a later node fails or the worker is interrupted. */
+function sceneLabel(entry: WorkflowSceneResult): string {
+  if (entry.emptyReason === 'failed') return entry.title + ' · Failed';
+  if (entry.emptyReason === 'cancelled') return entry.title + ' · Cancelled';
+  if (entry.emptyReason === 'incomplete') return entry.title + ' · Incomplete';
+  return entry.title;
 }
 
 /** Read the newest execution run among final outputs, starting from a known floor. */

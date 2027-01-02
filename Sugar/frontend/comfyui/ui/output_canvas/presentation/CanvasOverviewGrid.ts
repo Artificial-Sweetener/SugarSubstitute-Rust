@@ -20,7 +20,9 @@ import {
   canvasOverviewWindow,
   type CanvasOverviewCell,
   type CanvasOverviewPlacement,
+  type CanvasOverviewWindow,
 } from '../application/CanvasOverviewWindow.js';
+import { canvasPreviewLane } from '../application/CanvasDisplayPlan.js';
 import type { CanvasFrameClock } from '../application/CanvasCameraTransition.js';
 import type { CanvasCatalogSnapshot } from '../domain/CanvasCatalog.js';
 import { ensureCanvasOverviewStyles } from './CanvasOverviewStyles.js';
@@ -41,14 +43,18 @@ export interface CanvasOverviewBounds {
   readonly height: number;
 }
 
-/** Fill the grid's visible cells; layout, controls, scrolling and selection stay grid-owned. */
+/** Bind one candidate window to the geometry used to place it. */
+export interface CanvasOverviewLayout {
+  readonly window: CanvasOverviewWindow;
+  readonly placements: readonly CanvasOverviewPlacement[];
+  readonly bounds: CanvasOverviewBounds;
+  readonly sceneRun: string | null;
+}
+
+/** Admit the next images independently of the layout currently on screen. */
 export interface CanvasOverviewPainter {
-  /** Paint after each layout pass; `placements` align with `cells` by index. */
-  paint(
-    cells: readonly CanvasOverviewGridCell[],
-    placements: readonly CanvasOverviewPlacement[],
-    bounds: CanvasOverviewBounds,
-  ): void;
+  /** Prepare resources for a new visible window before committing its controls. */
+  request(layout: CanvasOverviewLayout): void;
   /** Drop paint state when the grid leaves overview mode. */
   clear(): void;
 }
@@ -74,6 +80,8 @@ export class CanvasOverviewGrid {
   #frame: (() => void) | null = null;
   #active = false;
   #signature = '';
+  #requested: CanvasOverviewLayout | null = null;
+  #displayed: CanvasOverviewLayout | null = null;
   #disposed = false;
   #columns: number | null = null;
 
@@ -116,14 +124,19 @@ export class CanvasOverviewGrid {
   /** Refresh light catalog descriptors, retaining controls whose logical cells remain visible. */
   reconcile(catalog: CanvasCatalogSnapshot, active: boolean): void {
     const entered = active && !this.#active;
+    const previous = this.#catalog;
     this.#catalog = catalog;
     this.#active = active;
-    this.element.hidden = !active;
-    if (active) this.render(entered);
-    else {
+    if (this.element.hidden === active) this.element.hidden = !active;
+    if (active) {
+      if (!entered && previous && previewFrameOnly(previous, catalog)) return;
+      this.render(entered);
+    } else {
       this.#frame?.();
       this.#frame = null;
       this.#signature = '';
+      this.#requested = null;
+      this.#displayed = null;
       this.#columns = null;
       this.options.painter.clear();
       this.#cells.clear();
@@ -133,8 +146,12 @@ export class CanvasOverviewGrid {
 
   /** Project a pending source's visible cells without replacing the current gallery. */
   cells(catalog: CanvasCatalogSnapshot): readonly CanvasOverviewCell[] {
-    const bounds = this.#bounds();
-    return canvasOverviewWindow(
+    return this.#layout(catalog, this.#bounds()).window.cells;
+  }
+
+  /** Compute placement without changing the displayed scroll track or hit targets. */
+  #layout(catalog: CanvasCatalogSnapshot, bounds: CanvasOverviewBounds): CanvasOverviewLayout {
+    const window = canvasOverviewWindow(
       catalog,
       bounds.width,
       bounds.height,
@@ -143,24 +160,57 @@ export class CanvasOverviewGrid {
       this.#columns,
       this.element.ownerDocument.defaultView?.devicePixelRatio ?? 1,
       this.options.packedLimit,
-    ).cells;
+    );
+    return {
+      window,
+      placements: canvasOverviewPlacements(window),
+      bounds,
+      sceneRun: catalog.sceneOverview ? (catalog.result.scenes?.id ?? null) : null,
+    };
   }
 
   /** Lay out the visible window; `force` re-announces visible cells after suspension or entry. */
   render(force: boolean): void {
     if (!this.#catalog || !this.#active || this.#disposed) return;
-    const bounds = this.#bounds();
-    const window = canvasOverviewWindow(
-      this.#catalog,
-      bounds.width,
-      bounds.height,
-      this.element.scrollTop,
-      null,
-      this.#columns,
-      this.element.ownerDocument.defaultView?.devicePixelRatio ?? 1,
-      this.options.packedLimit,
+    const layout = this.#layout(this.#catalog, this.#bounds());
+    this.#requested = layout;
+    const preview = this.#catalog.entries.find((entry) => entry.preview)?.preview;
+    const signature = JSON.stringify([
+      preview && canvasPreviewLane(preview),
+      layout.window.cells.map((cell) => [
+        cell.key,
+        cell.item?.id,
+        cell.preview,
+        cell.selection.sourceId,
+      ]),
+    ]);
+    if (force || signature !== this.#signature) {
+      this.#signature = signature;
+      this.options.visible?.(layout.window.cells);
+    }
+    if (this.#requested === layout) this.options.painter.request(layout);
+  }
+
+  /** Pack only ready scene images while retaining the full window for decode admission. */
+  ready(available: (cell: CanvasOverviewCell) => boolean): CanvasOverviewLayout | null {
+    const layout = this.#requested;
+    if (!layout?.sceneRun || !this.#catalog) return layout;
+    const missing = new Set(
+      layout.window.cells.filter((cell) => !available(cell)).map((cell) => cell.scene),
     );
-    const placements = canvasOverviewPlacements(window);
+    if (!missing.size) return layout;
+    // Keep a virtualized window anchored to the requested rows until they can be shown.
+    if (layout.window.count > layout.window.cells.length) return null;
+    const entries = this.#catalog.entries.filter((entry) => !missing.has(entry.scene));
+    return this.#layout({ ...this.#catalog, entries }, layout.bounds);
+  }
+
+  /** Move controls and their actions together only once the painter can cover this layout. */
+  present(layout: CanvasOverviewLayout): readonly CanvasOverviewGridCell[] {
+    if (!this.active || layout.sceneRun !== this.#requested?.sceneRun) return [];
+    if (layout === this.#displayed) return this.cellElements;
+    this.#displayed = layout;
+    const { window, placements } = layout;
     this.#columns = window.columns;
     this.#track.style.height = `${window.totalHeight}px`;
     this.#window.style.top = `${window.offset}px`;
@@ -178,33 +228,22 @@ export class CanvasOverviewGrid {
     const rendered: CanvasOverviewGridCell[] = [];
     for (const [index, cell] of window.cells.entries()) {
       let elements = this.#cells.get(cell.key);
-      if (
-        !elements ||
-        elements.cell.item?.id !== cell.item?.id ||
-        elements.cell.label !== cell.label ||
-        elements.cell.preview !== cell.preview ||
-        elements.cell.availability !== cell.availability ||
-        elements.cell.item?.unavailable?.message !== cell.item?.unavailable?.message
-      ) {
-        const replacement = this.#cell(cell);
-        if (elements) elements.button.replaceWith(replacement.button);
-        elements = replacement;
-        this.#cells.set(cell.key, elements);
+      if (!elements) elements = this.#cell(cell);
+      else {
+        if (elements.cell.label !== cell.label)
+          elements.button.setAttribute('aria-label', cell.label);
+        if (elements.cell.item?.mediaKind !== cell.item?.mediaKind)
+          this.#badge(elements.button, cell);
+        elements = { ...elements, cell };
       }
+      this.#cells.set(cell.key, elements);
       if (this.#window.children[index] !== elements.button)
         this.#window.insertBefore(elements.button, this.#window.children[index] ?? null);
       const shift = placements[index]?.shift ?? 0;
       elements.button.style.transform = shift ? `translateX(${shift}px)` : '';
       rendered.push(elements);
     }
-    const signature = JSON.stringify(
-      window.cells.map((cell) => [cell.key, cell.item?.id, cell.preview]),
-    );
-    if (force || signature !== this.#signature) {
-      this.#signature = signature;
-      this.options.visible?.(window.cells);
-    }
-    this.options.painter.paint(rendered, placements, bounds);
+    return rendered;
   }
 
   #bounds(): CanvasOverviewBounds {
@@ -226,6 +265,8 @@ export class CanvasOverviewGrid {
     this.#resize?.disconnect();
     this.element.removeEventListener('scroll', this.#schedule);
     this.options.painter.clear();
+    this.#requested = null;
+    this.#displayed = null;
     this.#cells.clear();
     this.element.remove();
   }
@@ -251,8 +292,20 @@ export class CanvasOverviewGrid {
     const status = document.createElement('span');
     status.className = 'sc-output-overview-cell-status';
     button.append(image, status);
+    this.#badge(button, cell);
+    const key = cell.key;
+    button.addEventListener('click', () => {
+      const current = this.#cells.get(key);
+      if (current?.button === button) this.options.select(current.cell);
+    });
+    return { cell, button, image, status };
+  }
+
+  /** Keep a reused scene control's media kind aligned with its visible image. */
+  #badge(button: HTMLButtonElement, cell: CanvasOverviewCell): void {
+    button.querySelector('.sc-output-media-badge')?.remove();
     if (cell.item && cell.item.mediaKind !== 'image' && cell.item.mediaKind !== 'unsupported') {
-      const badge = document.createElement('span');
+      const badge = button.ownerDocument.createElement('span');
       badge.className = 'sc-output-media-badge';
       badge.textContent =
         cell.item.mediaKind === 'model'
@@ -262,7 +315,37 @@ export class CanvasOverviewGrid {
             : 'Animation';
       button.append(badge);
     }
-    button.addEventListener('click', () => this.options.select(cell));
-    return { cell, button, image, status };
   }
+}
+
+/** Skip geometry reads only for new bytes in an otherwise unchanged scene composition. */
+function previewFrameOnly(
+  previous: CanvasCatalogSnapshot,
+  current: CanvasCatalogSnapshot,
+): boolean {
+  const before = previous.result.preview;
+  const after = current.result.preview;
+  if (
+    !previous.sceneOverview ||
+    !current.sceneOverview ||
+    !before ||
+    !after ||
+    before.token === after.token ||
+    canvasPreviewLane(before) !== canvasPreviewLane(after) ||
+    before.dimensions?.width !== after.dimensions?.width ||
+    before.dimensions?.height !== after.dimensions?.height ||
+    previous.result.scenes?.id !== current.result.scenes?.id ||
+    previous.entries.length !== current.entries.length
+  )
+    return false;
+  return previous.entries.every((entry, index) => {
+    const next = current.entries[index];
+    if (!next) return false;
+    return (
+      entry.scene === next.scene &&
+      entry.summary.label === next.summary.label &&
+      entry.items[0] === next.items[0] &&
+      Boolean(entry.preview) === Boolean(next.preview)
+    );
+  });
 }

@@ -41,11 +41,10 @@ export class CubePreviewRailView {
       : null;
   }
 
-  /** Render one immutable preview snapshot without output-selection state. */
-  render(snapshot: CubePreviewSnapshot): void {
+  /** Return whether this snapshot replaced the preview titles and their layout anchors. */
+  render(snapshot: CubePreviewSnapshot): boolean {
     const signature = JSON.stringify(snapshot);
-    if (signature === this.#signature) return;
-    this.#signature = signature;
+    if (signature === this.#signature) return false;
 
     const documentRef = this.element.ownerDocument;
     const media = documentRef.createElement('div');
@@ -95,6 +94,8 @@ export class CubePreviewRailView {
     this.element.replaceChildren(media);
     this.#observeItemGrids();
     this.reflow();
+    this.#signature = signature;
+    return true;
   }
 
   /** Recompute every item grid from its currently rendered dimensions. */

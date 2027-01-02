@@ -19,7 +19,7 @@ import { masonrySupplementCards } from './MasonrySupplementBoundary.js';
 import { WorkflowMasonryRemountQueue } from './WorkflowMasonryRemountQueue.js';
 import { NativeCardGeometryObserver } from '../NativeCardGeometryObserver.js';
 import { ensureCubeSurfaceStyles } from '../CubeSurfaceStyles.js';
-import { computeWorkflowMasonry } from './WorkflowMasonryLayout.js';
+import { computeWorkflowMasonry, } from './WorkflowMasonryLayout.js';
 import { previewMasonrySections } from './WorkflowMasonryPreview.js';
 import { WorkflowMasonrySectionView, } from './WorkflowMasonrySectionView.js';
 import { SurfaceMotion } from '../motion/SurfaceMotion.js';
@@ -31,7 +31,7 @@ import { whenPromptEditorsPresented } from '../../prompt_editor/PromptEditorSurf
 import { subscribeMasonryPacking } from './MasonryPacking.js';
 import { measureNativeCardPresentationSources, restoreNativeCardPresentations, } from '../NativeCardPresentationOwner.js';
 import { MASONRY_STACK_GAP, markMasonryMounted } from './WorkflowMasonryStyles.js';
-import { DISCLOSURE_LAYOUT_EVENT, measureDisclosureCardHeight, } from '../motion/DisclosureLayout.js';
+import { DISCLOSURE_LAYOUT_EVENT, DisclosureTimeline, measureDisclosureCardHeight, } from '../motion/DisclosureLayout.js';
 /** Counts masonry surfaces so each has its own identifier, including two that overlap. */
 let masonrySurfaces = 0;
 /** Retain shared Cube presentation while measuring only masonry geometry. */
@@ -65,6 +65,8 @@ export class WorkflowMasonryView {
     #mounting = true;
     #transitioning = false;
     #pendingLayout = false;
+    #disclosureQueued = null;
+    #resizePrompts = null;
     #searchCards = null;
     #previewCubeOrder = null;
     /** Prepare a continuous surface whose sections share existing Cube presentation owners. */
@@ -103,7 +105,7 @@ export class WorkflowMasonryView {
         this.#geometry = new NativeCardGeometryObserver(options.document, () => {
             if (!this.#mounting)
                 this.#requestLayout();
-        });
+        }, (entries) => !this.#mounting && !this.#transitioning && !!this.#resizePrompts?.(entries));
         this.#remounts = new WorkflowMasonryRemountQueue(() => this.#options.getSources?.() ?? new Map(), () => {
             if (this.#mounting || this.element.hasAttribute('data-sc-masonry-preparing'))
                 return;
@@ -128,6 +130,7 @@ export class WorkflowMasonryView {
             return;
         const generation = ++this.#generation;
         this.#mounting = true;
+        this.#resizePrompts = null;
         this.#sections = sections;
         this.#previewCubeOrder = null;
         const ids = new Set(sections.map((section) => section.id));
@@ -202,7 +205,7 @@ export class WorkflowMasonryView {
         this.#requestLayout();
     }
     /** Pack visible cards into section runs using one shared column width. */
-    layout() {
+    layout(motion = true) {
         if (this.#disposed)
             return;
         if (this.#transitioning) {
@@ -210,7 +213,8 @@ export class WorkflowMasonryView {
             return;
         }
         const options = this.#layoutOptions();
-        const measure = () => computeWorkflowMasonry(this.#layoutSections().map((section) => ({
+        const sections = this.#layoutSections();
+        const measure = () => computeWorkflowMasonry(sections.map((section) => ({
             id: section.id,
             cards: section.cards
                 .filter((card) => card.visible && this.#searchVisible(card.id))
@@ -220,10 +224,36 @@ export class WorkflowMasonryView {
                 height: this.#measureCard(section.id, card.id),
             })),
         })), options);
-        const cells = new Map([...this.#views.values()].flatMap((view) => [...view.cells]));
+        const cells = this.cards();
         const initial = measure();
         const widthChanged = this.#assignWidths(initial);
-        const result = widthChanged ? measure() : initial;
+        const { resize, ...result } = widthChanged ? measure() : initial;
+        const prompts = new Map();
+        for (const section of sections) {
+            for (const card of section.cards) {
+                const cell = cells.get(card.id);
+                if (cell && card.prompt && card.visible && this.#searchVisible(card.id))
+                    prompts.set(cell, card.id);
+            }
+        }
+        this.#resizePrompts = (entries) => {
+            const heights = new Map();
+            for (const entry of entries) {
+                const id = prompts.get(entry.target);
+                const height = entry.borderBoxSize[0]?.blockSize;
+                if (!id || height === undefined)
+                    return false;
+                heights.set(id, height);
+            }
+            const changes = resize(heights);
+            if (changes.sections.length)
+                this.#place(changes, cells, options.availableWidth, false);
+            return true;
+        };
+        this.#place(result, cells, options.availableWidth, motion);
+    }
+    /** Commit section coordinates, native cards and scroll extent with one motion policy. */
+    #place(result, cells, width, animate) {
         const placements = [];
         for (const section of result.sections) {
             const header = this.#views.get(section.id)?.header;
@@ -236,7 +266,7 @@ export class WorkflowMasonryView {
                     rectangle: {
                         x: 0,
                         y: section.y,
-                        width: options.availableWidth,
+                        width,
                         height: 36,
                     },
                 });
@@ -247,8 +277,8 @@ export class WorkflowMasonryView {
             if (cell)
                 placements.push({ element: cell, rectangle: card });
         }
-        this.#motion.place(placements);
-        this.#motion.resizeHeight(this.#content, Math.max(result.height, 120));
+        this.#motion.place(placements, animate);
+        this.#motion.resizeHeight(this.#content, Math.max(result.height, 120), animate);
         this.element.dispatchEvent(new CustomEvent('sc-masonry-layout'));
     }
     /** Expose the lifecycle-owned projection without rediscovering graph candidates from presentation events. */
@@ -362,17 +392,30 @@ export class WorkflowMasonryView {
         const cell = this.#views.get(sectionId)?.cells.get(cardId);
         return cell ? measureDisclosureCardHeight(cell) : 36;
     }
-    /** Pack simultaneous disclosure destinations together in the existing geometry frame. */
-    #onDisclosureLayout = () => {
-        if (!this.#mounting)
-            this.#geometry.request();
+    /** Pack simultaneous disclosures before the browser samples the first height keyframe. */
+    #onDisclosureLayout = (event) => {
+        if (this.#mounting)
+            return;
+        const pending = this.#disclosureQueued;
+        this.#disclosureQueued =
+            event instanceof CustomEvent && event.detail instanceof DisclosureTimeline
+                ? event.detail
+                : (pending ?? true);
+        if (pending)
+            return;
+        queueMicrotask(() => {
+            const motion = this.#disclosureQueued;
+            this.#disclosureQueued = null;
+            if (!this.#mounting && !this.#disposed && motion)
+                this.#requestLayout(motion);
+        });
     };
     /** Coalesce initial native styling into the single endpoint layout that starts assembly. */
-    #requestLayout() {
+    #requestLayout(motion = true) {
         if (this.element.hasAttribute('data-sc-masonry-preparing'))
             this.#pendingLayout = true;
         else
-            this.layout();
+            this.layout(motion);
     }
     /** Freeze scroll coordinates during card travel and keep wheel input inside the native surface. */
     #onWheel = (event) => {
@@ -454,6 +497,7 @@ export class WorkflowMasonryView {
         this.#remounts.dispose();
         this.#mountingSpace.release();
         this.#geometry.dispose();
+        this.#resizePrompts = null;
         this.#presentation.cancel();
         this.#motion.dispose();
         this.#stackInset.dispose();

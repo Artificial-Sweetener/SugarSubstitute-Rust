@@ -1,5 +1,6 @@
 /** @jest-environment jsdom */
 import { afterEach, expect, test } from '@jest/globals';
+import { resolveVueElement } from '../../../frontend/comfyui/ui/surface/ComfyVueTree.js';
 import { resolveNativeFieldForm } from '../../../frontend/comfyui/ui/surface/appearance/NativeFieldForm.js';
 import {
   CAPTIONED_FIELD,
@@ -74,6 +75,25 @@ function annotate(field: ReturnType<typeof inlineForm>): void {
   field.container.dataset.scStyleValue = '';
   field.label.dataset.scStyleInlineLabel = '';
 }
+
+test('a seed caption stays outside the native tooltip fragment across redraws', () => {
+  const field = inlineForm('Seed');
+  annotate(field);
+  const { row, container } = field;
+  const start = document.createTextNode('');
+  const end = document.createTextNode('');
+  container.before(start, document.createComment('v-if'), document.createTextNode(''));
+  container.after(end);
+  const widget = { el: start, component: { subTree: { el: start, anchor: end } } };
+  const captions = new NativeFieldCaptions(textWidth);
+  for (let pass = 0; pass < 2; pass++) {
+    captions.reconcile(row);
+    expect(resolveVueElement(widget)).toBe(container);
+    expect(start.previousSibling).toBe(row.querySelector('[data-sc-field-caption]'));
+  }
+  captions.release(row);
+  expect(resolveVueElement(widget)).toBe(container);
+});
 
 test('captions follow the inline label and leave with it', () => {
   const field = inlineForm();

@@ -16,12 +16,16 @@
 /** Prove one queued prompt per prompt scene and per-scene results, as Substitute's scene runs. */
 
 import { WorkflowResultStore } from '../../../frontend/comfyui/ui/execution/application/WorkflowResultStore.js';
+import { WorkflowSubmissionContexts } from '../../../frontend/comfyui/ui/execution/application/WorkflowSubmissionContexts.js';
 import { WorkflowRunRegistry } from '../../../frontend/comfyui/ui/execution/application/WorkflowRunRegistry.js';
 import {
   planWorkflowScenes,
   type WorkflowScenePromptField,
 } from '../../../frontend/comfyui/ui/execution/application/WorkflowScenePlan.js';
-import { workflowWithPromptTexts } from '../../../frontend/comfyui/ui/execution/application/WorkflowPromptTexts.js';
+import {
+  workflowWithPromptTexts,
+  type WorkflowPromptTextIndex,
+} from '../../../frontend/comfyui/ui/execution/application/WorkflowPromptTexts.js';
 import {
   outputSourceId,
   promptId,
@@ -97,9 +101,59 @@ test('one scene or none queues unchanged; linked fields keep their link', () => 
   ]);
 });
 
-test('scene titles unknown to the naming prompt refuse the queue', () => {
+test('unmatched blocks are reported and never replace valid universal or negative text', () => {
   const orphan = [fields()[0]!, { ...fields()[1]!, source: 'blurry\n\n**Dusk\nhaze' }];
-  expect(() => planWorkflowScenes(orphan, ['4'], nodes(), 'r')).toThrow(/scene/);
+  const issues: string[] = [];
+  const scenes = planWorkflowScenes(orphan, ['4'], nodes(), 'r', null, (message) =>
+    issues.push(message),
+  );
+  expect(issues).toEqual([expect.stringMatching(/dusk/i)]);
+  expect(scenes?.map((p) => text(p, '4:7'))).toEqual(['blurry', 'blurry']);
+  expect(() => planWorkflowScenes(orphan, ['4'], nodes(), 'r', 'dusk')).toThrow(/scene/);
+});
+
+test('the first Cube with one eligible positive prompt orders scenes for otherwise ambiguous Cubes', () => {
+  const reversed = 'shared\n**Night\nlate\n**Morning\nearly';
+  const peers = ['2:6', '2:8'].map((node) => ({ ...fields(reversed)[0]!, node, stack: '2' }));
+  const source = { ...nodes(), '2:6': nodes(reversed)['4:6'], '2:8': nodes(reversed)['4:6'] };
+  const planned = planWorkflowScenes([...peers, ...fields()], ['2', '4'], source, 'group');
+  expect(planned?.map((job) => job.member.key)).toEqual(['morning', 'night']);
+  for (const { node } of peers)
+    expect(planned?.map((job) => text(job, node))).toEqual(['shared\n\nearly', 'shared\n\nlate']);
+  expect(planWorkflowScenes(peers, ['2'], source, 'single')).toBeNull();
+});
+
+test('100 scenes use the authoring Cube order, share every universal line and tolerate sparse peers', () => {
+  const keys = Array.from({ length: 100 }, (_, index) => 'Light ' + String(index + 1));
+  const blocks = (list: string[], tag: string) =>
+    ['always', 'also shared', ...list.map((key) => '**' + key + '\n' + tag + ' ' + key)].join('\n');
+  const first = blocks(keys, 'first');
+  const second =
+    blocks(keys.filter((_, index) => index % 2 === 0).reverse(), 'second') +
+    '\n**Light 1\nignored\n**extra\nignored';
+  const negative = blocks(['Light 2'], 'negative');
+  const inputs: WorkflowScenePromptField[] = [
+    { ...fields(second)[0]!, node: '2:6', stack: '2' },
+    { ...fields(first)[0]! },
+    { ...fields()[1]!, source: negative },
+  ];
+  const original: Record<string, unknown> = { ...nodes(first), '2:6': nodes(second)['4:6'] };
+  const warnings: string[] = [];
+  const planned = planWorkflowScenes(inputs, ['4', '2'], original, 'shared', null, (issue) =>
+    warnings.push(issue),
+  )!;
+  expect(warnings).toHaveLength(1);
+  expect(warnings[0]).toMatch(/light 1/i);
+  expect(warnings[0]).toMatch(/extra/i);
+  expect(planned.map((p) => p.member.key)).toEqual(keys.map((k) => k.toLowerCase()));
+  for (const [index, job] of planned.entries()) {
+    const common = 'always\nalso shared';
+    expect(text(job, '4:6')).toBe(common + '\n\nfirst ' + keys[index]);
+    expect(text(job, '2:6')).toBe(index % 2 === 0 ? common + '\n\nsecond ' + keys[index] : common);
+    expect(text(job, '4:7')).toBe(index === 1 ? common + '\n\nnegative Light 2' : common);
+    expect(job.member.run).toBe(planned[0]!.member.run);
+  }
+  expect(original['4:6']).toEqual(nodes(first)['4:6']);
 });
 
 const session: WorkflowSessionContext = {
@@ -115,6 +169,44 @@ const source: WorkflowOutputSource = {
   breadcrumb: [],
   order: 0,
 };
+
+test('100 scenes share one detached source inventory throughout a press and cannot leak it to another', () => {
+  const contexts = new WorkflowSubmissionContexts();
+  const runs = new WorkflowRunRegistry();
+  const cube = { title: 'T2I', name: 'Base', outputName: 'Image', outputCount: 1 };
+  const path = ['Before'];
+  const mutable = { ...source, cube, breadcrumb: path };
+  const inputs = Object.freeze([mutable]);
+  const pressed = {};
+  contexts.associate(pressed, session, inputs);
+  const run = planWorkflowScenes(
+    fields(Array.from({ length: 100 }, (_, i) => '**Scene ' + String(i) + '\nfog').join('\n')),
+    ['4'],
+    nodes(),
+    'press',
+  )!;
+  expect(run).toHaveLength(100);
+  const shared = contexts.read(pressed)!.sources;
+  path[0] = 'After';
+  cube.title = 'Edited';
+  mutable.order = 44;
+  const receipts = run.map(({ member }, index) => {
+    const payload = {};
+    contexts.associateScene(payload, pressed, member);
+    return runs.accept(runs.reserve(contexts.read(payload)!), promptId('job-' + index));
+  });
+  expect(new Set(receipts.map((receipt) => receipt.scene?.key)).size).toBe(100);
+  expect(receipts.every((receipt) => receipt.sources === shared)).toBe(true);
+  expect(shared[0]).toMatchObject({ cube: { title: 'T2I' }, breadcrumb: ['Before'], order: 0 });
+  expect(Object.isFrozen(shared[0]?.cube)).toBe(true);
+  const next = {};
+  contexts.associate(next, session, inputs);
+  expect(contexts.read(next)?.sources[0]).toMatchObject({
+    cube: { title: 'Edited' },
+    breadcrumb: ['After'],
+    order: 44,
+  });
+});
 
 /** Accept one queued prompt of a scene run. */
 function accept(runs: WorkflowRunRegistry, id: string, scene?: WorkflowSceneMember): WorkflowRun {
@@ -189,6 +281,44 @@ test('failure and cancellation belong to the current group and survive later suc
   store.updateRun(runs.setStatus(next.promptId, 'running')!);
   expect(scenes()?.map((scene) => scene.emptyReason)).toEqual(['pending', 'missing', 'missing']);
 });
+
+test.each(['error', 'cancelled'] as const)(
+  'an earlier scene recovered as %s keeps its reason after a sibling result arrived first',
+  (status) => {
+    const store = new WorkflowResultStore();
+    const runs = new WorkflowRunRegistry();
+    store.synchronize([session]);
+    const run = {
+      id: 'offline',
+      scenes: ['dusk', 'night'].map((key, order) => ({ key, title: key, order })),
+    };
+    const dusk = accept(runs, 'dusk', { run, key: 'dusk' });
+    const night = accept(runs, 'night', { run, key: 'night' });
+    store.updateRun(dusk);
+    store.updateRun(night);
+    store.updateRun(runs.setStatus(dusk.promptId, 'running')!);
+    // The two exact history requests may finish in either order.
+    store.updateRun(runs.setStatus(night.promptId, 'running')!);
+    retain(store, night, 'night.png');
+    store.updateRun(runs.setStatus(night.promptId, 'complete')!);
+    const latest = store.read(session.sessionId)!;
+    store.updateRun(runs.setStatus(dusk.promptId, status)!);
+    const recovered = store.read(session.sessionId)!;
+    expect(recovered.scenes?.scenes[0]?.emptyReason).toBe(
+      status === 'error' ? 'failed' : 'cancelled',
+    );
+    expect(recovered.scenes?.running).toBe('night');
+    expect(recovered.runStatus).toBe('complete');
+    expect(recovered.runOrder).toBe(latest.runOrder);
+    expect(recovered.outputs).toBe(latest.outputs);
+    expect(recovered.scenes?.scenes[1]?.outputs[0]?.items[0]?.file.filename).toBe('night.png');
+    const next = accept(runs, 'new-dusk', { run: { ...run, id: 'other' }, key: 'dusk' });
+    store.updateRun(runs.setStatus(next.promptId, 'running')!);
+    const replacement = store.read(session.sessionId);
+    store.updateRun({ ...dusk, status });
+    expect(store.read(session.sessionId)).toBe(replacement);
+  },
+);
 
 test('a scene taken out of the queue before its batch had its turn says it was cancelled', () => {
   const store = new WorkflowResultStore();
@@ -313,6 +443,39 @@ test('a directly executed Cube workflow takes the scene text on its face and in 
   });
   expect(scene.extra.note).toBe(POSITIVE);
   expect(workflow.nodes[0]?.widgets_values[0]).toBe(POSITIVE);
+});
+
+test('a later scene can change different widgets without rewriting a sibling or chaining replacements', () => {
+  const index: WorkflowPromptTextIndex = new WeakMap();
+  const captured = {
+    nodes: [
+      { widgets_values: ['first', 'second', 42], title: 'first' },
+      { widgets_values_named: { prompt: 'third' } },
+    ],
+    extra: { note: 'first' },
+  };
+  const first = workflowWithPromptTexts(
+    captured,
+    new Map([
+      ['first', 'second'],
+      ['second', 'third'],
+    ]),
+    index,
+  ) as typeof captured;
+  const next = workflowWithPromptTexts(
+    captured,
+    new Map([['third', 'last']]),
+    index,
+  ) as typeof captured;
+  expect(first.nodes[0]).toEqual({ widgets_values: ['second', 'third', 42], title: 'first' });
+  expect(first.nodes[1]).toBe(captured.nodes[1]);
+  expect(next.nodes[0]).toBe(captured.nodes[0]);
+  expect(next.nodes[1]?.widgets_values_named?.prompt).toBe('last');
+  expect(first.nodes[1]?.widgets_values_named?.prompt).toBe('third');
+  expect(next.extra).toBe(captured.extra);
+  expect(workflowWithPromptTexts(captured, new Map([['absent', 'no match']]), index)).toBe(
+    captured,
+  );
 });
 
 test('26 completed jobs can deliver their images in reverse without displacing another scene or the latest image', () => {

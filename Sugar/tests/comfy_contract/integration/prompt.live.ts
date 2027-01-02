@@ -41,6 +41,145 @@ async function openPrompt(page: Page): Promise<Locator> {
   return content;
 }
 
+test(
+  'a projected prompt keeps its own dragged height and can return to fitting text',
+  { tag: '@browser' },
+  async ({ loaded: page }, info) => {
+    await setting(page, 'SugarCubes.Appearance.VisualStyle', 'fluent');
+    await waitForWorkflowRestore(page);
+    await setting(page, 'Comfy.VueNodes.Enabled', true);
+    await page.setViewportSize({ width: 720, height: 900 });
+    await importIntoBlank(
+      page,
+      'use "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as Scene\nuse "Artificial-Sweetener/Base-Cubes/PromptStudio.cube" as Background',
+    );
+    await command(page, 'SugarCubes.ToggleMasonry');
+    const cards = page
+      .locator('.sugarcubes-workflow-masonry [data-masonry-card]')
+      .filter({ has: page.locator('.cm-content') });
+    await expect(cards).toHaveCount(2);
+    const card = cards.first();
+    const content = card.locator('.cm-content');
+    await expect(content).toHaveText('sunlit garden');
+    await expect(page.locator('[data-sugarcubes-masonry="true"]').first()).toBeAttached();
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    const grip = card.getByRole('separator', { name: /Resize/i });
+    await expect(grip).toHaveCount(1);
+    await expect(
+      card.getByTestId('growable-region-handle').filter({ visible: true }),
+      'The native widget leaves resizing to the mounted prompt editor',
+    ).toHaveCount(0);
+    const measure = () =>
+      card.evaluate((root) => {
+        const editor = root.querySelector<HTMLElement>('.sc-cube-prompt-editor')!;
+        return {
+          card: root.getBoundingClientRect().height,
+          editor: editor.getBoundingClientRect().height,
+          value: editor.querySelector('.cm-content')?.textContent,
+          graphOwner: !!editor.closest('[data-node-id]'),
+        };
+      });
+    const initial = await measure();
+    const box = (await grip.boundingBox())!;
+    const x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    const watch = await card.evaluateHandle(async (first) => {
+      const surface = first.closest('.sugarcubes-workflow-masonry')!;
+      const next = surface.querySelectorAll('[data-masonry-card]')[1]!;
+      const extent = first.parentElement!;
+      let layouts = 0;
+      const count = () => layouts++;
+      const read = () => {
+        const rect = first.getBoundingClientRect();
+        return {
+          height: rect.height,
+          gap: next.getBoundingClientRect().top - rect.bottom,
+          extent: extent.getBoundingClientRect().height,
+          animations: next.getAnimations().length + extent.getAnimations().length,
+        };
+      };
+      const frames: ReturnType<typeof read>[] = [];
+      // Sample after the surface's own observer, before the changed card can paint.
+      const observer = new ResizeObserver(() => frames.push(read()));
+      observer.observe(first);
+      await new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      );
+      surface.addEventListener('sc-masonry-layout', count);
+      return () => {
+        observer.disconnect();
+        surface.removeEventListener('sc-masonry-layout', count);
+        return { frames, layouts, released: read() };
+      };
+    });
+    // Sample both ends of one reversal. Firefox can coalesce several moves between paints.
+    const afterPaint = () =>
+      card.evaluate(
+        () =>
+          new Promise<void>((resolve) =>
+            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+          ),
+      );
+    await page.mouse.move(x, y + 72, { steps: 4 });
+    await afterPaint();
+    const during = await measure();
+    await page.mouse.move(x, y + 16, { steps: 3 });
+    await afterPaint();
+    await page.mouse.move(x, y + 165, { steps: 3 });
+    await page.mouse.move(x, y + 32, { steps: 3 });
+    await page.mouse.move(x, y + 240, { steps: 5 });
+    await page.mouse.up();
+    await afterPaint();
+    const drag = await watch.evaluate((finish) => finish());
+    await watch.dispose();
+    await content.focus();
+    const released = await measure();
+    await grip.press('ArrowUp');
+    const shrunk = await measure();
+    await grip.dblclick();
+    const reset = await measure();
+    const follows = (m: typeof initial, dy: number) =>
+      Math.abs(m.editor - initial.editor - dy) < 1 && Math.abs(m.card - initial.card - dy) < 1;
+    const start = drag.frames[0]!;
+    const outcome = {
+      synchronized:
+        drag.frames.some((frame, i) => i > 0 && frame.height < drag.frames[i - 1]!.height) &&
+        [...drag.frames, drag.released].every(
+          (frame) =>
+            Math.abs(frame.gap - start.gap) < 1 &&
+            Math.abs(frame.extent - start.extent - (frame.height - start.height)) < 1,
+        ),
+      bounded:
+        drag.layouts > 0 &&
+        drag.layouts < drag.frames.length &&
+        drag.frames.every((frame) => frame.animations === 0),
+      follows: follows(during, 72),
+      retained: follows(released, 240),
+      keyboard: follows(shrunk, 224),
+      reset: follows(reset, 0),
+      isolated: [initial, during, released, shrunk, reset].every(
+        (m) => !m.graphOwner && m.value === 'sunlit garden',
+      ),
+    };
+    await observeInstalledBehavior(
+      info,
+      { initial, during, released, shrunk, reset, drag },
+      outcome,
+    );
+    expect(outcome).toEqual({
+      synchronized: true,
+      bounded: true,
+      follows: true,
+      retained: true,
+      keyboard: true,
+      reset: true,
+      isolated: true,
+    });
+  },
+);
+
 /**
  * Name the address every worker entry the pack starts is served at, below the pack's web root.
  * The host-access check keeps this record equal to the workers the source starts and declares.

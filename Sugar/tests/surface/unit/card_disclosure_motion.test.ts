@@ -95,6 +95,23 @@ test('reverses mid-close and ignores stale completions and disposal', async () =
   expect(apply).not.toHaveBeenCalledWith(true);
 });
 
+test('reopens retained fields from the visible extent without waiting for a second mount', () => {
+  const { target, effects, motion } = fixture();
+  const apply = jest.fn();
+  const geometry = {
+    closedHeight: () => 80,
+    expandedHeight: () => 200,
+    settle: jest.fn(async () => undefined),
+  };
+  motion.toggle(false, apply, geometry);
+  target.style.height = '130px';
+  motion.toggle(false, apply, geometry);
+  expect(geometry.settle).not.toHaveBeenCalled();
+  expect(effects[1]?.frames).toEqual([{ height: '130px' }, { height: '200px' }]);
+  expect(target.dataset.scDisclosureHeight).toBe('200');
+  motion.dispose();
+});
+
 test('skips animation under reduced motion or when the appearance is disabled', () => {
   const { target, root, effects, motion } = fixture();
   const apply = jest.fn();

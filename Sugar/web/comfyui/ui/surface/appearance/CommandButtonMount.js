@@ -57,6 +57,8 @@ export class CommandButtonMount {
     /** Let the existing provider own paint, keyboard activation and focus. */
     #create() {
         const button = createButton(this.document);
+        if (button.localName === 'fluent-button')
+            button.setAttribute('role', 'button');
         button.textContent = this.label;
         button.toggleAttribute('disabled', this.#disabled);
         button.addEventListener('click', () => {

@@ -24,6 +24,7 @@ import { isRecord } from '../types/common.js';
 import { DanbooruRoutes, type DanbooruFetch } from '../danbooru/infrastructure/DanbooruRoutes.js';
 import type { BooruPostLookup } from '../../../sugarprompt/services/src/booru/links.js';
 import { createComfyWorkflowExecutionRuntime } from '../execution/infrastructure/ComfyWorkflowExecutionRuntime.js';
+import { SceneFailureNotices } from '../execution/presentation/SceneFailureNotices.js';
 import {
   createWorkflowFieldHost,
   type WorkflowFieldHostOptions,
@@ -40,6 +41,8 @@ import {
 import type { ComfyNode } from '../types/graph.js';
 import type { DimensionFieldTarget } from '../editor_actions/application/CanvasDimensionFields.js';
 import type { ContextMenuEntry } from '../menus/ContextMenu.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { orderWorkflowNodes } from '../surface/WorkflowNodeOrder.js';
 import { ComfyWorkflowWorkspace } from '../surface/ComfyWorkflowWorkspace.js';
 import type { ComfyCanvasHostOptions } from '../output_canvas/infrastructure/ComfyCanvasHost.js';
 import type { WorkflowMasonryHostLifecycleOptions } from '../surface/masonry/WorkflowMasonryHostLifecycle.js';
@@ -108,12 +111,23 @@ export function createWorkflowCanvasComposition(
     options.reportPresentationError,
   );
   const workflowExecution = createComfyWorkflowExecutionRuntime({
+    sceneFailureHost: {
+      document: options.document,
+      notices: new SceneFailureNotices(options.document, (message, error) => {
+        options.logger.error('SugarCubes could not mount the scene report.', { error });
+        return options.hostNotices.pushLastingToast('error', 'Scene run needs attention', message);
+      }),
+    },
     app: options.app,
     api: options.api,
     logger: options.logger,
     notify: options.notify,
     createNode: options.createNode,
     resolveWildcards: () => promptPreferences.current().resolveOnGeneration,
+    promptOrder: (graph) =>
+      orderWorkflowNodes(graph, options.getConnections?.(graph), options.getCubeOrder?.()).map(
+        (node) => String(comfyNodeId(node)),
+      ),
   });
   const danbooru = new DanbooruRoutes((path, init) => {
     const api = options.api;

@@ -166,6 +166,8 @@ export class ComfyWorkflowHistoryAdapter {
             }
             this.options.results.updateRecovery(job.run, 'ready');
             const ending = isRecord(entry) ? comfyPromptEnding(entry) : null;
+            if ((ending === 'error' || ending === 'cancelled') && job.run.scene && isRecord(entry))
+                this.options.unsuccessful?.(job.run, ending, entry);
             if (ending)
                 this.options.ingestor.recovered(job.run.promptId, ending);
             job.resolve(count);

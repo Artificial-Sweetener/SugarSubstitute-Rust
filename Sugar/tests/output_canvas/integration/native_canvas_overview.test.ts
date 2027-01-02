@@ -66,6 +66,7 @@ function fixture(
   const viewports: (CanvasSurfaceViewportState | null)[] = [];
   const previews: boolean[] = [];
   const visible: boolean[] = [];
+  const presented: (readonly CanvasSurfaceOverviewCell[])[] = [];
   const errors: unknown[] = [];
   const presentation = new NativeCanvasPresentation({
     previewFrame: () => null,
@@ -76,6 +77,7 @@ function fixture(
     acceptsPreparation: () => false,
     prepared: () => {},
     visible: (value) => visible.push(value),
+    overviewPresented: (grid) => presented.push(grid),
     status: (value) => statuses.push(value),
     viewport: (value) => viewports.push(value),
     preview: (value) => previews.push(value),
@@ -92,7 +94,18 @@ function fixture(
     await retired;
   });
   const item = catalog.entries[0]!.items[0]!;
-  return { ...native, address, presentation, statuses, viewports, previews, visible, errors, item };
+  return {
+    ...native,
+    address,
+    presentation,
+    statuses,
+    viewports,
+    previews,
+    visible,
+    presented,
+    errors,
+    item,
+  };
 }
 
 /** Acknowledge preparation, placement, the overview and commit of a first grid. */
@@ -101,6 +114,7 @@ async function presentGrid(f: ReturnType<typeof fixture>, grid = cells(2)): Prom
   for (let index = 0; index < 4; index++) {
     f.respond(index, index === 0 ? 'ready' : 'applied');
     await settle();
+    if (index < 3) expect(f.presented).toEqual([]);
   }
 }
 
@@ -122,6 +136,7 @@ test('presents the grid as one overview selection and serves no camera', async (
   });
   expect(f.statuses.at(-1)).toEqual({ state: 'ready', message: '' });
   expect(f.visible.at(-1)).toBe(true);
+  expect(f.presented).toEqual([grid]);
   expect(f.viewports.at(-1)).toBeNull();
   expect(await f.presentation.viewport({ type: 'zoom', factor: 2 }, canvasNavigationScope())).toBe(
     false,
@@ -145,6 +160,7 @@ test('coalesces layout changes to one overview in flight and only the newest pen
   expect(f.pending[4]!.cancelled).toBe(false);
   f.respond(4);
   await settle();
+  expect(f.presented).toEqual([cells(2), cells(2, 10)]);
   expect(f.calls).toHaveLength(6);
   expect(f.calls[5]).toEqual({
     type: 'surface.overview',
@@ -154,6 +170,7 @@ test('coalesces layout changes to one overview in flight and only the newest pen
   });
   f.respond(5);
   await settle();
+  expect(f.presented).toEqual([cells(2), cells(2, 10), cells(3, 30)]);
   f.presentation.update(geometry, null, null, null, cells(3, 30));
   await settle();
   expect(f.calls).toHaveLength(6);

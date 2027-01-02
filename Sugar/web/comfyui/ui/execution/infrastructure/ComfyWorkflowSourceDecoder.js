@@ -29,7 +29,7 @@ export function decodeComfyWorkflowSources(workflow) {
     const preferences = readWorkflowSourceSavingPreferences(workflow);
     const sources = [];
     const paths = new Set();
-    const append = (path, label, breadcrumb, cube) => {
+    const append = (path, label, breadcrumb, cube, cubeImage = false) => {
         if (paths.has(path))
             return;
         paths.add(path);
@@ -40,6 +40,7 @@ export function decodeComfyWorkflowSources(workflow) {
             breadcrumb: Object.freeze([...breadcrumb]),
             order: sources.length,
             ...(cube ? { cube: Object.freeze(cube) } : {}),
+            ...(cubeImage ? { cubeImage: true } : {}),
         }));
     };
     const labels = [];
@@ -66,7 +67,7 @@ export function decodeComfyWorkflowSources(workflow) {
                         .nameText,
                     outputName: name,
                     outputCount: outputs.length,
-                });
+                }, record(output) && output.type === 'IMAGE');
             });
         }
         labels[segments.length - 1] = label;

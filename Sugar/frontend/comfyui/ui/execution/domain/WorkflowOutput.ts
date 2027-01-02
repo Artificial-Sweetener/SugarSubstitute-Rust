@@ -99,12 +99,14 @@ export interface WorkflowOutputSource {
   readonly order: number;
   /** Present on a Cube's output, so every presenter names it by the same rule. */
   readonly cube?: CubeOutputFacts;
+  /** A published Cube boundary declared as IMAGE in the submitted workflow. */
+  readonly cubeImage?: true;
   /** Route intermediate execution frames without treating their other media as the bound final. */
   readonly transientOnly?: true;
 }
 
 /**
- * Reduce execution-path attributions to one entry per output source.
+ * Capture one final path per output in workflow order for the desktop submission snapshot.
  *
  * A Cube routes every node inside it to its exposed output so their previews appear there, which
  * gives several paths one source identity. Only the path that delivers the source's finals
@@ -118,7 +120,7 @@ export function finalOutputSources(
     const current = chosen.get(value.id);
     if (!current || finalPathRank(value) < finalPathRank(current)) chosen.set(value.id, value);
   }
-  return Object.freeze([...chosen.values()]);
+  return Object.freeze([...chosen.values()].sort((a, b) => a.order - b.order));
 }
 
 /** Order one source's paths by how directly each delivers its final media. */

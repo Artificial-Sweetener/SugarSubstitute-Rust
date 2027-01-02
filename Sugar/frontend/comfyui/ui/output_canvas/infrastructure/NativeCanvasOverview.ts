@@ -15,7 +15,8 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Lay out the shared overview grid over cells that the native host paints. */
 
-import { CanvasImageBudget } from '../application/CanvasImageBudget.js';
+import type { ExecutionClock } from '../../execution/domain/WorkflowExecutionEvent.js';
+import type { BrowserCanvasPreviewTiles } from './BrowserCanvasPreviewTiles.js';
 import type { MemoryBudgetRegistry } from '../../core/memory/MemoryBudgetRegistry.js';
 import type {
   CanvasSurfaceHost,
@@ -34,18 +35,18 @@ import type { OutputSourceId } from '../../execution/domain/ExecutionIdentity.js
 import type { CanvasFrameClock } from '../application/CanvasCameraTransition.js';
 import {
   canvasOverviewCellStatus,
+  canvasSceneNotice,
   type CanvasOverviewCell,
   type CanvasOverviewPlacement,
 } from '../application/CanvasOverviewWindow.js';
-import { canvasBatchGridCatalog } from '../application/CanvasContentSelection.js';
 import type { CanvasCatalogSnapshot } from '../domain/CanvasCatalog.js';
 import type { CanvasAttachmentAddress } from '../domain/CanvasIdentity.js';
 import type { CanvasSurfaceGeometry } from '../domain/CanvasViewPort.js';
-import type { CanvasViewState } from '../domain/CanvasViewState.js';
 import {
   CanvasOverviewGrid,
   type CanvasOverviewBounds,
   type CanvasOverviewGridCell,
+  type CanvasOverviewLayout,
 } from '../presentation/CanvasOverviewGrid.js';
 import {
   CanvasOutputDrag,
@@ -56,6 +57,7 @@ import {
 /** Collaborators supplied by the native attachment that owns this overview. */
 export interface NativeCanvasOverviewOptions {
   readonly frames: CanvasFrameClock;
+  readonly clock: ExecutionClock;
   readonly memory?: MemoryBudgetRegistry;
   readonly address: CanvasAttachmentAddress;
   readonly host: CanvasSurfaceHost;
@@ -107,20 +109,24 @@ export class NativeCanvasOverview {
   #cells: readonly CanvasSurfaceOverviewCell[] = Object.freeze([]);
   #key = '[]';
   #interest: WorkflowPreview | null = null;
-  #previewCell: CanvasOverviewGridCell | null = null;
-  readonly #budget = new CanvasImageBudget();
-  readonly #unregisterMemory: (() => void) | undefined;
-  #frame: { token: string; image: HTMLImageElement; release: () => void; failed: boolean } | null =
-    null;
+  #previewCell: CanvasOverviewCell | null = null;
+  // WebView and native commits are independent. Keep the painted base until the next native
+  // final replaces it, even after the WebView reports a decoded preview.
+  #underlay: WorkflowOutputItem | null = null;
+  #previews: BrowserCanvasPreviewTiles | null = null;
+  #loading = false;
+  #pending: { readonly preview: WorkflowPreview; readonly blob: Blob } | null = null;
+  readonly #layouts = new WeakMap<readonly CanvasSurfaceOverviewCell[], CanvasOverviewLayout>();
+  #shown: readonly CanvasSurfaceOverviewCell[] = [];
+  #ready = false;
+  #handoff: { key: string; itemId: string; count: number; growing: boolean } | null = null;
+  #growthFrame: (() => void) | null = null;
 
-  /** Mount shared grid controls and borrow at most one live preview while they are visible. */
+  /** Mount shared grid controls and borrow only the visible live preview. */
   constructor(
     parent: HTMLElement,
     private readonly options: NativeCanvasOverviewOptions,
   ) {
-    this.#unregisterMemory = options.memory?.register(
-      this.#budget.memoryConsumer(`output-canvas-overview-preview:${options.address.attachmentId}`),
-    );
     this.#packedLimit = options.host.packedOverview
       ? CANVAS_SURFACE_OVERVIEW_CELLS
       : LEGACY_CANVAS_OVERVIEW_CELLS;
@@ -129,11 +135,18 @@ export class NativeCanvasOverview {
       frames: options.frames,
       select: (cell) => options.select(cell),
       painter: {
-        paint: (cells, placements, bounds) => this.#paint(cells, placements, bounds),
+        request: (layout) => this.#request(layout),
         clear: () => {
+          this.#growthFrame?.();
+          this.#growthFrame = null;
+          this.#handoff = null;
           this.#previewCell = null;
-          this.#releasePreview();
-          this.#publish(Object.freeze([]));
+          this.#underlay = null;
+          this.#pending = null;
+          this.#previews?.reconcile([], null);
+          this.#shown = [];
+          this.#cells = [];
+          this.#key = '[]';
         },
       },
     });
@@ -155,13 +168,12 @@ export class NativeCanvasOverview {
     return this.#cells;
   }
 
-  /** Retain the shared grid's preview, pending and final cells in the same positions. */
-  reconcile(catalog: CanvasCatalogSnapshot, view: CanvasViewState, active: boolean): void {
-    const projected = canvasBatchGridCatalog(catalog, view.selection, view.follow === 'auto');
+  /** Use the same ordered grid projection as the browser attachment. */
+  reconcile(catalog: CanvasCatalogSnapshot, active: boolean): void {
     this.#interest = active
-      ? (projected.entries.find((entry) => entry.preview)?.preview ?? null)
+      ? (catalog.entries.find((entry) => entry.preview)?.preview ?? null)
       : null;
-    this.#grid.reconcile(projected, active);
+    this.#grid.reconcile(catalog, active);
     this.#drag.reconcile();
   }
 
@@ -182,78 +194,18 @@ export class NativeCanvasOverview {
       !cell ||
       !this.wants(preview.sourceId) ||
       this.#interest?.token !== preview.token ||
-      this.#frame?.token === preview.token ||
       blob.size < 1 ||
       blob.size > MAX_CANVAS_IMAGE_BYTES ||
       !['image/jpeg', 'image/png'].includes(blob.type)
     )
       return;
-    this.#releasePreview();
-    const reservation = this.#budget.reserve(preview.dimensions, true);
-    if (!reservation) return;
-    const image = this.element.ownerDocument.createElement('img');
-    image.alt = '';
-    image.hidden = true;
-    image.className = 'sc-output-overview-thumbnail';
-    const url = URL.createObjectURL(blob);
-    let released = false;
-    const release = (): void => {
-      if (released) return;
-      released = true;
-      image.removeAttribute('src');
-      image.remove();
-      URL.revokeObjectURL(url);
-      this.#budget.release(reservation);
-      this.options.memory?.reconcile();
-    };
-    const frame = { token: preview.token, image, release, failed: false };
-    const failed = (): void => {
-      if (this.#frame !== frame) return;
-      frame.failed = true;
-      release();
-      this.#grid.render(false);
-    };
-    this.#frame = frame;
-    image.addEventListener(
-      'load',
-      () => {
-        if (this.#frame !== frame) return;
-        try {
-          const measured = this.#budget.measure(reservation, {
-            width: image.naturalWidth,
-            height: image.naturalHeight,
-          });
-          if (!measured) return failed();
-        } catch {
-          return failed();
-        }
-        image.hidden = false;
-        this.options.memory?.reconcile();
-        this.#grid.render(false);
-      },
-      { once: true },
-    );
-    image.addEventListener('error', failed, { once: true });
-    image.src = url;
-    cell.image.replaceChildren(image);
-    this.options.memory?.reconcile();
+    if (this.#previews) this.#previews.receive(cell, preview, blob);
+    else this.#pending = { preview, blob };
   }
 
-  /** Report the single browser allocation made by the native overview. */
+  /** Account for transient browser allocations independently of native finals. */
   diagnostics() {
-    const frame = this.#frame;
-    return {
-      displayed: Number(!!frame && !frame.image.hidden),
-      pendingDecodes: Number(!!frame && frame.image.hidden && !frame.failed),
-      unknownLoads: this.#budget.unknownLoads,
-    };
-  }
-
-  /** Drop the URL and pixels as soon as the preview leaves its visible cell. */
-  #releasePreview(): void {
-    const frame = this.#frame;
-    this.#frame = null;
-    frame?.release();
+    return this.#previews?.diagnostics();
   }
 
   /** Discard a prepared drag after shared transfer preferences change. */
@@ -270,8 +222,7 @@ export class NativeCanvasOverview {
   dispose(): void {
     this.#drag.dispose();
     this.#grid.dispose();
-    this.#releasePreview();
-    this.#unregisterMemory?.();
+    this.#previews?.dispose();
   }
 
   /** Resolve a pointer target to its cell only while the host paints that cell's image. */
@@ -288,32 +239,105 @@ export class NativeCanvasOverview {
   /** Find a currently painted image cell's item by identity. */
   #paintedItem(id: string): WorkflowOutputItem | null {
     const wire = nativeCanvasItemId(id);
-    if (!this.#cells.some((cell) => cell.itemId === wire)) return null;
+    if (!this.#shown.some((cell) => cell.itemId === wire)) return null;
     const item = this.#grid.cellElements.find(({ cell }) => cell.item?.id === id)?.cell.item;
     return item?.mediaKind === 'image' ? item : null;
   }
 
-  /** Admit paintable cells, explain the others, and publish only a changed layout. */
-  #paint(
-    cells: readonly CanvasOverviewGridCell[],
-    placements: readonly CanvasOverviewPlacement[],
-    bounds: CanvasOverviewBounds,
-  ): void {
+  /** Admit visible preview bytes before the first scene picture owns any screen area. */
+  #request(layout: CanvasOverviewLayout): void {
+    const visible = this.options.geometry()?.visible === true ? layout.window.cells : [];
+    const next = visible.find((cell) => cell.preview) ?? null;
+    if (
+      !next ||
+      next.scene === undefined ||
+      this.#previewCell?.key !== next.key ||
+      this.#previewCell.sceneRunOrder !== next.sceneRunOrder
+    ) {
+      const previous =
+        next?.scene === undefined
+          ? null
+          : this.#grid.cellElements.find(
+              ({ cell }) => cell.key === next.key && cell.sceneRunOrder === next.sceneRunOrder,
+            )?.cell.item;
+      this.#underlay = previous ? this.#paintedItem(previous.id) : null;
+    }
+    this.#previewCell = next;
+    const preview = this.#previewCell && this.#interest;
+    if (this.#pending?.preview.token !== preview?.token) this.#pending = null;
+    this.#previews?.reconcile(visible, preview);
+    if (preview) {
+      if (!this.#previews && !this.#loading) void this.#loadPreviews();
+      const blob = this.options.previewFrame(preview);
+      if (blob) this.receive(preview, blob);
+    }
+    this.#prepare();
+  }
+
+  /** Keep the browser decode stack deferred until a visible overview requests a preview. */
+  async #loadPreviews(): Promise<void> {
+    this.#loading = true;
+    try {
+      const { BrowserCanvasPreviewTiles } = await import('./BrowserCanvasPreviewTiles.js');
+      if (!this.#grid.active || !this.#previewCell || !this.#interest) return;
+      const options = this.options;
+      this.#previews = new BrowserCanvasPreviewTiles(
+        this.element.ownerDocument,
+        options.clock,
+        options.address.attachmentId,
+        options.memory,
+        () => this.#frameChanged(),
+        options.report,
+      );
+      this.#previews.reconcile([this.#previewCell], this.#interest);
+      if (this.#pending) this.receive(this.#pending.preview, this.#pending.blob);
+    } catch (error: unknown) {
+      this.options.report(error);
+    } finally {
+      this.#pending = null;
+      this.#loading = false;
+    }
+  }
+
+  /** Replace subsequent preview frames without measuring or submitting the grid again. */
+  #frameChanged(): void {
+    if (!this.#grid.active || !this.#previewCell) return;
+    const target = this.#grid.cellElements.find(
+      ({ cell }) => cell.preview && cell.key === this.#previewCell?.key,
+    );
+    if (target) this.#paintPreview(target);
+    if (!this.#ready) this.#prepare();
+  }
+
+  /** Submit only the final cells of a ready layout, keeping its controls staged until acceptance. */
+  #prepare(): void {
+    this.#ready =
+      !!this.#underlay ||
+      (!!this.#previewCell &&
+        !!this.#previews &&
+        (!!this.#previews.image(this.#previewCell.key) || this.#previews.failed));
+    if (this.#growthFrame) return;
+    const layout = this.#grid.ready((cell) => !cell.preview || this.#ready);
+    if (!layout) return;
+    // Keep the in-flight final at the outgoing overlay's size. Decode the next scene now,
+    // but let the host cover that overlay before the next layout moves its neighbours.
+    const handoff = this.#handoff;
+    if (handoff) {
+      handoff.growing =
+        layout.window.count > handoff.count &&
+        layout.window.cells.some(
+          (cell) => cell.key === handoff.key && cell.item?.id === handoff.itemId,
+        );
+      if (handoff.growing) return;
+    }
+    const { placements, bounds } = layout;
     const geometry = this.options.geometry();
     const candidates: CanvasSurfaceOverviewCell[] = [];
     const identities = new Set<string>();
-    for (const [index, { cell }] of cells.entries()) {
+    for (const [index, cell] of layout.window.cells.entries()) {
       const placement = placements[index];
-      const item = cell.item;
-      if (
-        !geometry ||
-        !placement ||
-        !item ||
-        cell.preview ||
-        item.unavailable ||
-        identities.has(item.id)
-      )
-        continue;
+      const item = cell.preview ? this.#underlay : cell.item;
+      if (!geometry || !placement || !item || item.unavailable || identities.has(item.id)) continue;
       if (!nativeCanvasImage(item, this.options.host.capabilities.imageFormats, true)) continue;
       const rect = surfaceRect(placement, bounds, geometry);
       if (!rect) continue;
@@ -327,41 +351,94 @@ export class NativeCanvasOverview {
       candidates,
       this.#packedLimit,
     );
-    const shown = new Set<string>(painted.map((cell) => cell.itemId));
-    this.#previewCell = cells.find(({ cell }) => cell.preview) ?? null;
-    const interest = this.#interest;
-    if (!geometry?.visible || !this.#previewCell || this.#frame?.token !== interest?.token)
-      this.#releasePreview();
-    if (this.#previewCell && interest && !this.#frame) {
-      const blob = this.options.previewFrame(interest);
-      if (blob) this.receive(interest, blob);
+    const key = JSON.stringify(painted);
+    const changed = key !== this.#key;
+    if (changed) {
+      this.#cells = Object.freeze(painted);
+      this.#key = key;
+      this.#trackHandoff(layout);
     }
-    for (const elements of cells) {
-      const { cell, status } = elements;
-      const item = cell.item;
-      const frame = elements === this.#previewCell ? this.#frame : null;
-      if (frame && !frame.failed && frame.image.parentElement !== elements.image)
-        elements.image.replaceChildren(frame.image);
-      status.textContent = frame?.failed
-        ? 'The preview could not be loaded.'
-        : frame && !frame.image.hidden
-          ? ''
-          : cell.preview
-            ? canvasOverviewCellStatus(cell)
-            : item && shown.has(nativeCanvasItemId(item.id))
-              ? ''
-              : canvasOverviewCellStatus(cell) || 'Select to view this image.';
-    }
-    this.#publish(Object.freeze(painted));
+    this.#layouts.set(this.#cells, layout);
+    if (!painted.length || this.#shown === this.#cells) this.presented(this.#cells);
+    if (changed) this.options.changed();
   }
 
-  /** Notify the attachment only when the painted layout actually changed. */
-  #publish(cells: readonly CanvasSurfaceOverviewCell[]): void {
-    const key = JSON.stringify(cells);
-    if (key === this.#key) return;
-    this.#key = key;
-    this.#cells = cells;
+  /** Track only a visible preview whose matching final is actually in this host request. */
+  #trackHandoff(layout: CanvasOverviewLayout): void {
+    this.#handoff = null;
+    if (!layout.sceneRun) return;
+    const overlay = this.#grid.cellElements.find(
+      ({ cell, image }) => cell.preview && image.firstChild,
+    );
+    if (!overlay) return;
+    const { key, sceneRunOrder } = overlay.cell;
+    const item = layout.window.cells.find(
+      (cell) => cell.key === key && cell.sceneRunOrder === sceneRunOrder,
+    )?.item;
+    if (!item) return;
+    const wire = nativeCanvasItemId(item.id);
+    if (this.#cells.some((cell) => cell.itemId === wire))
+      this.#handoff = { key, itemId: item.id, count: layout.window.count, growing: false };
+  }
+
+  /** Bind controls, previews and drag identities to the exact operation the host committed. */
+  presented(cells: readonly CanvasSurfaceOverviewCell[]): void {
+    const layout = this.#layouts.get(cells);
+    if (!layout || !this.#grid.active || cells !== this.#cells) return;
+    const grow = this.#handoff?.growing;
+    this.#handoff = null;
+    this.#shown = cells;
+    const shown = new Set(cells.map((cell) => cell.itemId));
+    for (const elements of this.#grid.present(layout)) {
+      const { cell, status } = elements;
+      if (cell.preview) {
+        this.#paintPreview(elements);
+        continue;
+      }
+      if (elements.image.firstChild) elements.image.replaceChildren();
+      this.#previews?.release(cell.key);
+      const painted = cell.item && shown.has(nativeCanvasItemId(cell.item.id));
+      status.classList.toggle('sc-output-overview-on-image', !!painted);
+      const message = painted
+        ? canvasSceneNotice(cell)
+        : canvasOverviewCellStatus(cell) || 'Select to view this image.';
+      if (status.textContent !== message) status.textContent = message;
+    }
     this.#drag.reconcile();
-    this.options.changed();
+    if (grow) {
+      // Give WebView a paint between removing the old overlay and moving the native grid.
+      this.#growthFrame = this.options.frames.request(() => {
+        this.#growthFrame = this.options.frames.request(() => {
+          this.#growthFrame = null;
+          this.#prepare();
+        });
+      });
+    }
+  }
+
+  /** A rejected final cannot hold back a newer ready scene. */
+  rejected(): void {
+    const grow = this.#handoff?.growing;
+    this.#handoff = null;
+    if (grow) this.#prepare();
+  }
+
+  /** Attach only decoded pixels and leave the prior image untouched during replacement. */
+  #paintPreview({ cell, image, status }: CanvasOverviewGridCell): void {
+    const frame = this.#previews?.image(cell.key);
+    if (frame && image.firstChild !== frame) {
+      frame.className = 'sc-output-overview-thumbnail';
+      frame.classList.toggle('sc-output-overview-over-final', !!this.#underlay);
+      image.replaceChildren(frame);
+      this.#previews?.painted(cell.key);
+    }
+    status.classList.toggle('sc-output-overview-on-image', !!this.#underlay);
+    const message =
+      frame || this.#underlay
+        ? canvasSceneNotice(cell)
+        : this.#previews?.failed
+          ? 'The preview could not be loaded.'
+          : canvasOverviewCellStatus(cell);
+    if (status.textContent !== message) status.textContent = message;
   }
 }

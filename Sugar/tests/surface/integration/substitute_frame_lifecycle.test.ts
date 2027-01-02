@@ -813,7 +813,9 @@ test('a tab row that holds the native strip directly keeps the row, hides the st
   row.className = 'workflow-tabs-container';
   const native = document.createElement('div');
   native.className = 'workflow-tabs-container';
-  row.append(native);
+  const corner = document.createElement('div');
+  corner.dataset.testid = 'topbar-comfy-menu-corner';
+  row.append(corner, native);
   overlay.append(row);
   document.body.append(overlay);
   const a = workflowSessionId('a');
@@ -875,10 +877,12 @@ test('a tab row that holds the native strip directly keeps the row, hides the st
   await settle();
   expect(row.hasAttribute('data-sc-frame-native')).toBe(false);
   expect(native.hasAttribute('data-sc-frame-native')).toBe(true);
+  expect(getComputedStyle(corner).display).toBe('none');
   expect(document.querySelector('.sc-substitute-frame')?.parentElement).toBe(row);
   host.mode.setEnabled(false);
   await settle();
   expect(native.hasAttribute('data-sc-frame-native')).toBe(false);
+  expect(getComputedStyle(corner).display).not.toBe('none');
   expect(document.querySelector('.sc-substitute-frame')).toBeNull();
   host.dispose();
 });

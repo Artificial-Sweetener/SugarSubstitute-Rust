@@ -30,6 +30,7 @@ export type LonePress = 'queued' | 'cancelled' | 'unavailable';
  */
 export class ComfyQueuePresses {
   readonly #sending = new Set<Promise<unknown>>();
+  #reported: unknown = null;
   #stops = 0;
   /** Settles once every stopped press is through; null while none is on its way out. */
   #leaving: Promise<void> | null = null;
@@ -55,6 +56,7 @@ export class ComfyQueuePresses {
 
   /** Give the app its own queue back unless an extension wrapped it since. */
   dispose(): void {
+    this.#reported = null;
     const installation = this.#installation;
     this.#installation = null;
     if (installation && installation.app.queuePrompt === installation.wrapper)
@@ -73,9 +75,20 @@ export class ComfyQueuePresses {
 
   /** Answer from now on whether the press handing over a prompt at this moment was stopped. */
   watch(): () => boolean {
+    this.#reported = null;
     const stops = this.#stops;
     const stopped = this.#leaving !== null;
     return () => stopped || stops !== this.#stops;
+  }
+
+  /** Remember a rejection already presented while ComfyUI handles this handover. */
+  reported(error: unknown): void {
+    if (this.#sending.size) this.#reported = error;
+  }
+
+  /** The next handover and the end of this press both release its rejection. */
+  get reportedError(): unknown {
+    return this.#reported;
   }
 
   /**
@@ -102,6 +115,7 @@ export class ComfyQueuePresses {
       return await sending;
     } finally {
       this.#sending.delete(sending);
+      if (!this.#sending.size) this.#reported = null;
     }
   }
 

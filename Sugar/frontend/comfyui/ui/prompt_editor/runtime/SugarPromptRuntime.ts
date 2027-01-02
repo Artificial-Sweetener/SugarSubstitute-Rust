@@ -16,6 +16,11 @@
 /** Compose the adopted native editor for Cube fields while preserving its sole editing and drag owners. */
 import { decodeModelPixels } from '../../model_library/ModelImagePresentation.js';
 import { captureComfyWheel } from '../../core/ComfyWheelCapture.js';
+import {
+  sizePromptEditor,
+  type PromptFieldSize,
+  type PromptSizeOptions,
+} from './PromptFieldSize.js';
 import type { ContextMenuEntry } from '../../menus/ContextMenu.js';
 import { mountEditor } from '../../../../sugarprompt/editor/src/index.js';
 import { clipboardRefusalObserver } from './ClipboardRefusal.js';
@@ -66,7 +71,6 @@ import {
   PromptLineGutter,
   promptDocumentKind,
   promptDocumentPreferences,
-  type PromptDocument,
 } from './PromptDocumentMode.js';
 import type { SourceLineSnapshot } from '../../../../sugarprompt/editor/src/source-line-contracts.js';
 import { createEditorField } from '../../surface/appearance/ControlFactory.js';
@@ -76,16 +80,12 @@ import { relocateControl } from '../../core/ControlPlacement.js';
 import { containPromptGestures } from './PromptGestures.js';
 
 /** Host callbacks carry committed source and measured geometry, never a second editable buffer. */
-export interface SugarPromptMountOptions {
+export interface SugarPromptMountOptions extends PromptSizeOptions {
   /** Put the editor's element in the page: beside a field's textarea, or into a document pane. */
   readonly place: (element: HTMLElement) => void;
-  /** The whole text file this editor shows, numbered and filling its pane; null for a field. */
-  readonly document: PromptDocument | null;
   readonly source: string;
-  readonly label: string;
   readonly readOnly: boolean;
   readonly commit: (source: string) => void;
-  readonly layout: (height: number) => void;
   readonly report: (cause: unknown) => void;
   /** Show safe menu feedback and retain the original cause for diagnostics. */
   readonly menuFailed: (cause: unknown, detail: string) => void;
@@ -167,7 +167,7 @@ export class SugarPromptEditor {
   #committedSource: string;
   #regionAccent: string | null;
   #accentPending = false;
-  #allocatedHeight: number | null = null;
+  readonly #fieldSize: PromptFieldSize | null;
   #menuPoint: PromptMenuPoint | null = null;
   readonly #scheduling: PromptLoraScheduling;
   #promptControl: boolean;
@@ -191,15 +191,12 @@ export class SugarPromptEditor {
     this.element.dataset.scHostOpaque = '';
     // Comfy's ancestor capture handler requires this contract before descendants receive wheel input.
     captureComfyWheel(this.element);
-    this.element.style.width = '100%';
-    this.element.style.minHeight = options.document ? '0' : '128px';
-    this.element.style.height = options.document ? '100%' : '128px';
-    this.element.style.position = 'relative';
-    if (options.document) this.element.classList.add('sc-prompt-document');
+    this.#fieldSize = sizePromptEditor(this.element, options);
     this.#content = document.createElement('div');
     this.#readiness = new PromptMountReadiness();
     this.#content.style.cssText = 'width:100%;height:100%;min-width:0;min-height:0';
     options.place(this.element);
+    this.#fieldSize?.placed();
     this.#gutter = options.document ? new PromptLineGutter(this.element) : null;
     this.#applyAppearance();
     this.#stopAppearance = options.appearance.subscribeAppearance(() => this.#applyAppearance());
@@ -324,6 +321,7 @@ export class SugarPromptEditor {
   /** Preserve the native document and history when the host moves the same field to another presentation. */
   /** Announce the editor under the title its node has now. */
   setLabel(label: string): void {
+    this.#fieldSize?.setLabel(label);
     const content = this.element.querySelector('.cm-content');
     if (content && content.getAttribute('aria-label') !== label)
       content.setAttribute('aria-label', label);
@@ -333,6 +331,7 @@ export class SugarPromptEditor {
     const parent = textarea.parentElement;
     if (!parent || parent === this.element.parentElement) return;
     relocateControl(this.element, parent, textarea);
+    this.#fieldSize?.placed();
   }
 
   /**
@@ -466,6 +465,7 @@ export class SugarPromptEditor {
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
+    this.#fieldSize?.dispose();
     this.#readiness.dispose();
     this.#admission.dispose();
     this.#stopAppearance();
@@ -640,20 +640,7 @@ export class SugarPromptEditor {
   /** Preserve native CSS-local geometry under both Comfy canvas transforms and ordinary masonry layout. */
   #layout(metrics: EditorLayoutMetrics): void {
     if (this.#disposed) return;
-    // A document fills its pane; only a field sizes itself to its text.
-    if (this.#options.document) {
-      this.#readiness.publish(metrics.viewportWidth);
-      return;
-    }
-    const height = Math.max(
-      128,
-      Math.min(320, Math.ceil(metrics.contentHeight + metrics.outerPadding)),
-    );
-    if (this.#allocatedHeight !== height) {
-      this.#allocatedHeight = height;
-      this.element.style.height = `${String(height)}px`;
-      this.#options.layout(height);
-    }
+    this.#fieldSize?.measure(metrics.contentHeight + metrics.outerPadding);
     this.#readiness.publish(metrics.viewportWidth);
   }
 }

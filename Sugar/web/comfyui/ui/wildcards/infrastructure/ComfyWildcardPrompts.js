@@ -17,9 +17,9 @@
 import { comfyNodeProperties, optionalComfyNodeProperties, } from '../../graph/ComfyNodeProperties.js';
 import { readExactDigits } from '../../workflow/ExactIntegerRelations.js';
 import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
-import { workflowWithPromptTexts } from '../../execution/application/WorkflowPromptTexts.js';
-import { queuedPromptTexts, queuedScene, } from '../../execution/infrastructure/ComfyWorkflowScenePrompts.js';
-import { promptTextOfScene, } from '../../execution/application/WorkflowScenePlan.js';
+import { workflowWithPromptTexts, } from '../../execution/application/WorkflowPromptTexts.js';
+import { queuedPromptTexts, queuedScene, queuedSceneOrder, } from '../../execution/infrastructure/ComfyWorkflowScenePrompts.js';
+import { indexSceneText, } from '../../execution/application/WorkflowScenePlan.js';
 import { isRecord } from '../../types/common.js';
 import { resolveWildcardTexts, } from '../application/WildcardPromptResolution.js';
 import { primarySeedInputs } from '../../relations/domain/FieldMeaning.js';
@@ -40,7 +40,8 @@ export class ComfyWildcardPrompts {
     choices;
     resolving;
     entropy;
-    #runEntropy = new WeakMap();
+    #workflowTexts = new WeakMap();
+    #seeds = new WeakMap();
     #runDraws = new WeakMap();
     /** Read the live app whose root graph constructed the prompt, and the wildcard library. */
     constructor(app, library, choices, resolving, entropy = () => String(crypto.getRandomValues(new BigUint64Array(1))[0] ?? 0n)) {
@@ -59,10 +60,10 @@ export class ComfyWildcardPrompts {
             const source = field.drawn ? field.typed : queuedText(payload.output, field);
             return source === null ? [] : [{ ...field, source }];
         });
-        const seed = queuedPromptSeed(graph, payload.output);
         const scene = queuedScene(payload);
         const run = scene?.run;
-        const resolved = await resolveWildcardTexts(fields.map((field) => field.source), seed, seed ?? this.#entropyFor(run), this.library, run);
+        const { seed, entropy } = this.#seedFor(graph, payload, run);
+        const resolved = await resolveWildcardTexts(fields.map((field) => field.source), seed, entropy, this.library, run);
         if (!resolved.size)
             return payload;
         const nodes = { ...payload.output };
@@ -96,7 +97,7 @@ export class ComfyWildcardPrompts {
         }
         return {
             payload: run,
-            workflow: workflowWithPromptTexts(workflow, new Map([...texts].filter(([typed, text]) => typed !== text))),
+            workflow: workflowWithPromptTexts(workflow, new Map([...texts].filter(([typed, text]) => typed !== text)), queuedScene(payload) ? this.#workflowTexts : undefined),
         };
     }
     /** Have ComfyUI draw a whole text's choices, once per scene run, and cut it to the scene. */
@@ -107,20 +108,22 @@ export class ComfyWildcardPrompts {
         if (!draws)
             this.#runDraws.set(scene.run, (draws = new Map()));
         let drawn = draws.get(text);
-        if (!drawn)
-            draws.set(text, (drawn = this.choices.draw(text)));
-        return promptTextOfScene(await drawn, scene.key);
-    }
-    /** Draw entropy once per scene run, so every scene of one queued prompt picks alike. */
-    #entropyFor(run) {
-        if (!run)
-            return this.entropy();
-        let entropy = this.#runEntropy.get(run);
-        if (entropy === undefined) {
-            entropy = this.entropy();
-            this.#runEntropy.set(run, entropy);
+        if (!drawn) {
+            drawn = this.choices.draw(text).then(indexSceneText);
+            draws.set(text, drawn);
         }
-        return entropy;
+        return (await drawn)(scene.key);
+    }
+    /** Use a single seed lookup or entropy draw even when the graph contains many Cubes. */
+    #seedFor(graph, payload, run) {
+        const known = run && this.#seeds.get(run);
+        if (known)
+            return known;
+        const seed = queuedPromptSeed(graph, payload.output, queuedSceneOrder(payload));
+        const sample = { seed, entropy: seed ?? this.entropy() };
+        if (run)
+            this.#seeds.set(run, sample);
+        return sample;
     }
 }
 /** Whether a payload carries the node map ComfyUI built for the queue. */
@@ -137,8 +140,13 @@ function queuedText(output, field) {
  * Read the run's seed: the first whole-number seed input of the queued prompt, searching the
  * workflow's top-level nodes in stack order and each Cube's nodes in graph order.
  */
-export function queuedPromptSeed(root, output) {
-    for (const { path, node, chain } of liveExecutionPaths(root)) {
+export function queuedPromptSeed(root, output, stack) {
+    const visits = liveExecutionPaths(root);
+    const order = stack && new Map(stack.map((id, i) => [id, i]));
+    const rank = (segments) => order?.get(segments[0] ?? '') ?? Number.MAX_SAFE_INTEGER;
+    // Stable sorting keeps each Cube's internal graph order, including exact seed bindings.
+    const ordered = order ? [...visits].sort((a, b) => rank(a.segments) - rank(b.segments)) : visits;
+    for (const { path, node, chain } of ordered) {
         const queued = output[path];
         const inputs = isRecord(queued) && isRecord(queued.inputs) ? queued.inputs : null;
         for (const name of inputs ? primarySeedInputs(inputs) : []) {

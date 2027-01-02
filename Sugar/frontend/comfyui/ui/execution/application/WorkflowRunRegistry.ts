@@ -88,11 +88,25 @@ export class WorkflowRunRegistry {
   attribute(promptId: PromptId, sources: readonly WorkflowOutputSource[]): void {
     const current = this.#runs.get(promptId);
     if (!current || !sources.length) return;
+    // Inner paths from history share the ordinal of their saved Cube output. Compiled
+    // execution paths and the compact checkpoint otherwise use different number spaces.
+    const saved = new Map(current.sources.map((source) => [source.id, source]));
+    const attributed = current.scene
+      ? sources.map((source) => {
+          const receipt = saved.get(source.id);
+          if (!receipt) return source;
+          return {
+            ...source,
+            order: receipt.order,
+            ...(receipt.cubeImage && !source.transientOnly ? { cubeImage: true as const } : {}),
+          };
+        })
+      : sources;
     this.#runs.set(
       promptId,
       Object.freeze({
         ...current,
-        ...freezeWorkflowSubmissionContext({ ...current, sources }),
+        ...freezeWorkflowSubmissionContext({ ...current, sources: attributed }),
       }),
     );
   }

@@ -15,8 +15,55 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Share settled disclosure geometry with surrounding presentation layout. */
 export const DISCLOSURE_LAYOUT_EVENT = 'sugarcubes-disclosure-layout';
+/** Sample the mount's eased height progress once per paint, regardless of neighbor count. */
+export class DisclosureTimeline {
+    source;
+    window;
+    #followers = new Set();
+    #frame = null;
+    constructor(source, window) {
+        this.source = source;
+        this.window = window;
+        // Let an interrupting layout read the still-visible positions before retiring this batch.
+        void Promise.allSettled([source.finished]).then(() => {
+            this.#stop();
+            for (const effect of this.#followers)
+                effect.cancel();
+            this.#followers.clear();
+        });
+    }
+    /** Bind a placement to the height animation without starting another clock. */
+    follow(element, frames) {
+        // With a unit duration and linear timing, currentTime is the normalized, already eased
+        // progress of the height. The compositor cannot run ahead while native layout is busy.
+        const effect = element.animate(frames, { duration: 1, fill: 'both', easing: 'linear' });
+        effect.pause();
+        effect.currentTime = 0;
+        this.#followers.add(effect);
+        if (this.#frame === null)
+            this.#frame = this.window.requestAnimationFrame(this.#paint);
+        void Promise.allSettled([effect.finished]).then(() => {
+            this.#followers.delete(effect);
+            if (!this.#followers.size)
+                this.#stop();
+        });
+        return effect;
+    }
+    #paint = () => {
+        const progress = this.source.effect?.getComputedTiming().progress ?? 0;
+        for (const effect of this.#followers)
+            effect.currentTime = progress;
+        this.#frame = this.#followers.size ? this.window.requestAnimationFrame(this.#paint) : null;
+    };
+    /** End sampling when the height settles or the final dependent effect is detached. */
+    #stop() {
+        if (this.#frame !== null)
+            this.window.cancelAnimationFrame(this.#frame);
+        this.#frame = null;
+    }
+}
 /** Publish one destination so masonry packs once instead of chasing animated heights. */
-export function publishDisclosureHeight(target, height) {
+export function publishDisclosureHeight(target, height, source) {
     if (height === null) {
         if (!target.hasAttribute('data-sc-disclosure-height'))
             return;
@@ -24,7 +71,9 @@ export function publishDisclosureHeight(target, height) {
     }
     else
         target.dataset.scDisclosureHeight = String(height);
-    target.dispatchEvent(new Event(DISCLOSURE_LAYOUT_EVENT, { bubbles: true }));
+    const window = target.ownerDocument.defaultView;
+    const detail = source && window ? new DisclosureTimeline(source, window) : null;
+    target.dispatchEvent(new CustomEvent(DISCLOSURE_LAYOUT_EVENT, { bubbles: true, detail }));
 }
 /** Reserve the final card height while native content animates inside its clipped surface. */
 export function measureDisclosureCardHeight(card) {

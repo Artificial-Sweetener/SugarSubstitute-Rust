@@ -50,7 +50,8 @@ describe('NativeCardGeometryObserver', () => {
     const originalResizeObserver = window.ResizeObserver;
     window.ResizeObserver = TestResizeObserver as unknown as typeof ResizeObserver;
     const onGeometryChange = jest.fn();
-    const observer = new NativeCardGeometryObserver(document, onGeometryChange);
+    const applyHeights = jest.fn((_entries: readonly ResizeObserverEntry[]) => false);
+    const observer = new NativeCardGeometryObserver(document, onGeometryChange, applyHeights);
     const first = document.createElement('div');
     const second = document.createElement('div');
 
@@ -105,6 +106,19 @@ describe('NativeCardGeometryObserver', () => {
     callbacks.clear();
     resize(320, 200);
     expect(callbacks.size).toBe(0);
+    expect(applyHeights).toHaveBeenCalledTimes(1);
+    applyHeights.mockReturnValue(true);
+    resize(320, 250);
+    expect(applyHeights).toHaveBeenLastCalledWith([
+      expect.objectContaining({
+        target: first,
+        contentRect: expect.objectContaining({ height: 250 }),
+      }),
+    ]);
+    expect(callbacks.size).toBe(0);
+    resize(330, 280);
+    expect(applyHeights).toHaveBeenCalledTimes(2);
+    expect(callbacks.size).toBe(1);
 
     observer.dispose();
     expect(disconnect).toHaveBeenCalled();

@@ -230,9 +230,25 @@ test('a scene prompt keeps its scene texts through preparation copies for direct
   expect(JSON.stringify(prepared)).not.toContain('Morning');
 });
 
-test('a refused scene queue tells the user why and queues nothing', async () => {
+test('duplicate titles warn once and keep the first block and later valid scenes', async () => {
   const f = fixture('a castle\n\n**Morning\nsunrise\n\n**Morning\nagain\n\n**Night\nstars');
-  await expect(f.api.queuePrompt(0, f.payload)).rejects.toThrow(/scene/);
+  await f.api.queuePrompt(0, f.payload);
+  expect(f.queued).toHaveLength(2);
+  expect(f.queued[0]).toMatchObject({
+    output: { '6': { inputs: { text: 'a castle\n\nsunrise' } } },
+  });
+  expect(f.queued[1]).toMatchObject({ output: { '6': { inputs: { text: 'a castle\n\nstars' } } } });
+  expect(f.notice.pushToast).toHaveBeenCalledTimes(1);
+  expect(f.notice.pushToast).toHaveBeenCalledWith(
+    'warn',
+    expect.any(String),
+    expect.stringMatching(/morning/i),
+  );
+});
+
+test('an explicit request for a missing scene still fails before any submission', async () => {
+  const f = fixture('**Morning\nsunrise\n**Night\nstars');
+  await expect(f.scenes.queueScene('gone')).rejects.toThrow(/scene/);
   expect(f.queued).toHaveLength(0);
   expect(f.notice.pushToast).toHaveBeenCalledWith(
     'error',

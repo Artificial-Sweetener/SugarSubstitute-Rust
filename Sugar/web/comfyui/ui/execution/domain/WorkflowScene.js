@@ -14,13 +14,19 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Describe the prompt scenes one generation runs, independently of prompt text and host graphs. */
+const immutableRuns = new WeakSet();
+/** Freeze the authored list once, so a hundred receipts can safely share the same hundred titles. */
+export function freezeWorkflowSceneRun(run) {
+    if (immutableRuns.has(run))
+        return run;
+    const snapshot = Object.freeze({
+        id: run.id,
+        scenes: Object.freeze(run.scenes.map(({ key, title, order }) => Object.freeze({ key, title, order }))),
+    });
+    immutableRuns.add(snapshot);
+    return snapshot;
+}
 /** Copy a scene membership so neither callers nor later runs can change accepted routing. */
 export function freezeWorkflowSceneMember(member) {
-    return Object.freeze({
-        key: member.key,
-        run: Object.freeze({
-            id: member.run.id,
-            scenes: Object.freeze(member.run.scenes.map((scene) => Object.freeze({ ...scene }))),
-        }),
-    });
+    return Object.freeze({ key: member.key, run: freezeWorkflowSceneRun(member.run) });
 }

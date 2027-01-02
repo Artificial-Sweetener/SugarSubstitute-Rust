@@ -24,7 +24,7 @@ export class CubePromptPipeline {
         this.#adaptCubeOutputs = options.adaptCubeOutputs;
     }
     /** Preserve Comfy's native payload and apply current proximity matches. */
-    async transform(payload) {
+    transform(payload) {
         return this.#adaptCubeOutputs(this.#applyProximity(payload));
     }
 }

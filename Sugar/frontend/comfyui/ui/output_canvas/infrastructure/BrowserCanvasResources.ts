@@ -34,7 +34,10 @@ import type {
   CanvasImageAllowanceInput,
 } from '../application/CanvasImageAllowances.js';
 import type { BrowserCanvasImagePayload } from './BrowserCanvasImageLoader.js';
-import type { CanvasOverviewCell } from '../application/CanvasOverviewWindow.js';
+import {
+  canvasSceneHandoff,
+  type CanvasOverviewCell,
+} from '../application/CanvasOverviewWindow.js';
 import { CanvasImagePreparation } from '../application/CanvasImagePreparation.js';
 import type { CanvasSourcePreparationLease } from '../application/CanvasSourceNavigation.js';
 import { canvasSelectedItem } from '../application/CanvasContentSelection.js';
@@ -50,6 +53,7 @@ export class BrowserCanvasResources {
   #previewStarted = false;
   #overviewImages: CanvasVisibleImage<BrowserCanvasImagePayload>[] = [];
   #overviewPreviewSlot: string | null = null;
+  #overviewFallbackKey: string | null = null;
   #disposed = false;
   #active = true;
   #refreshNeeded = false;
@@ -124,7 +128,9 @@ export class BrowserCanvasResources {
     this.#refreshNeeded = false;
     if (replaced) this.#preparation.update([]);
     this.#configureBudget();
-    this.resources.retirePreviewsExcept(plan.preview ? canvasPreviewLane(plan.preview) : null);
+    // Scene slots transfer their displayed previews to incoming finals in overview().
+    if (!plan.grid.some((entry) => entry.scene !== undefined))
+      this.resources.retirePreviewsExcept(plan.preview ? canvasPreviewLane(plan.preview) : null);
     if (!changed && !retry) return;
     this.#previewStarted = false;
     if (plan.view.mode === 'overview') return;
@@ -169,8 +175,16 @@ export class BrowserCanvasResources {
     if (!plan || plan.view.mode !== 'overview' || !this.#active || this.#disposed) return;
     const images: CanvasVisibleImage<BrowserCanvasImagePayload>[] = [];
     this.#overviewPreviewSlot = null;
+    this.#overviewFallbackKey = null;
+    const displayed = this.resources.read();
     for (const cell of cells) {
-      if (cell.preview) this.#overviewPreviewSlot = cell.key;
+      const frame =
+        cell.scene === undefined ? null : displayed.find((slot) => slot.slot === cell.key)?.frame;
+      const fallbackKey = frame && canvasSceneHandoff(cell, frame) ? frame.key : null;
+      if (cell.preview) {
+        this.#overviewPreviewSlot = cell.key;
+        this.#overviewFallbackKey = fallbackKey;
+      }
       const input = this.#final(
         {
           selection: cell.selection,
@@ -179,7 +193,8 @@ export class BrowserCanvasResources {
         },
         true,
       );
-      if (input) images.push({ slot: cell.key, input: { ...input, role: 'thumbnail' } });
+      if (!input) continue;
+      images.push({ slot: cell.key, input: { ...input, fallbackKey, role: 'thumbnail' } });
     }
     this.#overviewImages = images;
     const previewCell = cells.find((cell) => cell.preview);
@@ -189,6 +204,7 @@ export class BrowserCanvasResources {
       plan.preview && previewCell
         ? {
             slot: previewCell.key,
+            fallbackKey: this.#overviewFallbackKey,
             lane: canvasPreviewLane(plan.preview),
             selection: previewCell.selection,
             role: 'thumbnail',
@@ -224,7 +240,7 @@ export class BrowserCanvasResources {
       runOrder: preview.runOrder,
       selection: { sourceId: preview.sourceId, batchIndex: 0 },
       lane,
-      fallbackKey: overview ? null : (plan.primary?.item?.id ?? null),
+      fallbackKey: overview ? this.#overviewFallbackKey : (plan.primary?.item?.id ?? null),
       dimensions:
         this.resources.dimensions(lane) ??
         preview.dimensions ??

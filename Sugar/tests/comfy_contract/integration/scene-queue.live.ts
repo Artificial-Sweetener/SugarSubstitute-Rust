@@ -31,7 +31,8 @@ interface SentScene {
 /** Act while ComfyUI is still waiting for its answer to the scene at this place of the press. */
 interface HeldScene {
   place: number;
-  during(): Promise<void>;
+  during?(): Promise<void>;
+  loseReply?: boolean;
 }
 
 /** Open a graph whose prompt names three scenes. It runs no model: its output is a tiny image. */
@@ -86,12 +87,23 @@ async function press(
   let place = 0;
   const follow = async (route: Route): Promise<void> => {
     if (route.request().method() !== 'POST') return await route.fallback();
-    const scene = sceneOf(route.request().postDataJSON());
-    if (held && place++ === held.place) await held.during();
+    const body: unknown = route.request().postDataJSON();
+    const scene = sceneOf(body);
+    const hold = held && place++ === held.place ? held : undefined;
+    await hold?.during?.();
     const response = await route.fetch();
     const receipt: unknown = await response.json();
     sent.push({ scene, promptId: isRecord(receipt) ? String(receipt.prompt_id) : '' });
-    await route.fulfill({ response });
+    if (hold?.loseReply) {
+      if (
+        !isRecord(receipt) ||
+        !isRecord(body) ||
+        !body.prompt_id ||
+        body.prompt_id !== receipt.prompt_id
+      )
+        throw new Error('ComfyUI did not queue the native scene under its requested ID');
+      await route.abort('failed');
+    } else await route.fulfill({ response });
   };
   await page.route('**/api/prompt', follow);
   try {
@@ -209,4 +221,28 @@ test('clearing the queue while scenes are being sent leaves nothing of that pres
   });
   await observeInstalledBehavior(info, outcome, outcome);
   expect(outcome).toEqual({ sent: SCENES.slice(0, 2), waiting: [] });
+});
+
+test('a lost native scene reply keeps each original job in order', async ({
+  loaded: page,
+  request,
+}, info) => {
+  await openSceneWorkflow(page);
+  const { sent, waiting } = await withHeldNativeQueue(request, async (_running, submit) => {
+    await submit('Already waiting');
+    const sent = await press(page, async () => await command(page, 'Comfy.QueuePromptFront'), {
+      place: 0,
+      loseReply: true,
+    });
+    return { sent, waiting: await waitingScenes(request) };
+  });
+  const ids = sent.map(({ promptId }) => promptId);
+  const ran = await scenesAsRun(request, sent);
+  const outcome = { ran, waiting, distinct: new Set(ids).size };
+  await observeInstalledBehavior(info, { ids, waiting, ran }, outcome);
+  expect(outcome).toEqual({
+    ran: [...SCENES],
+    waiting: [...SCENES, 'none'],
+    distinct: SCENES.length,
+  });
 });

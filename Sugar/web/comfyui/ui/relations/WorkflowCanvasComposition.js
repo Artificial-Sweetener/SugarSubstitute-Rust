@@ -23,21 +23,32 @@ import { ComfyUserFolder } from '../core/user_files/ComfyUserFolder.js';
 import { isRecord } from '../types/common.js';
 import { DanbooruRoutes } from '../danbooru/infrastructure/DanbooruRoutes.js';
 import { createComfyWorkflowExecutionRuntime } from '../execution/infrastructure/ComfyWorkflowExecutionRuntime.js';
+import { SceneFailureNotices } from '../execution/presentation/SceneFailureNotices.js';
 import { createWorkflowFieldHost, } from './WorkflowFieldComposition.js';
 import { createCanvasInputs } from '../input_canvas/infrastructure/CanvasInputComposition.js';
 import { attachSelfUpdateWhenUnhosted, comfySelfUpdateTransport, } from '../core/updates/SelfUpdateSource.js';
 import { OwnReleaseNotesSource, comfyReleaseNotesBackend, } from '../core/release_notes/OwnReleaseNotesSource.js';
+import { comfyNodeId } from '../graph/ComfyNodeIdentity.js';
+import { orderWorkflowNodes } from '../surface/WorkflowNodeOrder.js';
 import { ComfyWorkflowWorkspace } from '../surface/ComfyWorkflowWorkspace.js';
 /** Bind peer canvas capabilities without teaching the web output viewer about native document editing. */
 export function createWorkflowCanvasComposition(options) {
     const promptPreferences = new PromptEditorPreferences(options.app, options.reportPresentationError);
     const workflowExecution = createComfyWorkflowExecutionRuntime({
+        sceneFailureHost: {
+            document: options.document,
+            notices: new SceneFailureNotices(options.document, (message, error) => {
+                options.logger.error('SugarCubes could not mount the scene report.', { error });
+                return options.hostNotices.pushLastingToast('error', 'Scene run needs attention', message);
+            }),
+        },
         app: options.app,
         api: options.api,
         logger: options.logger,
         notify: options.notify,
         createNode: options.createNode,
         resolveWildcards: () => promptPreferences.current().resolveOnGeneration,
+        promptOrder: (graph) => orderWorkflowNodes(graph, options.getConnections?.(graph), options.getCubeOrder?.()).map((node) => String(comfyNodeId(node))),
     });
     const danbooru = new DanbooruRoutes((path, init) => {
         const api = options.api;

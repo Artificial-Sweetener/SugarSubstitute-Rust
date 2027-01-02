@@ -102,6 +102,30 @@ test('a Cube output attributed from every node inside the Cube is one durable so
   expect(identities.sources(binding, [stage])).toEqual([captured[1]]);
 });
 
+test('a scene submission records workflow order even when the host enumerates sinks backwards', () => {
+  let counter = 0;
+  const identities = new WorkflowOutputIdentities(
+    () => `00000000-0000-4000-8000-00000000006${++counter}`,
+  );
+  const binding = {
+    entryId: '00000000-0000-4000-8000-000000000060',
+    runtimeSession: 'workflow',
+    generation: 0,
+    graphRevision: 1,
+    sourceRevision: 1,
+    navigationRevision: 1,
+  };
+  const values = ['base', 'upscale'].map((path, order) => ({
+    id: outputSourceId(path),
+    executionPath: path,
+    label: path,
+    breadcrumb: [],
+    order,
+  }));
+  const captured = identities.sources(binding, [...values].reverse());
+  expect(captured.map((s) => s.nodeId)).toEqual(['base', 'upscale']);
+});
+
 test('a source known only through routed paths is captured at the path whose finals it accepts', () => {
   const identities = new WorkflowOutputIdentities(() => '00000000-0000-4000-8000-000000000031');
   const binding: SessionBinding = {

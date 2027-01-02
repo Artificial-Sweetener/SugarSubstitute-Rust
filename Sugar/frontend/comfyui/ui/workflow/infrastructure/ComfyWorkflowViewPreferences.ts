@@ -14,11 +14,14 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Restore workflow views at the committed session boundary without observing presentation DOM. */
+import { WorkflowPromptHeights } from '../application/WorkflowPromptHeights.js';
+import type { WorkflowSessionContext } from '../../execution/domain/WorkflowSession.js';
 import {
   WorkflowViewPreferences,
   type WorkflowViewDefaults,
 } from '../application/WorkflowViewPreferences.js';
 import type {
+  PromptHeightMemory,
   WorkflowScroll,
   WorkflowScrollMemory,
   WorkflowScrollSource,
@@ -35,9 +38,13 @@ export interface WorkflowViewDocuments {
   opensInMasonry(sessionId: WorkflowSessionId): boolean;
   /** Record the active workflow's view in it; false when only this session can keep it. */
   recordView(view: WorkflowViewKind): boolean;
+  /** Only persisted workflows have a reusable path. */
+  savedPath?(sessionId: WorkflowSessionId): string | null;
 }
 
 /** Identify browser-local view metadata, separate from user workflow documents. */
+export const PROMPT_HEIGHT_STORAGE_KEY = 'SugarCubes.PromptHeights.v1';
+/** Browser view history for canvas visibility, editor width and masonry scroll. */
 export const WORKFLOW_VIEW_STORAGE_KEY = 'SugarCubes.WorkflowViews.v1';
 
 /** Adapt storage and authoritative session commitment to one shared presentation owner. */
@@ -47,30 +54,46 @@ export class ComfyWorkflowViewPreferences implements WorkflowViewSource, Workflo
   #stop: (() => void) | null = null;
   #ready = false;
   #desktop = false;
+  #heights?: WorkflowPromptHeights;
+  #entryFor: ((context: WorkflowSessionContext) => string | null) | null = null;
 
   /** Inject browser persistence so invalid/unavailable storage never blocks workflow switching. */
   constructor(
     private readonly sessions: WorkflowSessionStore,
-    storage: () => Pick<Storage, 'getItem' | 'setItem'> | null,
+    private readonly storage: () => Pick<Storage, 'getItem' | 'setItem'> | null,
     private readonly defaultCanvas: () => boolean,
     private readonly documents: WorkflowViewDocuments,
-    logger: Pick<Console, 'warn'>,
+    private readonly logger: Pick<Console, 'warn'>,
   ) {
-    let stored: unknown = null;
-    try {
-      const json = storage()?.getItem(WORKFLOW_VIEW_STORAGE_KEY);
-      if (json && json.length <= 2_000_000) stored = JSON.parse(json);
-    } catch (error: unknown) {
-      logger.warn('SugarCubes could not restore workflow view preferences.', { error });
-    }
-    this.#views = new WorkflowViewPreferences(stored, (value) => {
-      if (this.#desktop) return;
-      try {
-        storage()?.setItem(WORKFLOW_VIEW_STORAGE_KEY, JSON.stringify(value));
-      } catch (error: unknown) {
-        logger.warn('SugarCubes could not persist workflow view preferences.', { error });
-      }
+    this.#views = new WorkflowViewPreferences(this.#read(WORKFLOW_VIEW_STORAGE_KEY), (value) => {
+      if (!this.#desktop) this.#write(WORKFLOW_VIEW_STORAGE_KEY, value);
     });
+  }
+
+  /** Read each kind of view preference once on first use. */
+  #read(key: string): unknown {
+    try {
+      const json = this.storage()?.getItem(key);
+      if (json && json.length <= 2_000_000) return JSON.parse(json);
+    } catch (error: unknown) {
+      this.logger.warn('SugarCubes could not restore workflow view preferences.', { key, error });
+    }
+    return null;
+  }
+
+  /** Keep recent choices readable even for unusually large histories. */
+  #write(key: string, records: readonly unknown[]): void {
+    try {
+      let history = records;
+      let json = JSON.stringify(history);
+      while (json.length > 2_000_000 && history.length > 1) {
+        history = history.slice(Math.ceil(history.length / 2));
+        json = JSON.stringify(history);
+      }
+      this.storage()?.setItem(key, json);
+    } catch (error: unknown) {
+      this.logger.warn('SugarCubes could not persist workflow view preferences.', { key, error });
+    }
   }
 
   /** Read accepted per-workflow choices with no graph or storage access. */
@@ -84,8 +107,51 @@ export class ComfyWorkflowViewPreferences implements WorkflowViewSource, Workflo
   }
 
   /** Embedded preferences migrate browser history on read and persist through native checkpoints. */
-  useDesktopCheckpoint(enabled: boolean): void {
+  useDesktopCheckpoint(
+    enabled: boolean,
+    entryFor: ((context: WorkflowSessionContext) => string | null) | null = null,
+  ): void {
     this.#desktop = enabled;
+    this.#entryFor = entryFor;
+  }
+
+  /** Capture the workflow once, including editors constructed before their graph commits. */
+  promptHeight(field: string): PromptHeightMemory {
+    const heights = (this.#heights ??= new WorkflowPromptHeights(
+      this.#read(PROMPT_HEIGHT_STORAGE_KEY),
+      (records) => this.#write(PROMPT_HEIGHT_STORAGE_KEY, records),
+    ));
+    const bind = () => {
+      const { active, loading } = this.sessions.read();
+      if (!active || loading) return null;
+      this.#bindHeights(active);
+      return heights.field(active.sessionId, field);
+    };
+    let memory = bind();
+    return {
+      read: () => memory?.read() ?? null,
+      record: (height) => memory?.record(height),
+      subscribe: (restore) => {
+        if (memory) return memory.subscribe(restore);
+        let stop = this.subscribe(() => {
+          memory = bind();
+          if (!memory) return;
+          stop();
+          stop = memory.subscribe(restore);
+          restore();
+        });
+        return () => stop();
+      },
+    };
+  }
+
+  /** Keep desktop drafts scoped to the host's durable occurrence, never an untitled filename. */
+  #bindHeights(context: WorkflowSessionContext): void {
+    this.#heights?.bind(
+      context.sessionId,
+      this.documents.savedPath?.(context.sessionId) ?? null,
+      this.#entryFor?.(context) ?? null,
+    );
   }
 
   /** Present the imported graph according to the same rule used when activating a tab. */
@@ -109,6 +175,7 @@ export class ComfyWorkflowViewPreferences implements WorkflowViewSource, Workflo
   restore(sessionId: string, snapshot: WorkflowViewSnapshot): void {
     const context = this.sessions.read().open.find((item) => item.sessionId === sessionId);
     if (!context) throw new Error('Restored workflow presentation occurrence is unavailable.');
+    this.#bindHeights(context);
     this.#views.restore(
       { id: context.sessionId, path: context.path || null },
       { ...snapshot, masonry: this.documents.opensInMasonry(context.sessionId) },
@@ -183,7 +250,11 @@ export class ComfyWorkflowViewPreferences implements WorkflowViewSource, Workflo
   /** Restore both view choices together only after Comfy commits the target workflow. */
   readonly #synchronize = (): void => {
     const snapshot = this.sessions.read();
-    this.#views.retain(snapshot.open.map((context) => context.sessionId));
+    const ids = snapshot.open.map((context) => context.sessionId);
+    this.#views.retain(ids);
+    this.#heights?.retain(ids);
+    if (this.#heights && !snapshot.loading)
+      for (const context of snapshot.open) this.#bindHeights(context);
     const ready = !snapshot.loading && snapshot.active !== null;
     const changed = ready !== this.#ready;
     this.#ready = ready;

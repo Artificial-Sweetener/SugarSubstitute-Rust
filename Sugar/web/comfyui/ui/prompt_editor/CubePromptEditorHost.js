@@ -26,16 +26,17 @@ import { preparePromptLoraCatalog, promptLoraMediaRevision, promptLoraModel, pro
 import { comfyPromptModelCompatibilityContext } from '../model_library/ComfyModelCompatibilityContext.js';
 import { feedsPromptControl, promptControlEncoders, promptUpstreamLoras, } from './PromptControlSupport.js';
 import { promptModelCompletions } from './PromptModelCompletions.js';
-import { registerPromptEditorSurfaceOwner } from './PromptEditorSurface.js';
+import { promptFieldLayout, registerPromptEditorSurfaceOwner } from './PromptEditorSurface.js';
 import { defaultPreferenceSource, } from './PromptEditorPreferences.js';
 import { noTagLists } from './PromptTagListSource.js';
 import { ComfyAdapter } from '../core/ComfyAdapter.js';
 import { ToastService } from '../core/ToastService.js';
 import { SURFACE_INPUT_HELD_ATTRIBUTE } from '../surface/motion/SurfaceInputHold.js';
-import { setCubePromptWidgetHeight, clearCubePromptWidgetHeight, } from '../surface/CubePromptWidgetHeightStore.js';
+import { clearCubePromptWidgetHeight } from '../surface/CubePromptWidgetHeightStore.js';
 /** Share native documents while renderer mounts and workflow ownership remain explicit. */
 export class CubePromptEditorHost {
     appearance;
+    promptHeight;
     #document;
     #search;
     #catalog;
@@ -65,8 +66,9 @@ export class CubePromptEditorHost {
     #models = null;
     #toasts = null;
     /** Inject existing model catalog and feedback ownership. */
-    constructor(document, catalog, report, appearance) {
+    constructor(document, catalog, report, appearance, promptHeight) {
         this.appearance = appearance;
+        this.promptHeight = promptHeight;
         this.#document = document;
         this.#catalog = catalog;
         this.#report = report;
@@ -328,10 +330,7 @@ export class CubePromptEditorHost {
             label: comfyNodeTitle(surface.node) ?? 'Cube prompt',
             readOnly: this.#readOnly(session.active),
             commit: (source) => session.binding.commit(source),
-            layout: (height) => {
-                if (setCubePromptWidgetHeight(surface.widget, height + 20))
-                    session.active?.geometryChanged();
-            },
+            ...promptFieldLayout(surface, this.promptHeight, () => session.active?.geometryChanged()),
             regionAccent: this.#regions?.accent.current() ?? null,
             sceneQueue: this.#sceneQueue,
             promptControl: () => feedsPromptControl(session.node),

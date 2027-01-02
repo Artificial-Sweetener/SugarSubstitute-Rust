@@ -33,18 +33,23 @@ export type SeedStep = (
   mode: Exclude<RelationSeedMode, 'fixed'>,
 ) => number;
 
-/** Update globals and linked masters once while leaving native independent seeds to Comfy. */
+/** Advance globals and linked masters once, reporting whether the detached state needs saving. */
 export function advanceSharedSeeds(
   fields: readonly FieldContract[],
   nodes: readonly NodeContract[],
   groups: readonly OverrideGroup[],
   state: RelationState,
   step: SeedStep,
-): void {
+): boolean {
+  let changed = false;
   for (const group of groups) {
     if (!group.enabled || group.members[0]?.semantic !== 'seed') continue;
     const override = state.overrides[group.key];
-    if (override) override.value = advanceSeed(group.domain, group.value, group.seedMode, step);
+    if (!override) continue;
+    const next = advanceSeed(group.domain, group.value, group.seedMode, step);
+    if (next === override.value) continue;
+    override.value = next;
+    changed = true;
   }
   const resolved = resolveRelations(fields, nodes, state, groups);
   for (const item of resolved) {
@@ -52,8 +57,12 @@ export function advanceSharedSeeds(
     const members = linkedFieldMembers(item.field.id, fields, nodes, state);
     if (members.length < 2) continue;
     const mode = state.localSeedModes[item.field.id] ?? item.field.seedMode ?? 'fixed';
-    state.locals[item.field.id] = advanceSeed(commonFieldDomain(members), item.value, mode, step);
+    const next = advanceSeed(commonFieldDomain(members), item.value, mode, step);
+    if (next === state.locals[item.field.id]) continue;
+    state.locals[item.field.id] = next;
+    changed = true;
   }
+  return changed;
 }
 
 /**

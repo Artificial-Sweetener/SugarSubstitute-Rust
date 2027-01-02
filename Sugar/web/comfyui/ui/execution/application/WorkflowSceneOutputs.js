@@ -1,4 +1,8 @@
 import { restoredWorkflowOutput, } from './WorkflowResultRestoration.js';
+/** A recovered job may already own its exact image under the checkpoint's source ordinal. */
+function hasSceneImage(retained, prompt) {
+    return !!retained?.output.items.some((item) => item.file.type !== 'input' && item.provenance.promptId === prompt);
+}
 /** Preserve accepted-scene handoff while a newer ordinary run still awaits its first final. */
 export class WorkflowSceneOutputs {
     #scenes = null;
@@ -17,13 +21,19 @@ export class WorkflowSceneOutputs {
     /** Follow only a current accepted scene run; a pending ordinary run retains existing scene pixels. */
     follow(run, frontier) {
         const member = run.scene;
-        if (!member || run.order < Math.max(frontier, this.#scenes?.order ?? 0))
+        if (!member)
             return;
+        if (run.order < Math.max(frontier, this.#scenes?.order ?? 0)) {
+            if (this.owns(member))
+                this.#track(run, member.key);
+            return;
+        }
         if (this.#scenes?.run.id !== member.run.id) {
             this.#forgetBefore(member.run.id);
             this.#scenes = {
                 run: member.run,
                 outputs: new Map(),
+                progress: new Map(),
                 running: member.key,
                 order: run.order,
             };
@@ -32,6 +42,54 @@ export class WorkflowSceneOutputs {
             this.#scenes.running = member.key;
             this.#scenes.order = run.order;
         }
+        this.#track(run, member.key);
+    }
+    /** Index the expected last image once per prompt, including cached runs without previews. */
+    #track(run, key) {
+        const group = this.#scenes;
+        if (!group)
+            return;
+        let progress = group.progress.get(key);
+        if (!progress || run.order > progress.order) {
+            const saved = group.outputs.get(key);
+            let expected = null;
+            let final = -1;
+            for (const source of run.sources) {
+                if (source.cubeImage && (!expected || source.order > expected.order))
+                    expected = source;
+                if (saved && hasSceneImage(saved.get(source.id), run.promptId))
+                    final = Math.max(final, source.order);
+            }
+            progress = {
+                prompt: run.promptId,
+                order: run.order,
+                expected: expected?.id ?? null,
+                preview: -1,
+                final,
+                complete: false,
+            };
+            group.progress.set(key, progress);
+        }
+        if (progress.prompt === run.promptId && run.status === 'complete')
+            progress.complete = true;
+    }
+    /** A newer packet from an earlier Cube cannot reopen a stage, even after preview eviction. */
+    admitPreview(preview) {
+        const scene = preview.scene;
+        if (!scene)
+            return true;
+        const group = this.#scenes;
+        if (group?.run.id !== scene.runId || group.running !== scene.key)
+            return false;
+        const stage = group.progress.get(scene.key);
+        if (!stage ||
+            stage.prompt !== preview.promptId ||
+            stage.order !== preview.runOrder ||
+            scene.sourceOrder < stage.preview ||
+            scene.sourceOrder <= stage.final)
+            return false;
+        stage.preview = scene.sourceOrder;
+        return true;
     }
     /**
      * Remember how a scene's job stands, also for a group still waiting for its turn on the display.
@@ -63,13 +121,17 @@ export class WorkflowSceneOutputs {
                 const outputs = this.#scenes.outputs.get(run.scene.key) ?? new Map();
                 outputs.set(retained.output.source.id, retained);
                 this.#scenes.outputs.set(run.scene.key, outputs);
+                const stage = this.#scenes.progress.get(run.scene.key);
+                if (stage?.prompt === run.promptId && hasSceneImage(retained, run.promptId))
+                    stage.final = Math.max(stage.final, retained.output.provenance.sourceOrder);
             }
         }
         else if (run && this.#scenes && ordinaryFinalRetiresScenes(this.#scenes.order, run.order))
             this.#scenes = null;
     }
     /** Import already validated scene membership without marking any scene as executing or replaying a job. */
-    restore(context, snapshot, frontier) {
+    restore(context, imported) {
+        const snapshot = imported.scenes;
         this.#scenes = snapshot
             ? {
                 run: Object.freeze({
@@ -84,7 +146,11 @@ export class WorkflowSceneOutputs {
                     ])),
                 ])),
                 running: null,
-                order: frontier,
+                progress: new Map([...imported.partialScenes].map(([key, stage]) => [
+                    key,
+                    { ...stage, preview: -1, complete: true },
+                ])),
+                order: imported.presentedRunOrder,
             }
             : null;
     }
@@ -124,14 +190,22 @@ export class WorkflowSceneOutputs {
     /** Explain a scene no job is working on. Restored runs name only scenes that had one. */
     #withoutImage(run, scene) {
         const submitted = this.#submitted.get(run);
-        if (!submitted)
-            return 'missing';
-        const submission = submitted.get(scene);
+        const submission = submitted ? submitted.get(scene) : 'accepted';
         if (!submission)
             return 'unqueued';
         if (submission === 'sending')
             return 'pending';
-        return submission === 'accepted' ? 'missing' : submission;
+        if (submission !== 'accepted')
+            return submission;
+        const stage = this.#scenes?.progress.get(scene);
+        if (stage?.complete) {
+            if (stage.final < stage.preview)
+                return 'incomplete';
+            if (stage.expected &&
+                !hasSceneImage(this.#scenes?.outputs.get(scene)?.get(stage.expected), stage.prompt))
+                return 'incomplete';
+        }
+        return 'missing';
     }
     /** Release the runs submitted before the one that takes the display over. */
     #forgetBefore(run) {

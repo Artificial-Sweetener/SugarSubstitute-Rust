@@ -20,10 +20,12 @@ import { recognizeInputLoaders, } from '../domain/InputLoader.js';
 export class ComfyInputLoaders {
     #loaders = new Map();
     #ports = new Map();
+    #portSnapshot = null;
     /** Decode all definitions once when Comfy publishes or refreshes its node catalog. */
     define(definitions) {
         if (!isRecord(definitions))
             return;
+        this.#portSnapshot = null;
         for (const [classType, value] of Object.entries(definitions)) {
             if (!isRecord(value))
                 continue;
@@ -70,9 +72,9 @@ export class ComfyInputLoaders {
     all(classType) {
         return this.#loaders.get(classType) ?? [];
     }
-    /** Copy immutable spatial declarations before queue preparation can await a definition refresh. */
+    /** Share one stable set of spatial declarations until the next definition refresh. */
     assetPorts() {
-        return new Map(this.#ports);
+        return (this.#portSnapshot ??= new Map(this.#ports));
     }
     /** Resolve an exact field, or the sole unambiguous upload field. */
     read(classType, field) {

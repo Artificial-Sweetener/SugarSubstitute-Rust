@@ -14,8 +14,11 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Install one stable SugarCubes boundary around Comfy's prompt queue. */
-import { isRecord } from '../../types/common.js';
-import type { WorkflowPromptPreparation } from '../domain/WorkflowPreparation.js';
+import { SceneReceipts } from './SceneReceipts.js';
+import type {
+  WorkflowPromptPreparation,
+  WorkflowExecutionRoute,
+} from '../domain/WorkflowPreparation.js';
 import { ComfyQueuePresses } from './ComfyQueuePresses.js';
 import { ObservedPrompt, type PromptQueueObserver } from './ObservedPrompt.js';
 
@@ -40,22 +43,30 @@ export interface ComfyPromptQueueApi {
 
 export type ComfyPromptSubmission = (payload: unknown) => Promise<unknown>;
 
-/** One directly executed prompt, complete and independent of the live workflow. */
-export interface CapturedDirectPrompt {
+/** The prompt identifies the run even if preparation stopped before any job was attempted. */
+export interface SceneSubmissionFailure {
+  readonly confirmed: number;
+  readonly total: number;
+  readonly cause: unknown;
+  readonly payload: unknown;
+  readonly attempted: boolean;
+}
+
+/** One queued prompt, complete and independent of the live workflow. */
+export interface CapturedPrompt {
   readonly preparation: WorkflowPromptPreparation;
   send(position: number, submit: ComfyPromptSubmission): Promise<unknown>;
 }
 
 /**
- * Every prompt of one submission names the submission with the same object, so what they share,
- * such as a seed advance or captured input pixels, is worked out once.
+ * Prepare relations and seeds once. Captures in the same submission share their input pixels.
  */
 export interface ComfyPromptQueueBridgeOptions {
   api: ComfyPromptQueueApi;
   /** The presses of ComfyUI's Run that hand these prompts over. */
   presses?: ComfyQueuePresses;
   preflight?(): void;
-  prepare?(payload: unknown, submission: object): unknown;
+  prepare?(payload: unknown, route: WorkflowExecutionRoute): unknown;
   /** Complete a prompt ComfyUI queues itself. The live workflow is read before the first await. */
   transform(payload: unknown, submission: object): Promise<WorkflowPromptPreparation>;
   /** Complete a prompt SugarCubes runs. The live workflow is read before the first await. */
@@ -63,10 +74,15 @@ export interface ComfyPromptQueueBridgeOptions {
     payload: unknown,
     options: ComfyPromptQueueOptions | undefined,
     submission: object,
-  ): Promise<CapturedDirectPrompt>;
+  ): Promise<CapturedPrompt>;
   shouldExecuteDirect?(payload: unknown): boolean;
   /** Return the prompts to queue in place of one, such as one per prompt scene, or null. */
-  expand?(payload: unknown): readonly unknown[] | null;
+  expand?(payload: unknown, original: unknown): readonly unknown[] | null;
+  /** Verify the host can execute a scene group serially before the first send. */
+  checkScenes?(): Promise<void>;
+  /** Name a native scene before its request leaves the page so a lost reply is recoverable. */
+  submitScene?(payload: unknown, submit: ComfyPromptSubmission): Promise<unknown>;
+  sceneFailure?(failure: SceneSubmissionFailure): void;
   observer?: PromptQueueObserver;
 }
 
@@ -95,11 +111,14 @@ export class ComfyPromptQueueBridge {
   readonly #presses: ComfyQueuePresses;
   readonly #preflight: () => void;
   readonly #transform: ComfyPromptQueueBridgeOptions['transform'];
-  readonly #prepare: (payload: unknown, submission: object) => unknown;
+  readonly #prepare: NonNullable<ComfyPromptQueueBridgeOptions['prepare']>;
   readonly #captureDirect: NonNullable<ComfyPromptQueueBridgeOptions['captureDirect']> | null;
   readonly #shouldExecuteDirect: (payload: unknown) => boolean;
   readonly #observer: PromptQueueObserver | undefined;
-  readonly #expand: (payload: unknown) => readonly unknown[] | null;
+  readonly #expand: NonNullable<ComfyPromptQueueBridgeOptions['expand']>;
+  readonly #checkScenes: ComfyPromptQueueBridgeOptions['checkScenes'];
+  readonly #submitScene: ComfyPromptQueueBridgeOptions['submitScene'];
+  readonly #sceneFailure: ComfyPromptQueueBridgeOptions['sceneFailure'];
   #installation: QueueInstallation | null = null;
 
   /** Bind one stable host API and one application-level prompt pipeline. */
@@ -113,6 +132,9 @@ export class ComfyPromptQueueBridge {
     this.#shouldExecuteDirect = options.shouldExecuteDirect ?? (() => true);
     this.#observer = options.observer;
     this.#expand = options.expand ?? (() => null);
+    this.#checkScenes = options.checkScenes;
+    this.#submitScene = options.submitScene;
+    this.#sceneFailure = options.sceneFailure;
   }
 
   /** Install the bridge exactly once. */
@@ -179,43 +201,70 @@ export class ComfyPromptQueueBridge {
   ): Promise<unknown> {
     const stopped = this.#presses.watch();
     if (stopped()) return nothingQueued();
-    const prompts = (this.#expand(payload) ?? [payload]).map((prompt) => {
-      const observed = new ObservedPrompt(this.#observer, prompt);
+    const direct =
+      this.#captureDirect && this.#shouldExecuteDirect(payload) ? this.#captureDirect : null;
+    if (direct) this.#preflight();
+    const submission = {};
+    // Relations, seeds and graph serialization belong to the whole press, including linked fields.
+    const prepared = this.#prepare(payload, direct ? 'cube' : 'native');
+    const expanded = this.#expand(prepared, payload);
+    const prompts = (expanded ?? [prepared]).map((prompt) => {
+      const observed = new ObservedPrompt(this.#observer, expanded ? prompt : payload);
       installation.pending.add(observed);
       return { prompt, observed };
     });
     const unsent = new Set(prompts.map(({ observed }) => observed));
+    const receipts = prompts.length > 1 ? new SceneReceipts(position, prompts.length) : null;
     try {
-      const captured = await this.#capture(
-        prompts.map(({ prompt }) => prompt),
-        options,
-      );
+      const [captured] = await Promise.all([
+        Promise.all(
+          prompts.map(({ prompt }) =>
+            this.#capture(prompt, options, submission, direct, expanded !== null),
+          ),
+        ),
+        receipts ? this.#checkScenes?.() : undefined,
+      ]);
       let reply = nothingQueued();
-      let first: unknown = null;
       for (const [index, { observed }] of prompts.entries()) {
+        if (stopped()) break;
         const prompt = captured[index];
-        if (!prompt || stopped()) break;
+        if (!prompt) throw new Error('A scene was not prepared.');
+        const place = receipts?.nextPosition() ?? position;
         unsent.delete(observed);
         observed.prepared(prompt.preparation);
-        const place = scenePosition(position, index, prompts.length, first);
-        const sending = prompt.send(place, (outgoing) =>
-          installation.original.call(this.#api, place, outgoing, options),
-        );
-        installation.sending.add(sending);
         try {
-          reply = await sending;
+          const sending = prompt.send(place, (outgoing) =>
+            installation.original.call(this.#api, place, outgoing, options),
+          );
+          installation.sending.add(sending);
+          try {
+            reply = await sending;
+          } finally {
+            installation.sending.delete(sending);
+          }
+          receipts?.confirm(reply);
+          observed.accepted(reply);
         } catch (error: unknown) {
-          observed.rejected(error);
+          if (expanded && stopped()) observed.cancelled();
+          else observed.rejected(error);
           throw error;
-        } finally {
-          installation.sending.delete(sending);
         }
-        observed.accepted(reply);
-        if (index === 0) first = isRecord(reply) ? reply.number : null;
       }
       return reply;
     } catch (error: unknown) {
-      if (unsent.size === prompts.length) for (const prompt of unsent) prompt.rejected(error);
+      if (expanded && stopped()) return nothingQueued();
+      const sent = prompts.length - unsent.size;
+      if (!sent) for (const prompt of unsent) prompt.rejected(error);
+      if (expanded) {
+        const confirmed = receipts?.count ?? 0;
+        this.#sceneFailure?.({
+          confirmed,
+          total: prompts.length,
+          cause: error,
+          payload: prompts[confirmed]?.prompt,
+          attempted: sent > confirmed,
+        });
+      }
       throw error;
     } finally {
       for (const prompt of unsent) prompt.cancelled();
@@ -223,41 +272,22 @@ export class ComfyPromptQueueBridge {
     }
   }
 
-  /** Read every prompt of one submission from the live workflow at once, then complete them all. */
+  /** Start each capture synchronously so a tab change cannot alter a later scene. */
   async #capture(
-    prompts: readonly unknown[],
+    payload: unknown,
     options: ComfyPromptQueueOptions | undefined,
-  ): Promise<readonly CapturedDirectPrompt[]> {
-    const submission = {};
-    const ready = prompts.map((prompt) => {
-      const direct =
-        this.#captureDirect && this.#shouldExecuteDirect(prompt) ? this.#captureDirect : null;
-      if (direct) this.#preflight();
-      return { direct, payload: this.#prepare(prompt, submission) };
-    });
-    return await Promise.all(
-      ready.map(async ({ direct, payload }) => {
-        if (direct) return await direct(payload, options, submission);
-        const preparation = await this.#transform(payload, submission);
-        return {
-          preparation,
-          send: async (_position: number, submit: ComfyPromptSubmission) =>
-            await submit(preparation.payload),
-        };
-      }),
-    );
+    submission: object,
+    direct: NonNullable<ComfyPromptQueueBridgeOptions['captureDirect']> | null,
+    scene: boolean,
+  ): Promise<CapturedPrompt> {
+    if (direct) return await direct(payload, options, submission);
+    const preparation = await this.#transform(payload, submission);
+    return {
+      preparation,
+      send: (_position, submit) =>
+        scene && this.#submitScene
+          ? this.#submitScene(preparation.payload, submit)
+          : submit(preparation.payload),
+    };
   }
-}
-
-/**
- * Place the scenes of one submission so that they run in order.
- *
- * Position 0 is the end of the queue, where each scene follows the one before it. ComfyUI numbers
- * its jobs in whole steps and -1 takes a number before all of them, so the first scene is sent
- * there and the rest go between its number and the next job's.
- */
-function scenePosition(position: number, index: number, count: number, first: unknown): number {
-  if (index === 0 || position === 0) return position;
-  const start = position === -1 ? first : position;
-  return typeof start === 'number' ? start + index / count : position;
 }

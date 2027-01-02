@@ -22,6 +22,7 @@ import type { CanvasInspectionSlot as CanvasSelection } from '../domain/CanvasIn
 import type {
   CanvasDecodedImage,
   CanvasImageDiagnostics,
+  CanvasImageFrame,
   CanvasImageInput,
   CanvasImageSlotSnapshot,
 } from '../domain/CanvasImageResource.js';
@@ -43,6 +44,8 @@ export interface CanvasVisibleImage<Payload> {
 export interface CanvasRetainedPreview {
   readonly slot: string;
   readonly lane: string;
+  /** The preceding frame of this exact scene while a new stage waits for bytes. */
+  readonly fallbackKey?: string | null;
   readonly selection: CanvasSelection;
   readonly role: CanvasImageIntent['role'];
 }
@@ -148,6 +151,15 @@ export class CanvasImageResources<Payload, Handle> {
       current.wanted.selection.batchIndex === 0
     )
       return interest.slot;
+    if (
+      interest.role === 'thumbnail' &&
+      current?.displayed &&
+      current.displayed.frame.key === interest.fallbackKey
+    ) {
+      this.#drops += current.cancel();
+      current.queued = null;
+      return interest.slot;
+    }
     const owner = [...this.#slots].find(
       ([, slot]) =>
         slot.displayed?.frame.preview &&
@@ -179,6 +191,21 @@ export class CanvasImageResources<Payload, Handle> {
     target.adopt(displayed);
     this.#slots.set(interest.slot, target);
     return interest.slot;
+  }
+
+  /** Transfer only displayed preview pixels to a presenter waiting for a native final. */
+  takePreview(name: string): { readonly frame: CanvasImageFrame<Handle>; release(): void } | null {
+    const slot = this.#slots.get(name);
+    if (!slot?.displayed?.frame.preview) return null;
+    const displayed = slot.takeDisplay();
+    if (!displayed) return null;
+    return {
+      frame: displayed.frame,
+      release: () => {
+        displayed.image.release();
+        this.options.budget.release(displayed.reservation);
+      },
+    };
   }
 
   /** Relinquish one obsolete logical lane without clearing its valid comparison partner. */
@@ -352,9 +379,9 @@ export class CanvasImageResources<Payload, Handle> {
       // An approved oversized outgoing image is released before staging its replacement.
       if (!slot.retained && slot.displayed && this.options.budget.oversized) slot.dropDisplay();
       let reservation = this.options.budget.reserve(size, input.role === 'thumbnail');
-      if (!reservation && size && !slot.retained && slot.displayed) {
+      if (!reservation && size && !slot.retained && slot.displayed && input.role === 'main') {
         slot.dropDisplay();
-        reservation = this.options.budget.reserve(size, input.role === 'thumbnail');
+        reservation = this.options.budget.reserve(size, false);
       }
       if (!reservation && !size && this.options.budget.unknownLoads > 0) {
         slot.status = canvasResourceStatus('loading', 'Waiting for image dimensions…');

@@ -236,6 +236,16 @@ test('in the frame the workspace is the dialog, with ComfyUI’s settings as the
   snap?.querySelector<HTMLElement>('[role="switch"]')?.click();
   await settle();
   expect(values['Comfy.Graph.Snap']).toBe(true);
+  view.querySelector<HTMLElement>('[data-entry="root/SimpleSyrup"]')?.click();
+  await settle();
+  const choice = view.querySelector<HTMLSelectElement>('.sc-sw-choice > select.sc-sw-field');
+  if (!choice) throw new Error('The choice must keep its arrow separate from the focus background');
+  choice.focus();
+  expect(document.activeElement).toBe(choice);
+  choice.value = 'thick';
+  choice.dispatchEvent(new Event('change'));
+  await settle();
+  expect(values['Syrup.Mode']).toBe('thick');
   // ComfyUI's own panels show through: the workspace selects ComfyUI's entry for them.
   view.querySelector<HTMLElement>('[data-entry="panel/keybinding"]')?.click();
   await settle();

@@ -43,7 +43,7 @@ afterEach(() => {
   jest.useRealTimers();
 });
 
-test('packs simultaneous disclosure destinations once per frame without rebuilding cards', async () => {
+test('packs simultaneous disclosure destinations once before the next frame without rebuilding cards', async () => {
   const frames: FrameRequestCallback[] = [];
   jest.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
     frames.push(callback);
@@ -75,6 +75,8 @@ test('packs simultaneous disclosure destinations once per frame without rebuildi
   publishDisclosureHeight(first, 80);
   publishDisclosureHeight(second, 100);
   expect(layout).not.toHaveBeenCalled();
+  await Promise.resolve();
+  expect(layout).toHaveBeenCalledTimes(1);
   for (const callback of frames.splice(0)) callback(16);
   expect(layout).toHaveBeenCalledTimes(1);
   expect(mount).toHaveBeenCalledTimes(1);
@@ -353,6 +355,7 @@ test('packs the settled height once and never sends neighbors through intermedia
   fields.style.height = '100px';
   first.append(fields);
   publishDisclosureHeight(fields, 300);
+  await Promise.resolve();
   for (const callback of frames.splice(0)) callback(16);
   expect(next.style.transform).toBe('translate(418px, 356px)');
   const destination = next.style.transform;

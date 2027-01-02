@@ -17,6 +17,9 @@
 import type { CanvasDocument } from '../../../../../integrations/contracts/CanvasProtocol.generated.js';
 import type { CanvasImageRegion } from '../../../../../integrations/contracts/CanvasImageRegion.js';
 
+/** The route responsible for capturing the workflow after shared seed preparation. */
+export type WorkflowExecutionRoute = 'native' | 'cube';
+
 /** Attribute each output to a captured document and ordered mask collection, or an actionable refusal. */
 export type WorkflowCanvasReturn =
   | {

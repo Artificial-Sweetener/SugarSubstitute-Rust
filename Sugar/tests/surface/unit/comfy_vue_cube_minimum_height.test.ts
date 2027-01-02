@@ -15,7 +15,23 @@
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Verify Nodes 2.0 shell geometry is included in the Cube minimum height. */
 
-import { resolveComfyVueCubeMinimumHeight } from '../../../frontend/comfyui/ui/surface/ComfyVueCubeMinimumHeight.js';
+import {
+  measureCubeShellFlowHeight,
+  resolveComfyVueCubeMinimumHeight,
+} from '../../../frontend/comfyui/ui/surface/ComfyVueCubeMinimumHeight.js';
+
+test('Cube shell heights use net vertical margins and ignore missing or automatic margins', () => {
+  const bar = document.createElement('div');
+  defineGeometry(bar, { offsetHeight: 34 });
+  bar.style.marginTop = '-3px';
+  bar.style.marginBottom = '5.5px';
+  expect(measureCubeShellFlowHeight(bar)).toBe(36.5);
+  bar.style.marginBottom = 'auto';
+  expect(measureCubeShellFlowHeight(bar)).toBe(31);
+  bar.style.marginTop = '-42px';
+  expect(measureCubeShellFlowHeight(bar)).toBe(0);
+  expect(measureCubeShellFlowHeight(null)).toBe(0);
+});
 
 describe('resolveComfyVueCubeMinimumHeight', () => {
   test('includes the native editor footer beyond the graph-owned face height', () => {

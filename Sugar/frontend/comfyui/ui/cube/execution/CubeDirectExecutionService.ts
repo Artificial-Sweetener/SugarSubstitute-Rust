@@ -23,14 +23,14 @@ import { isRecord } from '../../types/common.js';
 import type { ComfyGraph, ComfyHostApi } from '../../types/graph.js';
 import type { CubeStackView } from '../chain/CubeStackView.js';
 import { CubeExecutionApiClient } from './CubeExecutionApiClient.js';
-import type { ComfyPromptAnswer } from '../../execution/infrastructure/ComfyDirectPromptTransport.js';
+import type { ComfyPromptAnswer } from '../../core/ComfyPromptConfirmation.js';
 import type { ComfyPromptQueueOptions } from '../../execution/infrastructure/ComfyPromptQueueBridge.js';
 import type { WorkflowPromptPreparation } from '../../execution/domain/WorkflowPreparation.js';
 
 /** One run of the workflow as it stood when captured, sent whenever its turn comes. */
 export interface CapturedCubeRun {
   readonly preparation: WorkflowPromptPreparation;
-  send(position: number): Promise<ComfyPromptAnswer>;
+  send(position: number, id?: string): Promise<ComfyPromptAnswer>;
 }
 
 /** One queued prompt and the serialized workflow it was built from, saying the same texts. */
@@ -112,7 +112,7 @@ export class CubeDirectExecutionService {
     return {
       // Observers follow what the Cubes execute, which the reply names, not ComfyUI's prompt.
       preparation: { ...preparation, payload: { workflow } },
-      send: (position) =>
+      send: (position, id) =>
         this.#send(
           position,
           workflow,
@@ -121,6 +121,7 @@ export class CubeDirectExecutionService {
           payload,
           queueOptions,
           preparation.preparedInputs,
+          id,
         ),
     };
   }
@@ -148,6 +149,7 @@ export class CubeDirectExecutionService {
     payload: Record<string, unknown>,
     queueOptions: ComfyPromptQueueOptions,
     preparedInputs: WorkflowPromptPreparation['preparedInputs'],
+    id: string | undefined,
   ): Promise<ComfyPromptAnswer> {
     const extraData = buildExtraData(workflow, payload, queueOptions, this.options.hostApi);
     // Output saving numbers images by the stack the page shows.
@@ -165,6 +167,7 @@ export class CubeDirectExecutionService {
       ...(prompt ? { prompt } : {}),
       proximity_connections: [...stack.proximity_connections],
       queue: {
+        ...(id ? { prompt_id: id } : {}),
         client_id: clientId || null,
         front: position === -1,
         number: explicitNumber,

@@ -16,25 +16,43 @@
 /** Define titlebar feedback and native field accent motion through scoped design-system tokens. */
 import { comfyVueComponent } from '../../core/ComfyVueComponents.js';
 import { comfyStyleProperty } from '../../core/ComfyStyleProperties.js';
-import { COMFY_CARD_ACTIONS, COMFY_CARD_CHIN, COMFY_CARD_FIELDS, COMFY_NODE_CARD, COMFY_NODE_HEADER, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
+import { COMFY_CARD_ACTIONS, COMFY_CARD_CHIN, COMFY_CARD_FIELDS, COMFY_CARD_FRAME_LAYER, COMFY_NODE_CARD, COMFY_NODE_HEADER, comfyCardFramePart, } from '../../core/ComfyNodeCardLandmarks.js';
 import { fieldUnderlineCss } from './FieldSurfaceStyles.js';
 import { fieldLayout } from './NativeFieldLayoutStyles.js';
-/** The chin of the styled card a filling disclosure holds directly. */
-const disclosedChin = comfyCardFramePart(`[data-sc-disclosure-layout="fill"][data-sc-disclosing] > ${COMFY_NODE_CARD}[data-sc-style-node]`, COMFY_CARD_CHIN);
+/** Only disclosures retaining a footer need the frame to follow the clipping edge. */
+const disclosingCard = `[data-sc-disclosing] > ${COMFY_NODE_CARD}[data-sc-style-node]`;
+const footerCard = `[data-sc-disclosure-layout="fill"]${disclosingCard}`;
+const disclosedFields = ':is([data-sc-disclosing] [data-sc-style-fields], [data-sc-disclosing][data-sc-style-fields])';
+const disclosedChin = comfyCardFramePart(footerCard, COMFY_CARD_CHIN);
 /** Keep interaction styling scoped to positively identified native presentation boundaries. */
 export function nativeInteractionCss() {
     return `
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] > ${COMFY_NODE_CARD}[data-sc-style-node] {
+    /* Comfy's short global transitions otherwise paint the remounted rows at their old
+       padding and border widths for one frame. Leave the controls' own feedback alone. */
+    [data-sc-disclosing], ${disclosingCard},
+    ${disclosingCard} ${COMFY_CARD_FIELDS.innerWrapper},
+    ${disclosingCard} ${COMFY_CARD_FIELDS.body},
+    ${disclosingCard} ${COMFY_NODE_HEADER},
+    ${disclosedFields}, ${disclosedFields} > [data-sc-style-row] {
+      transition-property:none !important;
+    }
+    ${footerCard} {
       height:100% !important; min-height:0 !important;
     }
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] ${COMFY_CARD_FIELDS.innerWrapper},
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] ${COMFY_CARD_FIELDS.body} {
+    ${footerCard} > ${COMFY_CARD_FRAME_LAYER},
+    ${footerCard} ${COMFY_CARD_FIELDS.innerWrapper},
+    ${footerCard} ${COMFY_CARD_FIELDS.body} {
       min-height:0;
     }
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] [data-sc-style-fields] {
+    ${footerCard} [data-sc-style-fields] {
       min-height:0; flex:1; overflow:clip;
     }
-    [data-sc-disclosure-layout="fill"][data-sc-disclosing] ${COMFY_NODE_HEADER},
+    /* The viewport shrinks. Grid tracks and flex rows keep their natural geometry. */
+    ${disclosedFields} {
+      grid-auto-rows:max-content; align-content:start;
+    }
+    ${disclosedFields} > *,
+    ${footerCard} ${COMFY_NODE_HEADER},
     ${disclosedChin} {
       flex-shrink:0;
     }
@@ -103,16 +121,17 @@ export function nativeInteractionCss() {
        numbers and choices. */
     [data-sc-style-edit-frame] { position:relative; border-radius:var(--sc-control-radius,4px); }
     [data-sc-style-edit-frame] > :is(input,textarea) { border-radius:inherit; }
-    :has(> [data-sc-style-edit-frame] > :is(input,textarea)) { ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent; }
     ${fieldUnderlineCss('[data-sc-style-edit-frame]', '[data-sc-style-edit-frame]:has(input:focus,textarea:focus,[role="combobox"]:focus-visible,[role="combobox"][aria-expanded="true"])')}
     [data-sc-style-edit-frame] input, [data-sc-style-edit-frame] textarea {
       caret-color:var(--sc-brand-border);
     }
     [data-sc-style-edit-frame] textarea:focus { outline:none; }
     [data-sc-style-edit-frame]:has([data-sc-editor-field="fluent"], [data-sc-editor-field="spectrum"], [data-sc-editor-field="gimp"]) {
-      ${comfyStyleProperty.twRingShadow}:0 0 transparent; ${comfyStyleProperty.twRingColor}:transparent;
       background:none; border:none; outline:none; box-shadow:none;
     }
+    /* Comfy can put its ring on the frame itself or on the wrapper around it. */
+    [data-sc-style-edit-frame],
+    :has(> [data-sc-style-edit-frame] > :is(input,textarea)),
     ${fieldLayout('', `[data-sc-style-row][data-sc-style-widget^="${comfyVueComponent.widgetNumber}"]`)} > [data-sc-style-value] > :first-child,
     ${fieldLayout('', `[data-sc-style-row][data-sc-style-widget="${comfyVueComponent.widgetSelect}"]`)} > [data-sc-style-value] > :first-child,
     [data-sc-style-layout] > [data-sc-style-value] > :first-child:has(> [data-sc-boolean-segments]) {

@@ -62,7 +62,7 @@ export class CubeDirectExecutionService {
         return {
             // Observers follow what the Cubes execute, which the reply names, not ComfyUI's prompt.
             preparation: { ...preparation, payload: { workflow } },
-            send: (position) => this.#send(position, workflow, prompt, stack, payload, queueOptions, preparation.preparedInputs),
+            send: (position, id) => this.#send(position, workflow, prompt, stack, payload, queueOptions, preparation.preparedInputs, id),
         };
     }
     /** Read the live workflow and its stack once per submission. */
@@ -81,7 +81,7 @@ export class CubeDirectExecutionService {
         return page;
     }
     /** Hand one captured run to SugarCubes at its place in the queue. */
-    async #send(position, workflow, prompt, stack, payload, queueOptions, preparedInputs) {
+    async #send(position, workflow, prompt, stack, payload, queueOptions, preparedInputs, id) {
         const extraData = buildExtraData(workflow, payload, queueOptions, this.options.hostApi);
         // Output saving numbers images by the stack the page shows.
         extraData.sugarcubes_stack = stack;
@@ -98,6 +98,7 @@ export class CubeDirectExecutionService {
             ...(prompt ? { prompt } : {}),
             proximity_connections: [...stack.proximity_connections],
             queue: {
+                ...(id ? { prompt_id: id } : {}),
                 client_id: clientId || null,
                 front: position === -1,
                 number: explicitNumber,

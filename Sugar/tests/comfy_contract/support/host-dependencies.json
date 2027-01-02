@@ -602,6 +602,7 @@
     "DOM selector declaration [data-part=\"widget-label\"]",
     "DOM selector declaration [data-part=\"widget-value\"]",
     "DOM selector declaration [data-testid=\"advanced-inputs-button\"]",
+    "DOM selector declaration [data-testid=\"growable-region-handle\"]",
     "DOM selector declaration [data-testid=\"node-collapse-button\"]",
     "DOM selector declaration [data-testid=\"node-inner-wrapper\"]",
     "DOM selector declaration [data-testid=\"node-title\"]",
@@ -637,6 +638,7 @@
     "host selector or token .lg-node-header",
     "host selector or token .lg-node-widget",
     "host selector or token [data-testid=\"advanced-inputs-button\"]",
+    "host selector or token [data-testid=\"growable-region-handle\"]",
     "host selector or token [data-testid=\"node-collapse-button\"]",
     "host selector or token [data-testid=\"node-state-outline-overlay\"]",
     "host selector or token [data-testid=\"node-title\"]",
@@ -678,6 +680,10 @@
     "host private member _s",
     "owner import frontend/comfyui/ui/core/ComfyVueMount.ts"
   ],
+  "frontend/comfyui/ui/core/ComfyPromptConfirmation.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts",
+    "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
+  ],
   "frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts": [
     "host prompt queue route /history",
     "host prompt queue route /queue",
@@ -707,6 +713,12 @@
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ToolbarSurface.ts",
     "style selector atom .icon-"
+  ],
+  "frontend/comfyui/ui/core/ComfyQueueNotifications.ts": [
+    "host selector or token [data-testid=\"notification-icon\"]",
+    "host selector or token [data-testid=\"queue-notification-banner\"]",
+    "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
+    "style selector atom .icon-[lucide--circle-alert]"
   ],
   "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": [
     "host queue response collection queue_pending",
@@ -930,6 +942,12 @@
     "host selector or token --p-toast-blur",
     "host selector or token --p-toggleswitch-checked-background",
     "host selector or token --p-toggleswitch-checked-hover-background"
+  ],
+  "frontend/comfyui/ui/core/ComfySystemStats.ts": [
+    "CSS custom property --max-c",
+    "CSS custom property --max-concurrent-workflows",
+    "module, endpoint or setting /system_stats",
+    "native request path GET /system_stats"
   ],
   "frontend/comfyui/ui/core/ComfyToggleSwitch.ts": [
     "DOM lookup `button[role=\"switch\"]${except}`",
@@ -1520,13 +1538,14 @@
   "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts": [
     "extension request path POST /sugarcubes/v2/executions/queue",
     "host transport fetchApi /sugarcubes/v2/executions/queue",
-    "owner import frontend/comfyui/ui/core/ComfyPromptQueueRoutes.ts",
     "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
   ],
   "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
+    "owner import frontend/comfyui/ui/core/ComfySystemStats.ts",
     "owner import frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
-    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts",
-    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts"
+    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts",
+    "owner import frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts"
   ],
   "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts": [
     "owner import frontend/comfyui/ui/graph/ComfyNodeExecutionMode.ts",
@@ -1984,10 +2003,6 @@
     "browser canvas operation canvas.height",
     "browser canvas operation canvas.width"
   ],
-  "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts": [
-    "host adapter member api.fetchApi",
-    "module, endpoint or setting /prompt"
-  ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyDocumentCanvasHost.ts": [
     "host member this.canvas.readCanvas",
     "host member this.canvas.surfaceDiscovered"
@@ -1997,9 +2012,31 @@
     "host adapter member api.queuePrompt",
     "owner import frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts"
   ],
+  "frontend/comfyui/ui/execution/infrastructure/ComfyPromptSubmissionObserver.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
+  ],
+  "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts": [
+    "host adapter member api.fetchApi",
+    "module, endpoint or setting /prompt",
+    "owner import frontend/comfyui/ui/core/ComfyApiRequests.ts",
+    "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
+  ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts": [
     "host member app.queuePrompt",
     "host member installation.app.queuePrompt"
+  ],
+  "frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts": [
+    "host control landmark global-error",
+    "host control landmark global-execution-error",
+    "host control landmark promptExecutionError",
+    "host control landmark showDialog",
+    "host control landmark showErrorOverlay",
+    "host control landmark showExecutionError",
+    "owner import frontend/comfyui/ui/core/ComfyPiniaStores.ts",
+    "owner import frontend/comfyui/ui/core/ComfyQueueNotifications.ts"
+  ],
+  "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts": [
+    "owner import frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts"
   ],
   "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
     "host transport addEventListener b_preview_with_metadata",
@@ -2045,6 +2082,16 @@
   "frontend/comfyui/ui/execution/infrastructure/RunImages.ts": [
     "extension request path POST /sugarcubes/output-saving/run-images",
     "host transport fetchApi /sugarcubes/output-saving/run-images"
+  ],
+  "frontend/comfyui/ui/execution/infrastructure/SceneReceipts.ts": [
+    "owner import frontend/comfyui/ui/core/ComfyQueuedPrompts.ts"
+  ],
+  "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts": [
+    "native CSS consumer --comfy-menu-bg",
+    "native CSS consumer --fg-color",
+    "native CSS consumer --node-stroke-error",
+    "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
+    "product CSS custom property --sc-font-family"
   ],
   "frontend/comfyui/ui/flavors/FlavorCommands.ts": [
     "host member this.options.graph.applyValues",
@@ -3865,6 +3912,12 @@
     "owner import frontend/comfyui/ui/graph/ComfyWidgetValue.ts",
     "owner import frontend/comfyui/ui/graph/GraphQuery.ts"
   ],
+  "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts": [
+    "owner import frontend/comfyui/ui/graph/ComfyGraphIdentity.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeGraph.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeWidgets.ts"
+  ],
   "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": [
     "dynamic member value",
     "host widget value descriptor value",
@@ -3909,12 +3962,17 @@
     "owner import frontend/comfyui/ui/core/ComfyWheelCapture.ts"
   ],
   "frontend/comfyui/ui/prompt_editor/runtime/SugarPromptStyles.ts": [
+    "DOM lookup \"[data-testid=\\\"node-widget\\\"]\"",
+    "DOM probe [data-testid=\"node-widget\"]",
+    "native selector consumer [data-testid=\"growable-region-handle\"]",
+    "native selector consumer [data-testid=\"node-widget\"]",
     "owner import frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
     "product CSS custom property --sc-accent-indicator",
     "product CSS custom property --sc-accent-selection",
     "product CSS custom property --sc-brand-border",
     "product CSS custom property --sc-editor-content-padding",
     "product CSS custom property --sc-editor-content-padding-left",
+    "product CSS custom property --sc-focus-ring",
     "product CSS custom property --sugarprompt-content-inset",
     "product CSS custom property --sugarprompt-selection-background",
     "style selector atom .cm-content",
@@ -3949,7 +4007,8 @@
   ],
   "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": [
     "owner import frontend/comfyui/ui/core/ComfyApplicationGraph.ts",
-    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts"
+    "owner import frontend/comfyui/ui/core/user_files/ComfyUserFileTransport.ts",
+    "owner import frontend/comfyui/ui/graph/ComfyNodeIdentity.ts"
   ],
   "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
     "owner import frontend/comfyui/ui/core/ComfyPageParts.ts",
@@ -4297,8 +4356,7 @@
     "extension request path GET /sugarcubes/status",
     "host module export /scripts/api.js#api",
     "module, endpoint or setting /scripts/api.js",
-    "module, endpoint or setting /system_stats",
-    "native request path GET /system_stats"
+    "owner import frontend/comfyui/ui/core/ComfySystemStats.ts"
   ],
   "frontend/comfyui/ui/settings/MemoryBudgetSettings.ts": [
     "owner import frontend/comfyui/ui/core/ComfyUiSettings.ts"
@@ -4314,7 +4372,6 @@
     "owner import frontend/comfyui/ui/core/ComfyCommandIds.ts",
     "owner import frontend/comfyui/ui/core/ComfyCommandService.ts",
     "owner import frontend/comfyui/ui/core/ComfyExtensionManager.ts",
-    "owner import frontend/comfyui/ui/settings/ComfyAboutInformation.ts",
     "owner import frontend/comfyui/ui/settings/workspace/ComfySettingsDialog.ts",
     "owner import frontend/comfyui/ui/settings/workspace/SettingsWorkspaceStyles.ts"
   ],
@@ -6072,7 +6129,6 @@
     "product CSS custom property --sc-control-bottom-stroke",
     "product CSS custom property --sc-control-radius",
     "product CSS custom property --sc-control-stroke",
-    "product CSS custom property --sc-field-border-width",
     "product CSS custom property --sc-field-column",
     "product CSS custom property --sc-field-fill",
     "product CSS custom property --sc-field-row",
@@ -6081,10 +6137,16 @@
     "product CSS custom property --sc-masonry-inline-padding",
     "product CSS custom property --sc-node-card-radius",
     "product CSS custom property --sc-row-stroke",
-    "product CSS custom property --sc-search-font",
+    "product CSS custom property --sc-search-family",
     "product CSS custom property --sc-search-height",
+    "product CSS custom property --sc-search-inset",
+    "product CSS custom property --sc-search-leading",
     "product CSS custom property --sc-search-left",
+    "product CSS custom property --sc-search-size",
+    "product CSS custom property --sc-search-spacing",
+    "product CSS custom property --sc-search-style",
     "product CSS custom property --sc-search-top",
+    "product CSS custom property --sc-search-weight",
     "product CSS custom property --sc-search-width",
     "product CSS custom property --sc-shadow-medium",
     "product CSS custom property --sc-surface",
@@ -6234,8 +6296,10 @@
     "product CSS custom property --sc-row-share"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts": [
+    "DOM lookup ':scope > span'",
     "DOM lookup '[data-testid=\"widget-select-default-search-input\"]'",
     "DOM lookup COMFY_WHEEL_SELECTOR",
+    "DOM probe :scope > span",
     "DOM probe [data-testid=\"widget-select-default-search-input\"]",
     "host selector or token [data-testid=\"widget-select-default-search-input\"]",
     "owner import frontend/comfyui/ui/core/ComfyWheelCapture.ts",
@@ -6245,8 +6309,7 @@
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineComboSuggestion.ts": [
     "DOM lookup '[role=\"option\"][data-highlighted]'",
-    "DOM probe [role=\"option\"][data-highlighted]",
-    "product CSS custom property --sc-search-"
+    "DOM probe [role=\"option\"][data-highlighted]"
   ],
   "frontend/comfyui/ui/surface/appearance/NativeInlineFieldStyles.ts": [
     "computed style selector fieldLayoutForms().map().join()",
@@ -7250,7 +7313,7 @@
     "host selector or token .comfyui-body-top",
     "host selector or token [data-testid=\"linear-progress-overall\"]",
     "host selector or token [data-testid=\"queue-inline-progress\"]",
-    "host selector or token [data-testid=\"queue-notification-banner\"]",
+    "host selector or token [data-testid=\"topbar-comfy-menu-corner\"]",
     "native CSS consumer --workflow-tabs-height",
     "native selector consumer .graph-canvas-container",
     "native selector consumer .splitter-overlay",
@@ -7260,6 +7323,7 @@
     "owner import frontend/comfyui/ui/core/ComfyBreadcrumbLandmarks.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphChromeLayer.ts",
     "owner import frontend/comfyui/ui/core/ComfyGraphContainer.ts",
+    "owner import frontend/comfyui/ui/core/ComfyQueueNotifications.ts",
     "owner import frontend/comfyui/ui/core/ComfyStyleProperties.ts",
     "owner import frontend/comfyui/ui/core/ComfyToolbarLandmarks.ts",
     "product CSS custom property --sc-accent-color",
@@ -7766,7 +7830,6 @@
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts": [
     "dynamic member __COMFYUI_FRONTEND_VERSION__",
-    "owner import frontend/comfyui/ui/settings/ComfyAboutInformation.ts",
     "owner import frontend/comfyui/ui/workflow/infrastructure/ComfyWorkflowDraftTimes.ts"
   ],
   "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts": [

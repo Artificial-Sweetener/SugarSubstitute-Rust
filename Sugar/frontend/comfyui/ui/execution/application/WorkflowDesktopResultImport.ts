@@ -27,6 +27,7 @@ import { ordinaryFinalRetiresScenes } from './WorkflowSceneOutputs.js';
 import type {
   WorkflowOutputItem,
   WorkflowOutputSet,
+  WorkflowOutputSource,
   OutputProvenance,
 } from '../domain/WorkflowOutput.js';
 import type { WorkflowSessionContext } from '../domain/WorkflowSession.js';
@@ -36,7 +37,11 @@ import {
   type DesktopSessionCancellation,
 } from '../../workflow/domain/DesktopSession.js';
 import type { WorkflowSceneRun } from '../domain/WorkflowScene.js';
-import type { RestoredWorkflowJob, RestoredWorkflowResults } from './WorkflowResultRestoration.js';
+import type {
+  RestoredSceneStage,
+  RestoredWorkflowJob,
+  RestoredWorkflowResults,
+} from './WorkflowResultRestoration.js';
 
 /** Resolve exact artifacts into a fresh generation without following a job or publishing generation events. */
 export async function restoreDesktopResults(
@@ -46,8 +51,15 @@ export async function restoreDesktopResults(
   context: WorkflowSessionContext,
   checkpointId: string,
   cancellation: DesktopSessionCancellation,
+  inventory: readonly WorkflowOutputSource[],
 ): Promise<RestoredWorkflowResults> {
   const sources = new Map(entry.sources.map((source) => [source.id, source]));
+  const images = new Set(inventory.filter((source) => source.cubeImage).map((source) => source.id));
+  const publishedImage = (source: SessionSource) =>
+    source.graphRevision === entry.document.graphRevision &&
+    images.has(outputSourceId(source.nodeId));
+  // The inventory can span graph revisions. Each job owns its original ordered sources.
+  const submitted = new Map(entry.submissions.map((job) => [job.runId, job.sources]));
   const groups = new Map<
     string,
     { scene: SessionScene | null; source: SessionSource; items: WorkflowOutputItem[] }
@@ -59,6 +71,7 @@ export async function restoreDesktopResults(
       throw new DesktopSessionRefusal('identity-mismatch', 'Recorded final source is unavailable.');
     const resolved = await artifacts.resolve(output, binding, cancellation);
     assertCurrent(cancellation);
+    const index = submitted.get(output.runId)?.findIndex((value) => value.id === source.id) ?? -1;
     const provenance: OutputProvenance = Object.freeze({
       kind: 'desktop-session',
       sessionId: context.sessionId,
@@ -70,7 +83,7 @@ export async function restoreDesktopResults(
       sourceId: outputSourceId(source.nodeId),
       executionPath: source.executionPath,
       runOrder: output.runOrder,
-      sourceOrder: entry.sources.indexOf(source),
+      sourceOrder: index >= 0 ? index : entry.sources.indexOf(source),
       revision: 1,
     });
     const item: WorkflowOutputItem = Object.freeze({
@@ -184,6 +197,7 @@ export async function restoreDesktopResults(
   return Object.freeze({
     outputs: Object.freeze([...latest.values()].sort((a, b) => a.source.order - b.source.order)),
     scenes,
+    partialScenes: partialScenes(entry, scenes, publishedImage),
     submittedOrder: Math.max(
       presentedRunOrder,
       ...entry.submissions.map((submission) => submission.runOrder),
@@ -192,6 +206,7 @@ export async function restoreDesktopResults(
     jobs: unsettledJobs(
       entry,
       context,
+      publishedImage,
       new Map(
         [...sceneGroups].map(([id, { scenes }]) => [
           id,
@@ -211,6 +226,31 @@ export async function restoreDesktopResults(
   });
 }
 
+/** A saved intermediate image stays identifiable even after the host has retired its job. */
+function partialScenes(
+  entry: SessionEntry,
+  scenes: WorkflowSceneResults | null,
+  publishedImage: (source: SessionSource) => boolean,
+): ReadonlyMap<string, RestoredSceneStage> {
+  const partial = new Map<string, RestoredSceneStage>();
+  if (!scenes) return partial;
+  const members = new Map(scenes.scenes.map((scene) => [scene.key, scene]));
+  for (const job of entry.submissions) {
+    if (job.scene?.groupId !== scenes.id) continue;
+    const scene = members.get(job.scene.sceneId);
+    if (!scene?.outputs.length) continue;
+    const last = job.sources.findLast(publishedImage);
+    if (!last) continue;
+    const expected = outputSourceId(last.nodeId);
+    const prompt = promptId(job.promptId);
+    const outputs = scene.outputs.filter((output) => output.provenance.promptId === prompt);
+    if (!outputs.length || outputs.some((output) => output.source.id === expected)) continue;
+    const final = Math.max(...outputs.map((output) => output.provenance.sourceOrder));
+    partial.set(scene.key, { prompt, order: job.runOrder, expected, final });
+  }
+  return partial;
+}
+
 /**
  * Name the jobs a checkpoint does not tell the end of: every one without a final, and the newest
  * one with a final, which may have had more to deliver. ComfyUI runs one job at a time, so every
@@ -219,6 +259,7 @@ export async function restoreDesktopResults(
 function unsettledJobs(
   entry: SessionEntry,
   session: WorkflowSessionContext,
+  publishedImage: (source: SessionSource) => boolean,
   groups: ReadonlyMap<string, WorkflowSceneRun>,
 ): readonly RestoredWorkflowJob[] {
   const delivered = new Set(entry.outputs.map((output) => output.promptId));
@@ -244,6 +285,7 @@ function unsettledJobs(
                   id: outputSourceId(source.nodeId),
                   executionPath: source.executionPath,
                   label: source.label,
+                  ...(publishedImage(source) ? { cubeImage: true as const } : {}),
                   breadcrumb: Object.freeze([]),
                   order,
                 }),

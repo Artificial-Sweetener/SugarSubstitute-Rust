@@ -23,7 +23,10 @@ import type { NativeNodeCardRenderer } from '../NativeNodeCardRenderer.js';
 import { NativeCardGeometryObserver } from '../NativeCardGeometryObserver.js';
 import { ensureCubeSurfaceStyles } from '../CubeSurfaceStyles.js';
 import type { CubeMasonryOptions } from '../CubeMasonryLayout.js';
-import { computeWorkflowMasonry } from './WorkflowMasonryLayout.js';
+import {
+  computeWorkflowMasonry,
+  type WorkflowMasonryLayoutResult,
+} from './WorkflowMasonryLayout.js';
 import { previewMasonrySections } from './WorkflowMasonryPreview.js';
 import type { WorkflowMasonrySection } from './WorkflowMasonryProjection.js';
 import {
@@ -46,6 +49,7 @@ import type { WorkflowMasonryTransitionCard } from './WorkflowMasonryTransition.
 import { MASONRY_STACK_GAP, markMasonryMounted } from './WorkflowMasonryStyles.js';
 import {
   DISCLOSURE_LAYOUT_EVENT,
+  DisclosureTimeline,
   measureDisclosureCardHeight,
 } from '../motion/DisclosureLayout.js';
 
@@ -92,6 +96,8 @@ export class WorkflowMasonryView {
   #mounting = true;
   #transitioning = false;
   #pendingLayout = false;
+  #disclosureQueued: DisclosureTimeline | true | null = null;
+  #resizePrompts: ((entries: readonly ResizeObserverEntry[]) => boolean) | null = null;
   #searchCards: ReadonlySet<string> | null = null;
   #previewCubeOrder: readonly string[] | null = null;
 
@@ -128,9 +134,13 @@ export class WorkflowMasonryView {
     this.element.append(this.#overrideSlot, this.#content, trailing(options.document));
     this.tail = trailing(options.document);
     this.#mountingSpace = new MasonryMountingSpace(this.#content);
-    this.#geometry = new NativeCardGeometryObserver(options.document, () => {
-      if (!this.#mounting) this.#requestLayout();
-    });
+    this.#geometry = new NativeCardGeometryObserver(
+      options.document,
+      () => {
+        if (!this.#mounting) this.#requestLayout();
+      },
+      (entries) => !this.#mounting && !this.#transitioning && !!this.#resizePrompts?.(entries),
+    );
     this.#remounts = new WorkflowMasonryRemountQueue(
       () => this.#options.getSources?.() ?? new Map(),
       () => {
@@ -166,6 +176,7 @@ export class WorkflowMasonryView {
     if (this.#disposed) return;
     const generation = ++this.#generation;
     this.#mounting = true;
+    this.#resizePrompts = null;
     this.#sections = sections;
     this.#previewCubeOrder = null;
     const ids = new Set(sections.map((section) => section.id));
@@ -236,16 +247,17 @@ export class WorkflowMasonryView {
   }
 
   /** Pack visible cards into section runs using one shared column width. */
-  layout(): void {
+  layout(motion: DisclosureTimeline | true = true): void {
     if (this.#disposed) return;
     if (this.#transitioning) {
       this.#pendingLayout = true;
       return;
     }
     const options = this.#layoutOptions();
+    const sections = this.#layoutSections();
     const measure = (): ReturnType<typeof computeWorkflowMasonry> =>
       computeWorkflowMasonry(
-        this.#layoutSections().map((section) => ({
+        sections.map((section) => ({
           id: section.id,
           cards: section.cards
             .filter((card) => card.visible && this.#searchVisible(card.id))
@@ -257,10 +269,40 @@ export class WorkflowMasonryView {
         })),
         options,
       );
-    const cells = new Map([...this.#views.values()].flatMap((view) => [...view.cells]));
+    const cells = this.cards();
     const initial = measure();
     const widthChanged = this.#assignWidths(initial);
-    const result = widthChanged ? measure() : initial;
+    const { resize, ...result } = widthChanged ? measure() : initial;
+    const prompts = new Map<Element, string>();
+    for (const section of sections) {
+      for (const card of section.cards) {
+        const cell = cells.get(card.id);
+        if (cell && card.prompt && card.visible && this.#searchVisible(card.id))
+          prompts.set(cell, card.id);
+      }
+    }
+    this.#resizePrompts = (entries) => {
+      const heights = new Map<string, number>();
+      for (const entry of entries) {
+        const id = prompts.get(entry.target);
+        const height = entry.borderBoxSize[0]?.blockSize;
+        if (!id || height === undefined) return false;
+        heights.set(id, height);
+      }
+      const changes = resize(heights);
+      if (changes.sections.length) this.#place(changes, cells, options.availableWidth, false);
+      return true;
+    };
+    this.#place(result, cells, options.availableWidth, motion);
+  }
+
+  /** Commit section coordinates, native cards and scroll extent with one motion policy. */
+  #place(
+    result: WorkflowMasonryLayoutResult,
+    cells: ReadonlyMap<string, HTMLElement>,
+    width: number,
+    animate: boolean | DisclosureTimeline,
+  ): void {
     const placements: SurfacePlacement[] = [];
     for (const section of result.sections) {
       const header = this.#views.get(section.id)?.header;
@@ -273,7 +315,7 @@ export class WorkflowMasonryView {
           rectangle: {
             x: 0,
             y: section.y,
-            width: options.availableWidth,
+            width,
             height: 36,
           },
         });
@@ -283,8 +325,8 @@ export class WorkflowMasonryView {
       const cell = cells.get(card.id);
       if (cell) placements.push({ element: cell, rectangle: card });
     }
-    this.#motion.place(placements);
-    this.#motion.resizeHeight(this.#content, Math.max(result.height, 120));
+    this.#motion.place(placements, animate);
+    this.#motion.resizeHeight(this.#content, Math.max(result.height, 120), animate);
     this.element.dispatchEvent(new CustomEvent('sc-masonry-layout'));
   }
 
@@ -424,15 +466,26 @@ export class WorkflowMasonryView {
     return cell ? measureDisclosureCardHeight(cell) : 36;
   }
 
-  /** Pack simultaneous disclosure destinations together in the existing geometry frame. */
-  readonly #onDisclosureLayout = (): void => {
-    if (!this.#mounting) this.#geometry.request();
+  /** Pack simultaneous disclosures before the browser samples the first height keyframe. */
+  readonly #onDisclosureLayout = (event: Event): void => {
+    if (this.#mounting) return;
+    const pending = this.#disclosureQueued;
+    this.#disclosureQueued =
+      event instanceof CustomEvent && event.detail instanceof DisclosureTimeline
+        ? event.detail
+        : (pending ?? true);
+    if (pending) return;
+    queueMicrotask(() => {
+      const motion = this.#disclosureQueued;
+      this.#disclosureQueued = null;
+      if (!this.#mounting && !this.#disposed && motion) this.#requestLayout(motion);
+    });
   };
 
   /** Coalesce initial native styling into the single endpoint layout that starts assembly. */
-  #requestLayout(): void {
+  #requestLayout(motion: DisclosureTimeline | true = true): void {
     if (this.element.hasAttribute('data-sc-masonry-preparing')) this.#pendingLayout = true;
-    else this.layout();
+    else this.layout(motion);
   }
 
   /** Freeze scroll coordinates during card travel and keep wheel input inside the native surface. */
@@ -522,6 +575,7 @@ export class WorkflowMasonryView {
     this.#remounts.dispose();
     this.#mountingSpace.release();
     this.#geometry.dispose();
+    this.#resizePrompts = null;
     this.#presentation.cancel();
     this.#motion.dispose();
     this.#stackInset.dispose();

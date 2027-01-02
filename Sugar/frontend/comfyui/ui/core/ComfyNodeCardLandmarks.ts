@@ -66,6 +66,8 @@ export const COMFY_CARD_FIELDS = Object.freeze({
   /** A field list holding a field that grows to fill the card. */
   expandingList: '[data-expands="true"]',
   row: '[data-testid="node-widget"]',
+  /** Graph-only drag affordance whose handler requires a canonical node identity. */
+  regionHandle: '[data-testid="growable-region-handle"]',
   body: '[data-testid^="node-body-"]',
   innerWrapper: `[data-testid="${innerWrapper}"]`,
   innerWrapperPrefix: `[data-testid^="${innerWrapper}"]`,

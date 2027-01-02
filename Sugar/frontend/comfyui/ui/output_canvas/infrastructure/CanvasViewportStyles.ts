@@ -29,8 +29,9 @@ export function ensureCanvasViewportStyles(document: Document): void {
   const style = document.createElement('style');
   style.id = 'sugarcubes-output-viewport-styles';
   style.textContent = `
-    .sc-output-viewport { position:absolute; inset:0; overflow:hidden; touch-action:none;
-      background:var(--sugarcubes-canvas-background,var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020))); outline:none;
+    .sc-output-viewport, .sc-output-overview-over-final {
+      background:var(--sugarcubes-canvas-background,var(--sugarcubes-masonry-surface,var(${comfyStyleProperty.menuBackground},#202020))); }
+    .sc-output-viewport { position:absolute; inset:0; overflow:hidden; touch-action:none; outline:none;
       overscroll-behavior:contain; user-select:none; }
     .sc-output-workspace-pane:has(.sc-output-viewport.sc-output-native),
     .sc-output-viewport.sc-output-native { background:transparent; }

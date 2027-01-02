@@ -20,16 +20,20 @@ import {
 } from '../../graph/ComfyNodeProperties.js';
 import { readExactDigits } from '../../workflow/ExactIntegerRelations.js';
 import { liveExecutionPaths } from '../../graph/WorkflowExecutionPaths.js';
-import { workflowWithPromptTexts } from '../../execution/application/WorkflowPromptTexts.js';
+import {
+  workflowWithPromptTexts,
+  type WorkflowPromptTextIndex,
+} from '../../execution/application/WorkflowPromptTexts.js';
 import {
   queuedPromptTexts,
   queuedScene,
+  queuedSceneOrder,
   type ComfySceneApp,
 } from '../../execution/infrastructure/ComfyWorkflowScenePrompts.js';
 import type { WorkflowSceneMember } from '../../execution/domain/WorkflowScene.js';
 import type { ComfyPromptChoices } from '../../graph/ComfyPromptChoices.js';
 import {
-  promptTextOfScene,
+  indexSceneText,
   type QueuedPromptText,
 } from '../../execution/application/WorkflowScenePlan.js';
 import { isRecord, type UnknownRecord } from '../../types/common.js';
@@ -53,8 +57,12 @@ import { primarySeedInputs } from '../../relations/domain/FieldMeaning.js';
  * resolution turned off in Prompt Editing's settings, no wildcard is resolved.
  */
 export class ComfyWildcardPrompts {
-  readonly #runEntropy = new WeakMap<object, string>();
-  readonly #runDraws = new WeakMap<object, Map<string, Promise<string>>>();
+  readonly #workflowTexts: WorkflowPromptTextIndex = new WeakMap();
+  readonly #seeds = new WeakMap<object, { seed: string | null; entropy: string }>();
+  readonly #runDraws = new WeakMap<
+    object,
+    Map<string, Promise<ReturnType<typeof indexSceneText>>>
+  >();
 
   /** Read the live app whose root graph constructed the prompt, and the wildcard library. */
   constructor(
@@ -74,13 +82,13 @@ export class ComfyWildcardPrompts {
       const source = field.drawn ? field.typed : queuedText(payload.output, field);
       return source === null ? [] : [{ ...field, source }];
     });
-    const seed = queuedPromptSeed(graph, payload.output);
     const scene = queuedScene(payload);
     const run = scene?.run;
+    const { seed, entropy } = this.#seedFor(graph, payload, run);
     const resolved = await resolveWildcardTexts(
       fields.map((field) => field.source),
       seed,
-      seed ?? this.#entropyFor(run),
+      entropy,
       this.library,
       run,
     );
@@ -120,6 +128,7 @@ export class ComfyWildcardPrompts {
       workflow: workflowWithPromptTexts(
         workflow,
         new Map([...texts].filter(([typed, text]) => typed !== text)),
+        queuedScene(payload) ? this.#workflowTexts : undefined,
       ),
     };
   }
@@ -130,19 +139,25 @@ export class ComfyWildcardPrompts {
     let draws = this.#runDraws.get(scene.run);
     if (!draws) this.#runDraws.set(scene.run, (draws = new Map()));
     let drawn = draws.get(text);
-    if (!drawn) draws.set(text, (drawn = this.choices.draw(text)));
-    return promptTextOfScene(await drawn, scene.key);
+    if (!drawn) {
+      drawn = this.choices.draw(text).then(indexSceneText);
+      draws.set(text, drawn);
+    }
+    return (await drawn)(scene.key);
   }
 
-  /** Draw entropy once per scene run, so every scene of one queued prompt picks alike. */
-  #entropyFor(run: object | undefined): string {
-    if (!run) return this.entropy();
-    let entropy = this.#runEntropy.get(run);
-    if (entropy === undefined) {
-      entropy = this.entropy();
-      this.#runEntropy.set(run, entropy);
-    }
-    return entropy;
+  /** Use a single seed lookup or entropy draw even when the graph contains many Cubes. */
+  #seedFor(
+    graph: ComfyGraph,
+    payload: UnknownRecord & { output: UnknownRecord },
+    run: object | undefined,
+  ): { seed: string | null; entropy: string } {
+    const known = run && this.#seeds.get(run);
+    if (known) return known;
+    const seed = queuedPromptSeed(graph, payload.output, queuedSceneOrder(payload));
+    const sample = { seed, entropy: seed ?? this.entropy() };
+    if (run) this.#seeds.set(run, sample);
+    return sample;
   }
 }
 
@@ -168,8 +183,15 @@ function queuedText(
 export function queuedPromptSeed(
   root: ComfyGraph,
   output: Readonly<Record<string, unknown>>,
+  stack?: readonly string[],
 ): string | null {
-  for (const { path, node, chain } of liveExecutionPaths(root)) {
+  const visits = liveExecutionPaths(root);
+  const order = stack && new Map(stack.map((id, i) => [id, i]));
+  const rank = (segments: readonly string[]) =>
+    order?.get(segments[0] ?? '') ?? Number.MAX_SAFE_INTEGER;
+  // Stable sorting keeps each Cube's internal graph order, including exact seed bindings.
+  const ordered = order ? [...visits].sort((a, b) => rank(a.segments) - rank(b.segments)) : visits;
+  for (const { path, node, chain } of ordered) {
     const queued = output[path];
     const inputs = isRecord(queued) && isRecord(queued.inputs) ? queued.inputs : null;
     for (const name of inputs ? primarySeedInputs(inputs) : []) {

@@ -64,6 +64,7 @@
     "desktop-native-front-version",
     "desktop-native-workflow-commit",
     "desktop-prompt-capture",
+    "desktop-prompt-heights",
     "desktop-recorded-tab-order",
     "desktop-saved-file-freshness"
   ],
@@ -297,6 +298,9 @@
     "desktop-native-card-overlap",
     "desktop-native-grid-occlusion",
     "desktop-native-grid-palette"
+  ],
+  "native-disclosure-motion.live.ts": [
+    "projected-advanced-motion"
   ],
   "native-face-renderer-style.live.ts": [
     "native-face-explicit-node-palette",
@@ -653,6 +657,7 @@
     "native-projected-queue-one-scene",
     "projected-prompt",
     "projected-prompt-exact-weight",
+    "projected-prompt-height",
     "projected-prompt-wheel",
     "prompt-empty-line-navigation",
     "prompt-spelling-preferences"
@@ -687,8 +692,30 @@
     "app-mode-masonry-return",
     "retained-workflow-graph-adoption"
   ],
+  "scene-cubes.live.ts": [
+    "scene-cache-slots",
+    "scene-cube-fields",
+    "scene-cube-priority",
+    "scene-hundred"
+  ],
+  "scene-lifetime.live.ts": [
+    "scene-fails",
+    "scene-notice-reconnect",
+    "scene-reconnect",
+    "scene-refused",
+    "scene-serial-host",
+    "scene-skip-one",
+    "scene-stop-all"
+  ],
+  "scene-notices.live.ts": [
+    "scene-notice-early",
+    "scene-notice-hundred",
+    "scene-notice-refusal",
+    "scene-notice-unrelated"
+  ],
   "scene-queue.live.ts": [
     "native-clear-ends-scene-press",
+    "scene-native-reply",
     "scene-press-order-at-front",
     "scene-press-survives-workflow-switch"
   ],
@@ -739,6 +766,7 @@
     "native-dialog-elements",
     "native-settings-dialog",
     "output-canvas-allocation",
-    "projected-layout-lifetime"
+    "projected-layout-lifetime",
+    "settings-search-focus"
   ]
 }

@@ -41,6 +41,8 @@ export interface ComfyWorkflowHistoryAdapterOptions {
   readonly results: WorkflowResultStore;
   readonly ingestor: WorkflowExecutionIngestor;
   readonly logger: Pick<Console, 'error'>;
+  /** Report the same job when its only failure evidence arrived through exact history. */
+  unsuccessful?(run: WorkflowRun, status: 'error' | 'cancelled', entry: UnknownRecord): void;
 }
 
 /** Share one two-request queue across workflows; never hydrate a global recent-history list. */
@@ -200,6 +202,8 @@ export class ComfyWorkflowHistoryAdapter {
       }
       this.options.results.updateRecovery(job.run, 'ready');
       const ending = isRecord(entry) ? comfyPromptEnding(entry) : null;
+      if ((ending === 'error' || ending === 'cancelled') && job.run.scene && isRecord(entry))
+        this.options.unsuccessful?.(job.run, ending, entry);
       if (ending) this.options.ingestor.recovered(job.run.promptId, ending);
       job.resolve(count);
     } catch (error: unknown) {

@@ -31,12 +31,11 @@ export class CubePreviewRailView {
             ? new ResizeObserverConstructor(() => this.reflow())
             : null;
     }
-    /** Render one immutable preview snapshot without output-selection state. */
+    /** Return whether this snapshot replaced the preview titles and their layout anchors. */
     render(snapshot) {
         const signature = JSON.stringify(snapshot);
         if (signature === this.#signature)
-            return;
-        this.#signature = signature;
+            return false;
         const documentRef = this.element.ownerDocument;
         const media = documentRef.createElement('div');
         media.className = 'sugarcubes-cube-face__preview-media';
@@ -86,6 +85,8 @@ export class CubePreviewRailView {
         this.element.replaceChildren(media);
         this.#observeItemGrids();
         this.reflow();
+        this.#signature = signature;
+        return true;
     }
     /** Recompute every item grid from its currently rendered dimensions. */
     reflow() {

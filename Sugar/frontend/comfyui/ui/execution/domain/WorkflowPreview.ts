@@ -24,6 +24,8 @@ export interface WorkflowPreview {
   readonly promptId: PromptId;
   readonly sourceId: OutputSourceId;
   readonly runOrder: number;
+  /** Submitted scene and source position, independent of later edits to the open workflow. */
+  readonly scene?: { readonly runId: string; readonly key: string; readonly sourceOrder: number };
   readonly sequence: number;
   readonly token: string;
   readonly dimensions: ImageDimensions | null;

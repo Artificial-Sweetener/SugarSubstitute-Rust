@@ -42,6 +42,8 @@ export interface ComfyWorkflowEventAdapterOptions {
   preview(source: AttributedWorkflowSource, blob: Blob): void;
   connection(connected: boolean): void;
   reconnect(): void;
+  /** Attribute a failure or interruption while the corresponding job is still registered. */
+  unsuccessful?(id: PromptId, status: 'error' | 'cancelled', event: unknown): void;
   /** Receive ComfyUI's count of jobs still running or waiting. */
   queue(remaining: number): void;
 }
@@ -161,8 +163,12 @@ export class ComfyWorkflowEventAdapter {
   /** Retire the same qualified execution from both result and progress owners. */
   #terminal(event: unknown, status: 'complete' | 'cancelled' | 'error'): void {
     this.#job(event, (id) => {
-      this.options.ingestor.terminal(id, status);
-      this.options.progress.terminal(id);
+      try {
+        if (status !== 'complete') this.options.unsuccessful?.(id, status, event);
+      } finally {
+        this.options.ingestor.terminal(id, status);
+        this.options.progress.terminal(id);
+      }
     });
   }
 

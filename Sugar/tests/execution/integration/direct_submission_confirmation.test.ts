@@ -21,12 +21,20 @@
  */
 import { afterEach, beforeEach, expect, jest, test } from '@jest/globals';
 import { createCubeDirectExecution } from '../../../frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.js';
-import { ComfyDirectPromptTransport } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.js';
+import { ComfyPromptTransport } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.js';
 import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
 import type { ApiResponse, ComfyGraph } from '../../../frontend/comfyui/ui/types/graph.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
-type Reply = 'answered' | 'lost' | 'unreadable' | 'gateway' | 'refused' | 'invalid' | 'too large';
+type Reply =
+  | 'answered'
+  | 'incomplete'
+  | 'lost'
+  | 'unreadable'
+  | 'gateway'
+  | 'refused'
+  | 'invalid'
+  | 'too large';
 
 /** A ComfyUI that queues what it accepts, whatever becomes of its reply. */
 class DirectQueueServer {
@@ -36,6 +44,7 @@ class DirectQueueServer {
   readonly history = new Set<string>();
   reply: Reply = 'answered';
   reachable = true;
+  firstPosition = 0;
   /** Queue reads that pass before an accepted run enters the queue. */
   entersAfterReads = 0;
   #minted = 0;
@@ -52,14 +61,26 @@ class DirectQueueServer {
       this.#entering = this.#entering.filter((candidate) => candidate.reads >= 0);
       return answer(200, {
         queue_running: [],
-        queue_pending: this.waiting.map((id, index) => [index, id, {}, {}, []]),
+        queue_pending: this.waiting.map((id, index) => [
+          this.firstPosition + index,
+          id,
+          {},
+          {},
+          [],
+        ]),
       });
     }
     const id = path.slice('/history/'.length);
     return answer(
       200,
       this.history.has(id)
-        ? { [id]: { outputs: {}, status: { completed: true, status_str: 'success' } } }
+        ? {
+            [id]: {
+              prompt: [this.firstPosition, id, {}, {}, []],
+              outputs: {},
+              status: { completed: true, status_str: 'success' },
+            },
+          }
         : {},
     );
   };
@@ -93,6 +114,7 @@ class DirectQueueServer {
     if (this.entersAfterReads) this.#entering.push({ id, reads: this.entersAfterReads });
     else this.waiting.push(id);
     if (this.reply === 'lost') throw new TypeError('Failed to fetch');
+    if (this.reply === 'incomplete') return answer(200, { accepted: true });
     if (this.reply === 'unreadable') return unreadable(200);
     if (this.reply === 'gateway') return unreadable(504);
     return answer(200, {
@@ -177,7 +199,7 @@ test('an answered run is sent once under the id the page named', async () => {
   expect(server.reads).toEqual([]);
 });
 
-test.each<Reply>(['lost', 'unreadable', 'gateway'])(
+test.each<Reply>(['lost', 'unreadable', 'gateway', 'incomplete'])(
   'a run ComfyUI queued is accepted from its queue when the reply is %s, and is not sent again',
   async (reply) => {
     const server = new DirectQueueServer();
@@ -219,7 +241,7 @@ test('a lost reply for a run ComfyUI never queued ends unconfirmed after a bound
   const outcome = await settle(run(direct(server).service));
   expect(server.posts).toHaveLength(1);
   expect(outcome).toMatchObject({
-    error: { name: 'CubeExecutionUnconfirmedError', promptId: namedId(server) },
+    error: { name: 'ComfyPromptUnconfirmedError', promptId: namedId(server) },
   });
   const queueReads = server.reads.filter((path) => path === '/queue').length;
   expect(queueReads).toBeGreaterThan(1);
@@ -238,7 +260,7 @@ test('a lost reply from a server that cannot be read ends unconfirmed at once', 
   const outcome = await settle(submission);
   expect(server.posts).toHaveLength(1);
   expect(server.reads).toEqual([]);
-  expect(outcome).toMatchObject({ error: { name: 'CubeExecutionUnconfirmedError' } });
+  expect(outcome).toMatchObject({ error: { name: 'ComfyPromptUnconfirmedError' } });
 });
 
 test.each<{ reply: Reply; status: number; body: unknown }>([
@@ -280,7 +302,7 @@ test.each<{ reply: Reply; status: number; body: unknown }>([
     const server = new DirectQueueServer();
     server.reply = reply;
     const { api, service } = direct(server);
-    const transport = new ComfyDirectPromptTransport({
+    const transport = new ComfyPromptTransport({
       api,
       response: (refused) => answer(refused.status, refused.body),
     });
@@ -345,8 +367,16 @@ test('an earlier extension sees one accepted prompt for a run whose reply was lo
     return value;
   };
   const native = host.fetchApi;
-  const transport = new ComfyDirectPromptTransport({
+  const watched: string[] = [];
+  const released: string[] = [];
+  const transport = new ComfyPromptTransport({
     api: host,
+    sending: (_payload, id) => {
+      watched.push(id);
+      return () => {
+        released.push(id);
+      };
+    },
     response: ({ status, body }) => answer(status, body),
   });
   const bridge = new ComfyPromptQueueBridge({
@@ -356,7 +386,8 @@ test('an earlier extension sees one accepted prompt for a run whose reply was lo
       const captured = await service.capture(payload, options, submission);
       return {
         preparation: captured.preparation,
-        send: (position, submit) => transport.queue(payload, () => captured.send(position), submit),
+        send: (position, submit) =>
+          transport.queue(payload, (id) => captured.send(position, id), submit),
       };
     },
   });
@@ -366,8 +397,25 @@ test('an earlier extension sees one accepted prompt for a run whose reply was lo
   );
   expect(server.posts).toHaveLength(1);
   expect(seen).toHaveLength(1);
+  expect(watched).toEqual([namedId(server)]);
+  expect(released).toEqual(watched);
   expect(seen[0]).toMatchObject({ prompt_id: namedId(server) });
   expect(outcome).toMatchObject({ value: { prompt_id: namedId(server) } });
   expect(host.fetchApi).toBe(native);
   bridge.dispose();
 });
+
+test.each(['held', 'finished'])(
+  'a lost front receipt preserves the accepted priority from the %s job',
+  async (phase) => {
+    const server = new DirectQueueServer();
+    server.firstPosition = -37;
+    server.reply = 'lost';
+    const send = run(direct(server).service);
+    await Promise.resolve();
+    if (phase === 'finished') server.finish(String(namedId(server)));
+    const outcome = await settle(send);
+    expect(outcome).toMatchObject({ value: { number: -37, prompt_id: namedId(server) } });
+    expect(server.posts).toHaveLength(1);
+  },
+);

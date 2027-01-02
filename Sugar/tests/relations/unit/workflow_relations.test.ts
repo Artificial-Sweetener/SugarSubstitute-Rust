@@ -157,6 +157,23 @@ const hostStep: SeedStep = (domain, current, mode) =>
         Math.max(domain.minimum, current + (mode === 'increment' ? domain.step : -domain.step)),
       );
 
+test('a fixed scene seed needs one fresh inventory and no history transaction per Generate press', () => {
+  const f = workflow('seed');
+  f.relations.reconcile();
+  f.relations.setSeedMode('seed', 'fixed');
+  const before = f.transactions();
+  const read = jest.spyOn(f.port, 'inventory');
+  const update = jest.fn();
+  f.relations.subscribe(update);
+  const step = jest.fn(hostStep);
+  f.relations.advanceSeeds(step);
+  expect(f.transactions()).toBe(before);
+  expect(read).toHaveBeenCalledTimes(1);
+  expect(update).toHaveBeenCalledTimes(1);
+  expect(step).not.toHaveBeenCalled();
+  expect([...f.values.values()]).toEqual([42, 42]);
+});
+
 test('a shared seed takes each next value once from the host rule, over the shared range', () => {
   const fixture = workflow('seed');
   fixture.relations.reconcile();
@@ -174,7 +191,9 @@ test('a shared seed takes each next value once from the host rule, over the shar
   fixture.relations.advanceSeeds(step);
   expect([...fixture.values.values()]).toEqual([51, 51]);
   fixture.relations.setOverrideValue('seed', 100);
+  const atLimit = fixture.transactions();
   fixture.relations.advanceSeeds(step);
+  expect(fixture.transactions()).toBe(atLimit);
   expect([...fixture.values.values()]).toEqual([100, 100]);
   fixture.relations.setSeedMode('seed', 'fixed');
   fixture.relations.advanceSeeds(() => {

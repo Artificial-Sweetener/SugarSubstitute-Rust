@@ -14,11 +14,15 @@
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
 /** Prove mask-loader recognition, stable order and channel encoding independently of a native editor. */
+import { jest } from '@jest/globals';
 import {
   recognizeInputLoaders,
   type InputLoaderDefinition,
 } from '../../../frontend/comfyui/ui/input_canvas/domain/InputLoader.js';
+import { inputWorkflowProjection } from '../../../frontend/comfyui/ui/input_canvas/infrastructure/InputWorkflowProjection.js';
 import {
+  MASK_BINDING_KEY,
+  IMAGE_BINDING_KEY,
   moveInputEntry,
   type InputBinding,
 } from '../../../frontend/comfyui/ui/input_canvas/domain/InputBinding.js';
@@ -147,4 +151,63 @@ test('rejects corrupt persisted mask identities instead of silently dropping or 
       'mask',
     ),
   ).toThrow();
+});
+
+test('scenes without loaders keep their captured workflow without cloning it or reading asset ports', async () => {
+  const catalog = new ComfyInputLoaders();
+  const ports = jest.spyOn(catalog, 'assetPorts');
+  const resolve = jest.fn(async () => null);
+  let copies = 0;
+  const workflow = {
+    nodes: [
+      {
+        id: 1,
+        type: 'PromptStudio',
+        subgraph: { nodes: [{ id: 2, type: 'PrimitiveStringMultiline' }] },
+      },
+    ],
+    toJSON() {
+      copies++;
+      return { nodes: this.nodes };
+    },
+  };
+  for (let i = 0; i < 100; i++) {
+    const payload = { workflow, output: { '1:2': { inputs: { value: String(i) } } } };
+    const projection = await inputWorkflowProjection(payload, catalog, resolve);
+    expect(projection.payload).toBe(payload);
+    expect(projection.targets).toEqual([]);
+  }
+  expect(copies).toBe(0);
+  expect(ports).not.toHaveBeenCalled();
+  expect(resolve).not.toHaveBeenCalled();
+});
+
+test.each([MASK_BINDING_KEY, IMAGE_BINDING_KEY])(
+  'a missing nested loader still reports a stale %s binding',
+  async (key) => {
+    const payload = {
+      workflow: {
+        nodes: [
+          {
+            id: 1,
+            type: 'Cube',
+            subgraph: { nodes: [{ id: 2, type: 'MissingLoader', properties: { [key]: {} } }] },
+          },
+        ],
+      },
+    };
+    await expect(
+      inputWorkflowProjection(payload, new ComfyInputLoaders(), async () => null),
+    ).rejects.toThrow('bound source loader definition changed');
+  },
+);
+
+test('scenes share immutable asset ports until ComfyUI supplies new definitions', () => {
+  const catalog = new ComfyInputLoaders();
+  catalog.define({ Loader: { output: ['IMAGE', 'MASK'] } });
+  const first = catalog.assetPorts();
+  expect(catalog.assetPorts()).toBe(first);
+  catalog.define({ Loader: { output: ['IMAGE'] } });
+  expect(first.get('Loader')?.outputs).toEqual(['image', 'mask']);
+  expect(catalog.assetPorts().get('Loader')?.outputs).toEqual(['image']);
 });

@@ -29,6 +29,10 @@ import { planWorkflowScenes, queuedPromptText, } from '../application/WorkflowSc
  * which keeps this enumerable symbol, and Comfy serializes only named fields, never symbols.
  */
 const SCENE_PROMPT = Symbol('sugarcubes.scenePrompt');
+/** The wildcard seed follows the captured stack, even if the user moves a Cube. */
+export function queuedSceneOrder(payload) {
+    return isRecord(payload) ? payload[SCENE_PROMPT]?.order : undefined;
+}
 /** The scene of an expanded submission survives prompt copies and stays off the wire. */
 export function queuedScene(payload) {
     return isRecord(payload) ? payload[SCENE_PROMPT]?.member : undefined;
@@ -47,14 +51,16 @@ export class ComfyWorkflowScenePrompts {
     notice;
     presses;
     nextId;
+    promptOrder;
     #only = null;
     /** Read the live app whose root graph constructs the prompts being queued. */
-    constructor(app, contexts, notice, presses, nextId = randomUuid) {
+    constructor(app, contexts, notice, presses, nextId = randomUuid, promptOrder) {
         this.app = app;
         this.contexts = contexts;
         this.notice = notice;
         this.presses = presses;
         this.nextId = nextId;
+        this.promptOrder = promptOrder;
     }
     /** Queue only one scene of its scene run, in a press of ComfyUI's own queue. */
     async queueScene(scene) {
@@ -69,7 +75,7 @@ export class ComfyWorkflowScenePrompts {
         });
     }
     /** Return the scene prompts to queue in place of this prompt, or null to queue it unchanged. */
-    expand(payload) {
+    expand(payload, original = payload) {
         const only = this.#only;
         this.#only = null;
         if (!isRecord(payload) || SCENE_PROMPT in payload || !isRecord(payload.output))
@@ -78,13 +84,19 @@ export class ComfyWorkflowScenePrompts {
         if (!graph)
             return null;
         const { fields, stacks } = queuedPromptFields(graph, payload.output);
+        // Ordinary prompts need neither a stack walk nor a scene run.
+        if (only === null && !fields.some(({ source }) => source?.includes('**')))
+            return null;
+        let order;
         let prompts;
         try {
-            prompts = planWorkflowScenes(fields, stacks, payload.output, this.nextId(), only);
+            order = Object.freeze([...(this.promptOrder?.(graph) ?? stacks)]);
+            prompts = planWorkflowScenes(fields, order, payload.output, this.nextId(), only, (message) => this.notice.pushToast('warn', 'Check scene titles', message));
         }
         catch (error) {
             const detail = error instanceof Error ? error.message : String(error);
             this.notice.pushToast('error', 'Workflow run not queued', detail);
+            this.presses.reported(error);
             throw error;
         }
         if (!prompts)
@@ -93,9 +105,10 @@ export class ComfyWorkflowScenePrompts {
             const copy = {
                 ...payload,
                 output: prompt.nodes,
-                [SCENE_PROMPT]: { texts: prompt.texts, member: prompt.member },
+                [SCENE_PROMPT]: { texts: prompt.texts, member: prompt.member, order },
             };
-            this.contexts.associateScene(copy, payload, prompt.member);
+            if (isRecord(original))
+                this.contexts.associateScene(copy, original, prompt.member);
             return copy;
         });
     }

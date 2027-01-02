@@ -16,9 +16,9 @@
 /** Prove direct Cube transport preserves extension queue observation and isolated submissions. */
 import { expect, jest, test } from '@jest/globals';
 import { ComfyPromptQueueBridge } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
-import { ComfyDirectPromptTransport } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.js';
+import { ComfyPromptTransport } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.js';
 import type { ComfyPromptQueueApi } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.js';
-import type { ComfyPromptAnswer } from '../../../frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.js';
+import type { ComfyPromptAnswer } from '../../../frontend/comfyui/ui/core/ComfyPromptConfirmation.js';
 import type { ApiResponse } from '../../../frontend/comfyui/ui/types/graph.js';
 import { isRecord } from '../../../frontend/comfyui/ui/types/common.js';
 
@@ -47,7 +47,7 @@ function fixture() {
       return value;
     },
   };
-  const transport = new ComfyDirectPromptTransport({
+  const transport = new ComfyPromptTransport({
     api,
     response,
     nextId: (() => {
@@ -148,7 +148,7 @@ test('backend failure preserves its cause, releases transport and creates no acc
 test('an extension that bypasses the expected transport cannot silently submit a different prompt', async () => {
   const f = fixture();
   const api = { ...f.api, queuePrompt: async () => ({ prompt_id: 'unexpected' }) };
-  const transport = new ComfyDirectPromptTransport({ api, response, nextId: () => 'bypassed' });
+  const transport = new ComfyPromptTransport({ api, response, nextId: () => 'bypassed' });
   await expect(
     transport.queue({ output: {}, workflow: {} }, async () => queued({}), api.queuePrompt),
   ).rejects.toThrow('did not reach');
@@ -170,7 +170,7 @@ test('duplicate transport calls fail closed and never enqueue the Cube twice', a
       return await api.fetchApi('/prompt', options);
     },
   };
-  const transport = new ComfyDirectPromptTransport({ api, response, nextId: () => 'double' });
+  const transport = new ComfyPromptTransport({ api, response, nextId: () => 'double' });
   await expect(
     transport.queue({ workflow: {} }, execute, (payload) => api.queuePrompt(0, payload)),
   ).rejects.toThrow('duplicate request');
@@ -233,4 +233,48 @@ test('queue wrappers installed after composition are captured at queue installat
   expect(laterObserved).toEqual([{ prompt_id: 'late-wrapper' }]);
   expect(f.accepted).toHaveLength(1);
   bridge.dispose();
+});
+
+test('a native scene recovers the same job from history without replaying or saving its transport tag', async () => {
+  const f = fixture();
+  const prompt = { output: { leaf: {} }, workflow: { id: 'saved', nodes: [] } };
+  f.nativeFetch.mockImplementation(async (path, options) => {
+    if (path === '/prompt') throw new TypeError('reply lost');
+    if (path === '/queue') return response(queued({ queue_running: [], queue_pending: [] }));
+    if (path === '/history/1')
+      return response(
+        queued({
+          '1': {
+            prompt: [-17, '1', {}, {}, []],
+            outputs: {},
+            status: { completed: true, status_str: 'success' },
+          },
+        }),
+      );
+    throw new Error('Unexpected read: ' + String(options?.method) + ' ' + path);
+  });
+  const reply = await f.transport.nativeScene(prompt, f.submit);
+  expect(reply).toMatchObject({ prompt_id: '1', number: -17 });
+  expect(f.nativeFetch.mock.calls.map(([path]) => path)).toEqual([
+    '/prompt',
+    '/queue',
+    '/history/1',
+  ]);
+  expect(JSON.parse(String(f.nativeFetch.mock.calls[0]?.[1]?.body))).toEqual({
+    prompt: prompt.output,
+    number: 0,
+    prompt_id: '1',
+    extra_data: { extra_pnginfo: { workflow: { id: 'saved', nodes: [] } } },
+  });
+  expect(f.accepted).toHaveLength(1);
+  expect(f.api.fetchApi).toBe(f.nativeFetch);
+});
+
+test('a refused native scene preserves ComfyUI’s error and performs no recovery reads', async () => {
+  const f = fixture();
+  const refused = { error: { message: 'Invalid input' }, node_errors: { '3': {} } };
+  f.nativeFetch.mockResolvedValue(response({ status: 400, body: refused }));
+  expect(await f.transport.nativeScene({ workflow: {} }, f.submit)).toBe(refused);
+  expect(f.nativeFetch).toHaveBeenCalledTimes(1);
+  expect(f.api.fetchApi).toBe(f.nativeFetch);
 });

@@ -84,7 +84,7 @@ export class ComfyGenerationQueueSurface {
   setPending(count: number): void {
     if (this.#pending === count) return;
     this.#pending = count;
-    this.#reconcile();
+    this.#paintCount(count);
   }
 
   /** Reposition the native queue anchor after its owned generation slot changes parents. */
@@ -116,15 +116,20 @@ export class ComfyGenerationQueueSurface {
         button.setAttribute('aria-label', 'Generation queue');
         button.append(this.#glyph, this.#badge);
         this.setPalette(this.#dark);
+        this.#position();
       }
     }
     if (button && (this.#glyph.parentElement !== button || this.#badge.parentElement !== button))
       button.append(this.#glyph, this.#badge);
-    const count = String(this.#pending ?? this.#nativePending(button));
-    if (this.#badge.textContent !== count) this.#badge.textContent = count;
-    this.#badge.hidden = count === '0';
+    this.#paintCount(this.#pending ?? this.#nativePending(button));
     this.#markCollapsed(button?.getAttribute('aria-pressed') === 'false');
-    this.#position();
+  }
+
+  /** Count changes never move the fixed queue slot and must not force a layout read. */
+  #paintCount(count: number): void {
+    const text = String(count);
+    if (this.#badge.textContent !== text) this.#badge.textContent = text;
+    if (this.#badge.hidden !== (count === 0)) this.#badge.hidden = count === 0;
   }
 
   /** During startup Comfy's badge includes the running job, while ours counts only waiting jobs. */

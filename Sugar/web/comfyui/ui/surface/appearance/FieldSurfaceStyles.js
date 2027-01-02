@@ -121,7 +121,7 @@ export function fieldFrameCss(frame, unthemed = false) {
  * The resolved `--sc-field-surface` is the single state result. Painters apply it directly;
  * delegates, such as editor components with shadow-owned chrome, map it into their own painter.
  * The inline combo search lies over its trigger while editing. It paints no fill, edge or underline
- * of its own (the trigger's own text is hidden instead), so the frame's one fill, outline and
+ * of its own, so the frame's one fill, outline and
  * underline run unbroken beneath the search and the chevron, as on a plain choice.
  */
 export function fieldSurfaceCss() {
@@ -135,7 +135,6 @@ export function fieldSurfaceCss() {
       transition:background-color var(--sc-motion-fast) var(--sc-motion-ease), border-color var(--sc-motion-fast) var(--sc-motion-ease);
     }
     [data-sc-style-popup] [data-sc-inline-search] { background:none; }
-    :is([data-sc-inline-search-target], [data-sc-inline-search-target] *) { color:transparent !important; }
     @media (prefers-reduced-motion:reduce) {
       ${painters} { transition:none; }
     }

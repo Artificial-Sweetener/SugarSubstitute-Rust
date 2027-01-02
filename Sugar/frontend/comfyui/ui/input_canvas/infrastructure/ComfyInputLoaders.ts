@@ -26,9 +26,12 @@ import {
 export class ComfyInputLoaders {
   readonly #loaders = new Map<string, readonly InputLoader[]>();
   readonly #ports = new Map<string, InputAssetPorts>();
+  #portSnapshot: ReadonlyMap<string, InputAssetPorts> | null = null;
+
   /** Decode all definitions once when Comfy publishes or refreshes its node catalog. */
   define(definitions: unknown): void {
     if (!isRecord(definitions)) return;
+    this.#portSnapshot = null;
     for (const [classType, value] of Object.entries(definitions)) {
       if (!isRecord(value)) continue;
       const input = isRecord(value.input) ? value.input : {};
@@ -77,9 +80,9 @@ export class ComfyInputLoaders {
   all(classType: string): readonly InputLoader[] {
     return this.#loaders.get(classType) ?? [];
   }
-  /** Copy immutable spatial declarations before queue preparation can await a definition refresh. */
+  /** Share one stable set of spatial declarations until the next definition refresh. */
   assetPorts(): ReadonlyMap<string, InputAssetPorts> {
-    return new Map(this.#ports);
+    return (this.#portSnapshot ??= new Map(this.#ports));
   }
   /** Resolve an exact field, or the sole unambiguous upload field. */
   read(classType: string, field?: string): InputLoader | null {

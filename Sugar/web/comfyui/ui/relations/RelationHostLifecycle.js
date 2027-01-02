@@ -1,19 +1,3 @@
-//    SugarCubes - composable workflow units for ComfyUI
-//    Copyright (C) 2026  Artificial Sweetener and contributors
-//
-//    This program is free software: you can redistribute it and/or modify
-//    it under the terms of the GNU Affero General Public License as published by
-//    the Free Software Foundation, either version 3 of the License, or
-//    (at your option) any later version.
-//
-//    This program is distributed in the hope that it will be useful,
-//    but WITHOUT ANY WARRANTY; without even the implied warranty of
-//    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-//    GNU Affero General Public License for more details.
-//
-//    You should have received a copy of the GNU Affero General Public License
-//    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Coordinate workflow relation discovery and presentation across native host lifecycles. */
 import { optionalComfyGraphSnapshot } from '../graph/ComfyGraphSerialization.js';
 import { optionalComfyApplicationGraph } from '../core/ComfyApplicationGraph.js';
 import { hasNativeGraphTopology } from '../graph/ComfyGraphTopology.js';
@@ -191,8 +175,8 @@ export class RelationHostLifecycle {
         });
     };
     /** Prepare either queue path through the same workflow relation owner, once per submission. */
-    prepare(payload, submission) {
-        return this.#execution.prepare(payload, submission);
+    prepare(payload, route) {
+        return this.#execution.prepare(payload, route);
     }
     /** Present the authoritative override menu from an alternate frame affordance. */
     openOverrideMenu(trigger) {

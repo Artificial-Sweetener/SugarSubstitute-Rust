@@ -156,8 +156,8 @@ export class CubeSurfaceView {
   }
 
   /** Render current output and internal-node media into the dedicated rail. */
-  renderPreview(snapshot: CubePreviewSnapshot): void {
-    this.#previewView.render(snapshot);
+  renderPreview(snapshot: CubePreviewSnapshot): boolean {
+    return this.#previewView.render(snapshot);
   }
 
   /** Reconcile live action eligibility without rebuilding the mounted Cube face. */

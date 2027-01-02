@@ -110,23 +110,30 @@ export class WorkflowResultStore {
             return;
         const previous = session.snapshot;
         const step = session.timeline.follow(run);
-        if (step === 'ignored')
+        // History can finish a later sibling first. A late failure still owns its slot, never the
+        // workflow's current status, preview or output.
+        if (step === 'ignored' &&
+            !(run.scene &&
+                session.scenes.owns(run.scene) &&
+                run.order < session.timeline.frontier &&
+                (run.status === 'error' || run.status === 'cancelled')))
             return;
         session.liveRun = true;
         const runStatus = session.timeline.status;
         if (step === 'frontier')
             session.scenes.follow(run, previous.runOrder);
         session.scenes.observeStatus(run);
-        if (step === 'status') {
+        if (step !== 'frontier') {
             const scenes = session.scenes.snapshot(previous.scenes, session.timeline);
             if (previous.runStatus !== runStatus || previous.scenes !== scenes)
                 this.#publish(session, { ...previous, runStatus, scenes });
             return;
         }
-        // Only a run that completes withdraws its own preview: its finals replace it. A run stopped
-        // early or failed keeps its last preview, the newest image it made, and that preview stays
-        // through the next run's start until that run shows content of its own.
-        const preview = run.status === 'complete' && previous.preview?.promptId === run.promptId
+        // Scene finals can arrive via history after completion. Keep that scene's last frame until
+        // the matching final arrives or another prompt owns the live slot.
+        const preview = run.status === 'complete' &&
+            !previous.preview?.scene &&
+            previous.preview?.promptId === run.promptId
             ? null
             : previous.preview;
         const scenes = session.scenes.snapshot(previous.scenes, session.timeline);
@@ -235,7 +242,7 @@ export class WorkflowResultStore {
         if (all.size !== imported.outputs.reduce((count, output) => count + output.items.length, 0))
             throw new TypeError('Restored final identity was reused.');
         // Only a job that delivered is known to have started: every newer one is still to be asked about.
-        session.scenes.restore(context, imported.scenes, imported.presentedRunOrder);
+        session.scenes.restore(context, imported);
         session.outputs.clear();
         for (const output of retained)
             session.outputs.set(output.output.source.id, output);
@@ -265,7 +272,8 @@ export class WorkflowResultStore {
             session.snapshot.context.generation !== preview.generation ||
             !session.timeline.admits(preview.promptId, preview.runOrder) ||
             (session.snapshot.preview?.promptId === preview.promptId &&
-                session.snapshot.preview.sequence >= preview.sequence))
+                session.snapshot.preview.sequence >= preview.sequence) ||
+            !session.scenes.admitPreview(preview))
             return false;
         session.timeline.previewed(preview.promptId, preview.runOrder);
         this.#publish(session, {
@@ -349,9 +357,13 @@ export class WorkflowResultStore {
             outputs,
             scenes: session.scenes.snapshot(session.snapshot.scenes, session.timeline),
             presentedRunOrder,
-            // A preview ends with its own source's final, or once a newer run shows content.
+            // A later Cube's final can arrive without ever publishing a preview.
             preview: preview &&
                 ((preview.sourceId === source.id && completedPreviewRunOrder >= preview.runOrder) ||
+                    (preview.scene &&
+                        preview.promptId === provenance.promptId &&
+                        source.order > preview.scene.sourceOrder &&
+                        completedPreviewRunOrder === preview.runOrder) ||
                     preview.runOrder < presentedRunOrder)
                 ? null
                 : preview,

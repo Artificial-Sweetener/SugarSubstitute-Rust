@@ -21,6 +21,7 @@ import {
   comfyCardChinOf,
 } from '../core/ComfyNodeCardLandmarks.js';
 import type { CubeNode } from '../cube/node/ComfyCubeNodeFactory.js';
+import { measureCubeShellFlowHeight } from './ComfyVueCubeMinimumHeight.js';
 
 const EDIT_LABEL = 'Edit Cube';
 const DRAG_THRESHOLD = 4;
@@ -80,14 +81,7 @@ export class ComfyVueCubeEditorFooter {
 
   /** Return the footer's net flex-column contribution, including negative margins. */
   getFlowHeight(): number {
-    const wrapper = this.#button ? comfyCardChinOf(this.#button) : null;
-    const view = wrapper?.ownerDocument.defaultView;
-    if (!wrapper || !view) return 0;
-    const styles = view.getComputedStyle(wrapper);
-    return Math.max(
-      0,
-      finite(styles.marginTop) + wrapper.offsetHeight + finite(styles.marginBottom),
-    );
+    return measureCubeShellFlowHeight(this.#button ? comfyCardChinOf(this.#button) : null);
   }
 
   /** Restore the native footer before releasing the host seam. */
@@ -190,10 +184,4 @@ function findOwningFooterButton(root: HTMLElement): HTMLButtonElement | null {
     found = button;
   }
   return found;
-}
-
-/** Parse one computed length without allowing invalid geometry to propagate. */
-function finite(value: string): number {
-  const parsed = Number.parseFloat(value);
-  return Number.isFinite(parsed) ? parsed : 0;
 }

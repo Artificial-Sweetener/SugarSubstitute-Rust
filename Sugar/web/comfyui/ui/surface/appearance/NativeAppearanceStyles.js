@@ -210,23 +210,24 @@ export function nativeAppearanceCss(palette, dark) {
     [data-sc-style-popup]:has([data-sc-inline-search]) { overflow:visible; position:relative; }
     [data-sc-inline-search-shell] { height:0; min-height:0; padding:0; margin:0; border:0; }
     [data-sc-inline-search-shell] > :not(input) { display:none; }
-    [data-sc-inline-search] {
+    /* Keep the original selection in its own line box until the user types. */
+    :is([data-sc-inline-search-target="empty"], [data-sc-inline-search-target="empty"] *) { color:var(--sc-text-muted) !important; }
+    :is([data-sc-inline-search-target="typing"], [data-sc-inline-search-target="typing"] *) { color:transparent !important; }
+    [data-sc-inline-search]::placeholder { color:transparent; }
+    [data-sc-inline-search-shell] > :is([data-sc-inline-search], [data-sc-inline-search-ghost]) {
       position:absolute; left:var(--sc-search-left); top:var(--sc-search-top);
       width:var(--sc-search-width); height:var(--sc-search-height);
-      box-sizing:border-box; padding:0 8px;
-      font-family:var(--sc-font-family); font-size:var(--sc-search-font);
-      color:var(--sc-text);
-      border:var(--sc-field-border-width) solid transparent;
-      border-radius:var(--sc-control-radius,4px); outline:none; z-index:1;
+      box-sizing:border-box; border:0; padding:0 var(--sc-search-inset);
+      font-family:var(--sc-search-family); font-size:var(--sc-search-size);
+      font-weight:var(--sc-search-weight); font-style:var(--sc-search-style);
+      line-height:var(--sc-search-leading); letter-spacing:var(--sc-search-spacing);
     }
-    /* The suggestion lies over the search in the same box and font: the typed text repeats
-       invisibly so the dim completion starts exactly where the caret is. */
+    [data-sc-inline-search] {
+      color:var(--sc-text); border-radius:var(--sc-control-radius,4px); outline:none; z-index:1;
+    }
     [data-sc-inline-search-shell] > [data-sc-inline-search-ghost] {
-      position:absolute; left:var(--sc-search-left); top:var(--sc-search-top);
-      width:var(--sc-search-width); height:var(--sc-search-height);
-      box-sizing:border-box; padding:0 8px; border:var(--sc-field-border-width) solid transparent;
       display:flex; align-items:center; overflow:hidden; white-space:pre; pointer-events:none; z-index:2;
-      font-family:var(--sc-font-family); font-size:var(--sc-search-font); color:var(--sc-text-muted);
+      color:var(--sc-text-muted);
     }
     [data-sc-inline-search-ghost][hidden] { display:none !important; }
     .sc-inline-search-ghost__typed { color:transparent; }

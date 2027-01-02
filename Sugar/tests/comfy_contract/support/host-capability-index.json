@@ -582,6 +582,9 @@
     "DOM lookup ':scope > .pointer-events-none.absolute:is(.size-full, .inset-0)'": [
       "read-native-numeric-step-buttons"
     ],
+    "DOM lookup ':scope > span'": [
+      "place-native-combo-search-inline"
+    ],
     "DOM lookup '[data-highlighted][data-sc-choice-locked]'": [
       "refuse-a-keyboard-commit-on-a-locked"
     ],
@@ -668,6 +671,9 @@
     ],
     "DOM probe :scope > .pointer-events-none.absolute:is(.size-full, .inset-0)": [
       "read-native-numeric-step-buttons"
+    ],
+    "DOM probe :scope > span": [
+      "place-native-combo-search-inline"
     ],
     "DOM probe [data-highlighted][data-sc-choice-locked]": [
       "refuse-a-keyboard-commit-on-a-locked"
@@ -800,6 +806,9 @@
     ],
     "DOM selector declaration [data-testid=\"error-overlay\"]": [
       "open-current-graph-errors-while-the-native"
+    ],
+    "DOM selector declaration [data-testid=\"growable-region-handle\"]": [
+      "locate-the-mounted-native-card-body-field"
     ],
     "DOM selector declaration [data-testid=\"job-assets-list\"] .h-12 > div": [
       "resolve-a-native-job-row-for-adopting"
@@ -1257,11 +1266,29 @@
     "host control class p-inputtextarea": [
       "apply-comfy-s-primevue-button-and-text"
     ],
+    "host control landmark global-error": [
+      "scene-error-presentation"
+    ],
+    "host control landmark global-execution-error": [
+      "scene-error-presentation"
+    ],
     "host control landmark newTabStart": [
       "decline-comfy-s-start-screen-for-tabs"
     ],
+    "host control landmark promptExecutionError": [
+      "scene-error-presentation"
+    ],
     "host control landmark queue-overlay-toggle": [
       "find-the-native-queue-toggle-in-the"
+    ],
+    "host control landmark showDialog": [
+      "scene-error-presentation"
+    ],
+    "host control landmark showErrorOverlay": [
+      "scene-error-presentation"
+    ],
+    "host control landmark showExecutionError": [
+      "scene-error-presentation"
     ],
     "host control landmark value-control": [
       "address-the-native-seed-mode-control-within"
@@ -2400,6 +2427,9 @@
     "host selector or token [data-testid=\"graph-canvas-gutter\"]": [
       "locate-the-reka-splitter-that-replaced-primevue"
     ],
+    "host selector or token [data-testid=\"growable-region-handle\"]": [
+      "locate-the-mounted-native-card-body-field"
+    ],
     "host selector or token [data-testid=\"image-grid\"]": [
       "resolve-native-gallery-thumbnail"
     ],
@@ -2433,6 +2463,9 @@
     "host selector or token [data-testid=\"node-widgets\"]": [
       "locate-a-native-card-s-field-list"
     ],
+    "host selector or token [data-testid=\"notification-icon\"]": [
+      "native-queue-notifications"
+    ],
     "host selector or token [data-testid=\"properties-panel\"]": [
       "recognize-the-native-properties-controls-before-and"
     ],
@@ -2443,7 +2476,7 @@
       "keep-the-rgthree-progress-strip-clear-of"
     ],
     "host selector or token [data-testid=\"queue-notification-banner\"]": [
-      "keep-the-rgthree-progress-strip-clear-of"
+      "native-queue-notifications"
     ],
     "host selector or token [data-testid=\"queue-overlay-toggle\"]": [
       "find-the-native-queue-toggle-in-the"
@@ -2468,6 +2501,9 @@
     ],
     "host selector or token [data-testid=\"toast\"]": [
       "keep-native-notifications-and-markdown-notes-selectable"
+    ],
+    "host selector or token [data-testid=\"topbar-comfy-menu-corner\"]": [
+      "replace-connected-sidebar-menu-corner"
     ],
     "host selector or token [data-testid=\"value-control\"]": [
       "address-the-native-seed-mode-control-within"
@@ -3106,7 +3142,7 @@
       "read-the-stored-native-run-progress-bar"
     ],
     "native request path GET /system_stats": [
-      "display-the-installed-comfyui-version-in-about"
+      "read-the-installed-comfyui-version-and-scene-execution-concurrency"
     ],
     "native request path GET /userdata/{}": [
       "address-native-user-files-and-preserve-each"
@@ -3284,6 +3320,9 @@
     ],
     "style selector atom .icon-": [
       "recognize-the-native-properties-controls-before-and"
+    ],
+    "style selector atom .icon-[lucide--circle-alert]": [
+      "native-queue-notifications"
     ],
     "style selector atom .image-preview": [
       "place-the-reveal-button-beside-a-native"
@@ -3687,6 +3726,9 @@
     "frontend/comfyui/ui/core/ComfyPropertiesControls.ts": [
       "recognize-the-native-properties-controls-before-and"
     ],
+    "frontend/comfyui/ui/core/ComfyQueueNotifications.ts": [
+      "native-queue-notifications"
+    ],
     "frontend/comfyui/ui/core/ComfyQueuedPrompts.ts": [
       "read-the-running-and-pending-native-prompt"
     ],
@@ -3711,6 +3753,9 @@
     ],
     "frontend/comfyui/ui/core/ComfyStyleProperties.ts": [
       "use-native-graph-theme-and-control-css"
+    ],
+    "frontend/comfyui/ui/core/ComfySystemStats.ts": [
+      "read-the-installed-comfyui-version-and-scene-execution-concurrency"
     ],
     "frontend/comfyui/ui/core/ComfyToggleSwitch.ts": [
       "identify-the-native-switch-component-and-its"
@@ -3801,14 +3846,17 @@
     "frontend/comfyui/ui/dialogs/ModalDismissal.ts": [
       "leave-escape-to-a-native-popup-open"
     ],
-    "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts": [
-      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
-    ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": [
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts": [
+      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent"
+    ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyQueuePresses.ts": [
       "follow-each-press-of-comfy-s-run"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts": [
+      "scene-error-presentation"
     ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
       "follow-native-job-execution-progress-and-preview"
@@ -4060,9 +4108,6 @@
     "frontend/comfyui/ui/relations/infrastructure/NativeRunStripContentVisibility.ts": [
       "legacy-run-strip"
     ],
-    "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": [
-      "display-the-installed-comfyui-version-in-about"
-    ],
     "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": [
       "present-settings-workspace-in-native-dialog",
       "read-the-current-native-binding-for-a",
@@ -4238,7 +4283,8 @@
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts": [
       "hide-comfy-side-toolbar-inside-substitute-frame",
-      "keep-the-rgthree-progress-strip-clear-of"
+      "keep-the-rgthree-progress-strip-clear-of",
+      "replace-connected-sidebar-menu-corner"
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteToolbarLayout.ts": [
       "locate-the-adjacent-native-extensions-button-during"
@@ -4590,7 +4636,8 @@
       "match-a-frame-workflow-to-its-mounted"
     ],
     "frame-native-tab-strip-remount": [
-      "mount-the-frames-tab-strip-in-the"
+      "mount-the-frames-tab-strip-in-the",
+      "replace-connected-sidebar-menu-corner"
     ],
     "frame-new-tab-canvas": [
       "decline-comfy-s-start-screen-for-tabs"
@@ -4674,7 +4721,8 @@
       "read-the-stored-native-run-progress-bar"
     ],
     "installed-framed-queue-banner": [
-      "keep-the-rgthree-progress-strip-clear-of"
+      "keep-the-rgthree-progress-strip-clear-of",
+      "native-queue-notifications"
     ],
     "installed-library-capture-payload": [
       "compile-the-current-workflow-prompt"
@@ -4841,7 +4889,7 @@
       "retire-native-tooltip-overlays-when-the-originating"
     ],
     "native-about-core-version": [
-      "display-the-installed-comfyui-version-in-about"
+      "read-the-installed-comfyui-version-and-scene-execution-concurrency"
     ],
     "native-annotated-image-roots": [
       "decode-uploaded-source-images-with-the-installed",
@@ -5099,7 +5147,7 @@
     ],
     "native-frontend-exports": [
       "construct-dialog-elements-with-the-installed-comfy",
-      "display-the-installed-comfyui-version-in-about",
+      "read-the-installed-comfyui-version-and-scene-execution-concurrency",
       "register-the-independent-page-load-reporter",
       "register-the-sugarcubes-ui-lifecycle"
     ],
@@ -5747,6 +5795,9 @@
     "project-file-commands": [
       "contribute-command-definitions-and-menu-placement"
     ],
+    "projected-advanced-motion": [
+      "locate-the-mounted-native-card-body-field"
+    ],
     "projected-card-cube-menu": [
       "open-comfy-s-node-menu-for-the"
     ],
@@ -5802,6 +5853,9 @@
     "projected-prompt-exact-weight": [
       "locate-rendered-prompt-rows-and-identify-codemirror",
       "observe-and-restore-the-native-prompt-value"
+    ],
+    "projected-prompt-height": [
+      "locate-the-mounted-native-card-body-field"
     ],
     "projected-prompt-wheel": [
       "participate-in-the-native-canvas-wheel-capture"
@@ -5894,6 +5948,59 @@
     "saved-workflow-definition-removal": [
       "read-and-mutate-comfy-workflow-definition-envelopes"
     ],
+    "scene-cache-slots": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-cube-fields": [
+      "read-and-assign-native-graph-local-node",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-cube-priority": [
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names",
+      "read-the-running-and-pending-native-prompt",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-fails": [
+      "scene-error-presentation",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-hundred": [
+      "refresh-the-generation-queue-on-native-queue-signals",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-native-reply": [
+      "address-the-native-prompt-queue-and-its",
+      "read-the-running-and-pending-native-prompt",
+      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-notice-early": [
+      "follow-native-job-execution-progress-and-preview",
+      "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent",
+      "scene-error-presentation",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-notice-hundred": [
+      "follow-native-job-execution-progress-and-preview",
+      "native-queue-notifications",
+      "read-comfy-s-native-command-keybinding-and",
+      "scene-error-presentation"
+    ],
+    "scene-notice-reconnect": [
+      "follow-native-job-execution-progress-and-preview",
+      "scene-error-presentation"
+    ],
+    "scene-notice-refusal": [
+      "follow-each-press-of-comfy-s-run",
+      "scene-error-presentation",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-notice-unrelated": [
+      "native-queue-notifications",
+      "read-comfy-s-native-command-keybinding-and",
+      "scene-error-presentation"
+    ],
     "scene-press-order-at-front": [
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
@@ -5905,6 +6012,33 @@
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "scene-press-survives-workflow-switch": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-reconnect": [
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-refused": [
+      "follow-each-press-of-comfy-s-run",
+      "queue-a-direct-cube-run-once-under-a-job-id-the-page-names",
+      "scene-error-presentation",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-serial-host": [
+      "follow-each-press-of-comfy-s-run",
+      "read-the-installed-comfyui-version-and-scene-execution-concurrency",
+      "scene-error-presentation",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-skip-one": [
+      "find-the-native-run-group-and-its",
+      "follow-native-job-execution-progress-and-preview",
+      "native-queue-notifications",
+      "wrap-the-native-prompt-queue-for-sugarcubes-submission"
+    ],
+    "scene-stop-all": [
+      "find-the-native-run-group-and-its",
+      "follow-native-job-execution-progress-and-preview",
+      "native-queue-notifications",
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "selected-project-workflow": [
@@ -5934,6 +6068,9 @@
       "group-comfy-settings-by-their-own-pages",
       "locate-comfy-s-ui-settings-registry",
       "read-register-and-persist-settings-in-comfy"
+    ],
+    "settings-search-focus": [
+      "present-settings-workspace-in-native-dialog"
     ],
     "shared-graph-extras": [
       "access-the-native-graph-extra-metadata-slot"
@@ -6281,6 +6418,10 @@
       "read-vue-component-ancestry-when-comfy-exposes",
       "read-vue-s-native-render-tree-from"
     ],
+    "frontend/comfyui/ui/core/ComfyPromptConfirmation.ts": [
+      "address-the-native-prompt-queue-and-its",
+      "read-the-running-and-pending-native-prompt"
+    ],
     "frontend/comfyui/ui/core/ComfyPropertiesControls.ts": [
       "bind-active-toolbar",
       "find-the-native-queue-toggle-in-the",
@@ -6290,6 +6431,9 @@
       "locate-native-canvas-navigation-surfaces",
       "locate-the-native-running-job-control",
       "locate-the-native-selection-toolbox"
+    ],
+    "frontend/comfyui/ui/core/ComfyQueueNotifications.ts": [
+      "read-comfy-s-native-command-keybinding-and"
     ],
     "frontend/comfyui/ui/core/ComfyRecordedChanges.ts": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
@@ -6594,12 +6738,13 @@
       "send-sugarcubes-requests-through-the-native-api-client-fetch"
     ],
     "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts": [
-      "address-the-native-prompt-queue-and-its",
       "read-the-running-and-pending-native-prompt"
     ],
     "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts": [
       "preserve-direct-execution-client-and-service-metadata",
+      "read-the-installed-comfyui-version-and-scene-execution-concurrency",
       "replace-the-native-api-fetch-while-a-direct-cube-run-is-being-sent",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch",
       "wrap-the-native-prompt-queue-for-sugarcubes-submission"
     ],
     "frontend/comfyui/ui/cube/execution/CubeOutputPromptAdapter.ts": [
@@ -7022,6 +7167,20 @@
     "frontend/comfyui/ui/execution/infrastructure/ComfyPromptQueueBridge.ts": [
       "follow-each-press-of-comfy-s-run"
     ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfyPromptSubmissionObserver.ts": [
+      "read-the-running-and-pending-native-prompt"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts": [
+      "read-the-running-and-pending-native-prompt",
+      "send-sugarcubes-requests-through-the-native-api-client-fetch"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts": [
+      "native-queue-notifications",
+      "read-comfy-s-native-command-keybinding-and"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts": [
+      "scene-error-presentation"
+    ],
     "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowEventAdapter.ts": [
       "attach-and-detach-sugarcubes-listeners-on-the-native-api-client"
     ],
@@ -7059,6 +7218,12 @@
       "retain-workflow-occurrences-through-native-rename-and",
       "select-the-active-native-workflow",
       "subscribe-to-comfy-store-changes-with-the"
+    ],
+    "frontend/comfyui/ui/execution/infrastructure/SceneReceipts.ts": [
+      "read-the-running-and-pending-native-prompt"
+    ],
+    "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts": [
+      "use-native-graph-theme-and-control-css"
     ],
     "frontend/comfyui/ui/flavors/FlavorCommands.ts": [
       "read-and-update-the-native-group-property"
@@ -8143,6 +8308,13 @@
       "resolve-the-graph-to-which-a-native",
       "supply-the-missing-type-on-a-reconstructed-link"
     ],
+    "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts": [
+      "read-and-assign-native-graph-local-node",
+      "read-native-graph-identities",
+      "read-project-and-restore-live-native-node",
+      "read-the-exact-identity-of-a-native",
+      "resolve-the-graph-to-which-a-native"
+    ],
     "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts": [
       "enter-and-finish-changes-on-the-native",
       "invalidate-foreground-and-background-on-the-live",
@@ -8197,7 +8369,8 @@
     ],
     "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts": [
       "acquire-the-application-root-workflow-graph",
-      "address-native-user-files-and-preserve-each"
+      "address-native-user-files-and-preserve-each",
+      "read-and-assign-native-graph-local-node"
     ],
     "frontend/comfyui/ui/relations/WorkflowFieldComposition.ts": [
       "learn-that-a-page-part-did-not-arrive",
@@ -8555,12 +8728,14 @@
     "frontend/comfyui/ui/search/presentation/FinderView.ts": [
       "participate-in-the-native-canvas-wheel-capture"
     ],
+    "frontend/comfyui/ui/settings/ComfyAboutInformation.ts": [
+      "read-the-installed-comfyui-version-and-scene-execution-concurrency"
+    ],
     "frontend/comfyui/ui/settings/MemoryBudgetSettings.ts": [
       "locate-comfy-s-ui-settings-registry",
       "read-register-and-persist-settings-in-comfy"
     ],
     "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts": [
-      "display-the-installed-comfyui-version-in-about",
       "fit-comfy-settings-dialog-around-workspace",
       "identify-native-commands-invoked-or-intercepted-by",
       "read-and-activate-the-native-settings-dialogs",
@@ -10168,7 +10343,8 @@
       "locate-the-adjacent-native-extensions-button-during",
       "map-primevue-menu-properties-to-the-active",
       "match-a-frame-workflow-to-its-mounted",
-      "present-a-registered-tab-using-its-translated"
+      "present-a-registered-tab-using-its-translated",
+      "replace-connected-sidebar-menu-corner"
     ],
     "frontend/comfyui/ui/surface/frame/SubstituteFrameMode.ts": [
       "locate-comfy-s-ui-settings-registry",
@@ -10189,6 +10365,7 @@
       "locate-the-native-selection-toolbox",
       "locate-the-native-splitter-panel-for-docking",
       "locate-the-reka-splitter-that-replaced-primevue",
+      "native-queue-notifications",
       "scope-mounted-frame-styles-to-the-native",
       "use-native-graph-theme-and-control-css"
     ],
@@ -10587,7 +10764,6 @@
       "subscribe-to-comfy-store-changes-with-the"
     ],
     "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts": [
-      "display-the-installed-comfyui-version-in-about",
       "read-the-most-recent-recoverable-comfy-draft"
     ],
     "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionRuntime.ts": [
@@ -11289,7 +11465,7 @@
       ],
       "authority": "private",
       "consumers": [
-        "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
+        "frontend/comfyui/ui/core/ComfyPromptConfirmation.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
         "frontend/comfyui/ui/surface/frame/GenerationQueueRowMenu.ts",
@@ -11303,7 +11479,8 @@
           "native-clear-completed-history",
           "native-clear-waiting-jobs",
           "native-remove-finished-job",
-          "restored-workflow-jobs"
+          "restored-workflow-jobs",
+          "scene-native-reply"
         ]
       },
       "safety": "persistent",
@@ -11329,7 +11506,8 @@
           "native-clear-completed-history",
           "native-clear-waiting-jobs",
           "native-remove-finished-job",
-          "restored-workflow-jobs"
+          "restored-workflow-jobs",
+          "scene-native-reply"
         ]
       },
       "aliases": []
@@ -13076,44 +13254,6 @@
       },
       "aliases": []
     },
-    "display-the-installed-comfyui-version-in-about": {
-      "applicability": [
-        "1.57.6",
-        "1.58.5",
-        "1.59.6",
-        "1.59.15",
-        "1.61.13"
-      ],
-      "authority": "private",
-      "consumers": [
-        "frontend/comfyui/ui/settings/SettingsWorkspaceHost.ts",
-        "frontend/comfyui/ui/workflow/infrastructure/ComfyDesktopSessionHost.ts"
-      ],
-      "interaction": "Display the installed ComfyUI version in About",
-      "operation": "request",
-      "outcomes": {
-        "required": [
-          "native-about-core-version",
-          "native-frontend-exports"
-        ]
-      },
-      "safety": "reversible",
-      "owner": "frontend/comfyui/ui/settings/ComfyAboutInformation.ts",
-      "forms": [
-        "native request path GET /system_stats"
-      ],
-      "proof": {
-        "fixtures": [
-          "tests/settings/unit/about_information.test.ts::read installed versions and load the license without routing static assets through /api",
-          "tests/settings/unit/about_information.test.ts::retain available component versions when another source fails and reject missing licenses"
-        ],
-        "contracts": [
-          "native-about-core-version",
-          "native-frontend-exports"
-        ]
-      },
-      "aliases": []
-    },
     "encode-batched-mesh-previews-with-comfy-s": {
       "applicability": [
         "1.57.6",
@@ -13919,7 +14059,9 @@
       "outcomes": {
         "required": [
           "frame-native-batch-release",
-          "installed-framed-primary-run"
+          "installed-framed-primary-run",
+          "scene-skip-one",
+          "scene-stop-all"
         ]
       },
       "safety": "reversible",
@@ -13939,7 +14081,9 @@
         ],
         "contracts": [
           "frame-native-batch-release",
-          "installed-framed-primary-run"
+          "installed-framed-primary-run",
+          "scene-skip-one",
+          "scene-stop-all"
         ]
       },
       "aliases": []
@@ -14124,7 +14268,10 @@
       "operation": "mutate",
       "outcomes": {
         "required": [
-          "native-clear-ends-scene-press"
+          "native-clear-ends-scene-press",
+          "scene-notice-refusal",
+          "scene-serial-host",
+          "scene-refused"
         ]
       },
       "safety": "reversible",
@@ -14143,7 +14290,10 @@
           "tests/comfy_contract/integration/scene-queue.live.ts::clearing the queue while scenes are being sent leaves nothing of that press waiting"
         ],
         "contracts": [
-          "native-clear-ends-scene-press"
+          "native-clear-ends-scene-press",
+          "scene-notice-refusal",
+          "scene-refused",
+          "scene-serial-host"
         ]
       },
       "aliases": []
@@ -14165,7 +14315,12 @@
       "outcomes": {
         "required": [
           "installed-workflow-event-owner-replacement",
-          "installed-workflow-owned-events"
+          "installed-workflow-owned-events",
+          "scene-notice-hundred",
+          "scene-notice-early",
+          "scene-notice-reconnect",
+          "scene-stop-all",
+          "scene-skip-one"
         ]
       },
       "safety": "read-only",
@@ -14182,7 +14337,12 @@
         ],
         "contracts": [
           "installed-workflow-event-owner-replacement",
-          "installed-workflow-owned-events"
+          "installed-workflow-owned-events",
+          "scene-notice-early",
+          "scene-notice-hundred",
+          "scene-notice-reconnect",
+          "scene-skip-one",
+          "scene-stop-all"
         ]
       },
       "aliases": []
@@ -15995,8 +16155,7 @@
         "host selector or token .comfyui-body-right",
         "host selector or token .comfyui-body-top",
         "host selector or token [data-testid=\"linear-progress-overall\"]",
-        "host selector or token [data-testid=\"queue-inline-progress\"]",
-        "host selector or token [data-testid=\"queue-notification-banner\"]"
+        "host selector or token [data-testid=\"queue-inline-progress\"]"
       ],
       "proof": {
         "fixtures": [
@@ -17025,6 +17184,8 @@
       "operation": "observe",
       "outcomes": {
         "required": [
+          "projected-advanced-motion",
+          "projected-prompt-height",
           "native-masonry-scrolled-content",
           "native-media-surface-isolation",
           "host-card-replaced-header",
@@ -17040,6 +17201,7 @@
       "safety": "read-only",
       "owner": "frontend/comfyui/ui/core/ComfyNodeCardLandmarks.ts",
       "forms": [
+        "DOM selector declaration [data-testid=\"growable-region-handle\"]",
         "DOM selector declaration [data-testid=\"node-inner-wrapper\"]",
         "DOM selector declaration [data-testid=\"widget-layout-field-label\"]",
         "DOM selector declaration [data-testid^=\"node-body-\"]",
@@ -17048,11 +17210,14 @@
         "host node landmark node-inner-wrapper",
         "host node landmark widget-layout-field-label",
         "host selector or token .lg-node-content",
+        "host selector or token [data-testid=\"growable-region-handle\"]",
         "host selector or token [data-testid=\"widget-layout-field-label\"]",
         "host selector or token [data-testid^=\"node-body-\"]"
       ],
       "proof": {
         "fixtures": [
+          "tests/comfy_contract/integration/prompt.live.ts::a projected prompt keeps its own dragged height and can return to fitting text",
+          "tests/comfy_contract/integration/native-disclosure-motion.live.ts::advanced inputs move the native footer and the next masonry card together",
           "tests/surface/unit/native_media_replacement.test.ts::two projected cards release the media rule after the final owner and preserve later changes",
           "tests/comfy_contract/integration/native-input-media-ownership.live.ts::a native media replacement hides only its own decoded image and restores both cards",
           "tests/comfy_contract/integration/native-widget-identity.live.ts::a projected masonry card retains visible native content and its saved text after scrolling out and back",
@@ -17069,7 +17234,9 @@
           "native-nested-collapse-owner",
           "native-seed-menu-admission",
           "native-selected-card-outline",
+          "projected-advanced-motion",
           "projected-layout-lifetime",
+          "projected-prompt-height",
           "stylesheet-bindings"
         ]
       },
@@ -18229,6 +18396,56 @@
       },
       "aliases": []
     },
+    "native-queue-notifications": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13",
+        "1.62.3"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts",
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts"
+      ],
+      "interaction": "Coordinate queue status banners with the visible generation surface",
+      "operation": "style",
+      "outcomes": {
+        "required": [
+          "scene-notice-hundred",
+          "scene-notice-unrelated",
+          "installed-framed-queue-banner",
+          "scene-stop-all",
+          "scene-skip-one"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/core/ComfyQueueNotifications.ts",
+      "forms": [
+        "host selector or token [data-testid=\"notification-icon\"]",
+        "host selector or token [data-testid=\"queue-notification-banner\"]",
+        "style selector atom .icon-[lucide--circle-alert]"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/unit/frame_queue_notices.test.ts::no queue notice (queuing, queued, failed, completed) shows in the Substitute frame",
+          "tests/comfy_contract/integration/scene-notices.live.ts::one scene notice groups a hundred real failures and keeps every job accessible",
+          "tests/surface/integration/substitute_frame_plugin_strips.test.ts::rgthree follows the dock only while the frame is mounted",
+          "tests/comfy_contract/integration/host.live.ts::the Substitute frame docks a third-party strip below the live workspace and restores its native position",
+          "tests/surface/unit/frame_queue_notices.test.ts::only the reported scene owns delayed failure banners until the next unrelated failure"
+        ],
+        "contracts": [
+          "installed-framed-queue-banner",
+          "scene-notice-hundred",
+          "scene-notice-unrelated",
+          "scene-skip-one",
+          "scene-stop-all"
+        ]
+      },
+      "aliases": []
+    },
     "notice-graph-changes-that-call-no-graph": {
       "applicability": [
         "1.57.6",
@@ -19059,6 +19276,8 @@
       "safety": "reversible",
       "owner": "frontend/comfyui/ui/surface/appearance/NativeInlineComboSearch.ts",
       "forms": [
+        "DOM lookup ':scope > span'",
+        "DOM probe :scope > span",
         "host selector or token [data-testid=\"widget-select-default-search-input\"]"
       ],
       "proof": {
@@ -19210,7 +19429,8 @@
       "outcomes": {
         "required": [
           "native-settings-dialog",
-          "settings-native-rebind"
+          "settings-native-rebind",
+          "settings-search-focus"
         ]
       },
       "safety": "reversible",
@@ -19222,13 +19442,15 @@
       ],
       "proof": {
         "fixtures": [
+          "tests/comfy_contract/integration/workspace.live.ts::settings search keeps its focus underline while hovered and honours reduced motion",
           "tests/settings/integration/settings_workspace.test.ts::in the frame no settings dialog means no workspace, and a dialog that appears later receives it",
           "tests/settings/integration/settings_workspace.test.ts::in the frame the workspace is the dialog, with ComfyUI\u2019s settings as the same cards",
           "tests/comfy_contract/integration/workspace.live.ts::Substitute settings mounts inside the native dialog and releases it after search"
         ],
         "contracts": [
           "native-settings-dialog",
-          "settings-native-rebind"
+          "settings-native-rebind",
+          "settings-search-focus"
         ]
       },
       "aliases": []
@@ -19618,7 +19840,9 @@
           "browser-direct-service-metadata",
           "browser-direct-lost-reply",
           "plain-nodes-beside-cubes",
-          "refusal-explained-by-comfyui"
+          "refusal-explained-by-comfyui",
+          "scene-cube-priority",
+          "scene-refused"
         ]
       },
       "safety": "persistent",
@@ -19646,7 +19870,9 @@
           "browser-direct-lost-reply",
           "browser-direct-service-metadata",
           "plain-nodes-beside-cubes",
-          "refusal-explained-by-comfyui"
+          "refusal-explained-by-comfyui",
+          "scene-cube-priority",
+          "scene-refused"
         ]
       },
       "aliases": []
@@ -19916,6 +20142,8 @@
         "frontend/comfyui/ui/overlays/OverlayNodeMovementCoordinator.ts",
         "frontend/comfyui/ui/overlays/proximity/ComfyGraphGeometry.ts",
         "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
+        "frontend/comfyui/ui/relations/WorkflowCanvasComposition.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
@@ -19957,7 +20185,8 @@
       "operation": "mutate",
       "outcomes": {
         "required": [
-          "native-detached-graph-fields"
+          "native-detached-graph-fields",
+          "scene-cube-fields"
         ]
       },
       "safety": "reversible",
@@ -19973,7 +20202,8 @@
           "tests/cube/unit/comfy_cube_node_factory.test.ts::creates one detached real subgraph node for an insertion owner"
         ],
         "contracts": [
-          "native-detached-graph-fields"
+          "native-detached-graph-fields",
+          "scene-cube-fields"
         ]
       },
       "aliases": []
@@ -21286,6 +21516,8 @@
       "consumers": [
         "frontend/comfyui/ui/affordance/ComfyCubeCommandAdapter.ts",
         "frontend/comfyui/ui/console/ComfyConsoleBinding.ts",
+        "frontend/comfyui/ui/core/ComfyQueueNotifications.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationWidgetRenderer.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyMasonryErrors.ts",
@@ -21300,7 +21532,9 @@
         "required": [
           "live-command-store-replacement",
           "live-queue-store-replacement",
-          "native-workspace-console-delivery"
+          "native-workspace-console-delivery",
+          "scene-notice-unrelated",
+          "scene-notice-hundred"
         ]
       },
       "safety": "read-only",
@@ -21319,7 +21553,9 @@
         "contracts": [
           "live-command-store-replacement",
           "live-queue-store-replacement",
-          "native-workspace-console-delivery"
+          "native-workspace-console-delivery",
+          "scene-notice-hundred",
+          "scene-notice-unrelated"
         ]
       },
       "aliases": []
@@ -21730,6 +21966,7 @@
       "consumers": [
         "frontend/comfyui/ui/core/ComfyWorkflowOpening.ts",
         "frontend/comfyui/ui/model_library/ComfyModelGraph.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
         "frontend/comfyui/ui/search/infrastructure/MasonrySearchHost.ts",
         "frontend/comfyui/ui/surface/ComfyForwardedFieldLists.ts",
         "frontend/comfyui/ui/surface/ComfyNodeStateStore.ts",
@@ -22079,6 +22316,7 @@
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts",
         "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts",
         "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeExactSeeds.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
@@ -22374,6 +22612,7 @@
         "frontend/comfyui/ui/output_canvas/infrastructure/ComfyLegacyImageReveal.ts",
         "frontend/comfyui/ui/output_saving/NativeSavePrefixFields.ts",
         "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeExactSeeds.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeFieldContract.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationCardAdapter.ts",
@@ -22471,6 +22710,48 @@
         ],
         "contracts": [
           "native-editor-roundtrip"
+        ]
+      },
+      "aliases": []
+    },
+    "read-the-installed-comfyui-version-and-scene-execution-concurrency": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts",
+        "frontend/comfyui/ui/settings/ComfyAboutInformation.ts"
+      ],
+      "interaction": "Read the installed ComfyUI version and scene execution concurrency",
+      "operation": "request",
+      "outcomes": {
+        "required": [
+          "native-about-core-version",
+          "native-frontend-exports",
+          "scene-serial-host"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/core/ComfySystemStats.ts",
+      "forms": [
+        "native request path GET /system_stats"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/settings/unit/about_information.test.ts::read installed versions and load the license without routing static assets through /api",
+          "tests/settings/unit/about_information.test.ts::retain available component versions when another source fails and reject missing licenses",
+          "tests/execution/unit/scene_host_settings.test.ts::a server restart with concurrent workflows blocks the next group before its first job",
+          "tests/comfy_contract/integration/scene-lifetime.live.ts::serial scene runs require a verifiable single workflow host before submitting any job"
+        ],
+        "contracts": [
+          "native-about-core-version",
+          "native-frontend-exports",
+          "scene-serial-host"
         ]
       },
       "aliases": []
@@ -23092,8 +23373,12 @@
       ],
       "authority": "private",
       "consumers": [
+        "frontend/comfyui/ui/core/ComfyPromptConfirmation.ts",
         "frontend/comfyui/ui/cube/execution/CubeExecutionApiClient.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyPromptSubmissionObserver.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts",
+        "frontend/comfyui/ui/execution/infrastructure/SceneReceipts.ts",
         "frontend/comfyui/ui/surface/frame/queue/ComfyQueueJobSource.ts"
       ],
       "interaction": "Read the running and pending native prompt entries in the browser",
@@ -23101,7 +23386,9 @@
       "outcomes": {
         "required": [
           "pending-job-cancellation",
-          "restored-workflow-jobs"
+          "restored-workflow-jobs",
+          "scene-cube-priority",
+          "scene-native-reply"
         ]
       },
       "safety": "read-only",
@@ -23125,7 +23412,9 @@
         ],
         "contracts": [
           "pending-job-cancellation",
-          "restored-workflow-jobs"
+          "restored-workflow-jobs",
+          "scene-cube-priority",
+          "scene-native-reply"
         ]
       },
       "aliases": []
@@ -23940,7 +24229,8 @@
       "outcomes": {
         "required": [
           "native-queue-events",
-          "queue-native-progress-preview"
+          "queue-native-progress-preview",
+          "scene-hundred"
         ]
       },
       "safety": "read-only",
@@ -23965,7 +24255,8 @@
         ],
         "contracts": [
           "native-queue-events",
-          "queue-native-progress-preview"
+          "queue-native-progress-preview",
+          "scene-hundred"
         ]
       },
       "aliases": []
@@ -24317,6 +24608,37 @@
       },
       "aliases": []
     },
+    "replace-connected-sidebar-menu-corner": {
+      "applicability": [
+        "1.62.3"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/surface/frame/SubstituteFrameHost.ts"
+      ],
+      "interaction": "Replace the connected sidebar's menu corner with the frame orb",
+      "operation": "style",
+      "outcomes": {
+        "required": [
+          "frame-native-tab-strip-remount"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/surface/frame/SubstituteFrameStyles.ts",
+      "forms": [
+        "host selector or token [data-testid=\"topbar-comfy-menu-corner\"]"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/surface/integration/substitute_frame_lifecycle.test.ts::a tab row that holds the native strip directly keeps the row, hides the strip and mounts the frame in the row",
+          "tests/comfy_contract/integration/named-workflow-tabs.live.ts::remounting the native topbar preserves workflow order selection and a single frame tab strip"
+        ],
+        "contracts": [
+          "frame-native-tab-strip-remount"
+        ]
+      },
+      "aliases": []
+    },
     "replace-native-scrollpanel-bars": {
       "applicability": [
         "1.57.6",
@@ -24365,21 +24687,26 @@
       "consumers": [
         "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts"
       ],
-      "interaction": "Replace the native API fetch while a direct Cube run is being sent",
+      "interaction": "Correlate Cube runs and native scenes at the native prompt transport",
       "operation": "mutate",
       "outcomes": {
         "required": [
-          "browser-tagged-direct-handoff"
+          "browser-tagged-direct-handoff",
+          "scene-native-reply",
+          "scene-notice-early"
         ]
       },
       "safety": "reversible",
-      "owner": "frontend/comfyui/ui/execution/infrastructure/ComfyDirectPromptTransport.ts",
+      "owner": "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts",
       "forms": [
         "host adapter member api.fetchApi",
         "module, endpoint or setting /prompt"
       ],
       "proof": {
         "fixtures": [
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::a native scene recovers the same job from history without replaying or saving its transport tag",
+          "tests/execution/integration/direct_queue_extension_observation.test.ts::a refused native scene preserves ComfyUI\u2019s error and performs no recovery reads",
+          "tests/comfy_contract/integration/scene-queue.live.ts::a lost native scene reply keeps each original job in order",
           "tests/execution/integration/direct_queue_extension_observation.test.ts::direct Cube runs traverse earlier queue observers exactly once without sending a native prompt",
           "tests/execution/integration/direct_queue_extension_observation.test.ts::overlapping direct requests and unrelated native requests retain their own results",
           "tests/execution/integration/direct_queue_extension_observation.test.ts::backend failure preserves its cause, releases transport and creates no accepted prompt",
@@ -24390,7 +24717,9 @@
           "tests/comfy_contract/integration/native-browser-submission.live.ts::the tagged direct browser submission passes a concurrent ordinary prompt through and preserves a later transport owner"
         ],
         "contracts": [
-          "browser-tagged-direct-handoff"
+          "browser-tagged-direct-handoff",
+          "scene-native-reply",
+          "scene-notice-early"
         ]
       },
       "aliases": []
@@ -25471,6 +25800,7 @@
         "frontend/comfyui/ui/overlays/proximity/ProximityLinkRenderer.ts",
         "frontend/comfyui/ui/prompt_editor/CubePromptEditorHost.ts",
         "frontend/comfyui/ui/prompt_editor/PromptControlSupport.ts",
+        "frontend/comfyui/ui/prompt_editor/PromptEditorSurface.ts",
         "frontend/comfyui/ui/prompt_editor/PromptWidgetBinding.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationIdentity.ts",
         "frontend/comfyui/ui/relations/infrastructure/NativeRelationInventory.ts",
@@ -26052,6 +26382,65 @@
       },
       "aliases": []
     },
+    "scene-error-presentation": {
+      "applicability": [
+        "1.57.6",
+        "1.58.5",
+        "1.59.6",
+        "1.59.15",
+        "1.61.13",
+        "1.62.3"
+      ],
+      "authority": "private",
+      "consumers": [
+        "frontend/comfyui/ui/execution/infrastructure/ComfySceneFailures.ts"
+      ],
+      "interaction": "Present one failure report per scene run",
+      "operation": "mutate",
+      "outcomes": {
+        "required": [
+          "scene-notice-hundred",
+          "scene-notice-unrelated",
+          "scene-notice-early",
+          "scene-notice-refusal",
+          "scene-notice-reconnect",
+          "scene-fails",
+          "scene-refused",
+          "scene-serial-host"
+        ]
+      },
+      "safety": "reversible",
+      "owner": "frontend/comfyui/ui/execution/infrastructure/ComfySceneErrorPresentation.ts",
+      "forms": [
+        "host control landmark global-error",
+        "host control landmark global-execution-error",
+        "host control landmark promptExecutionError",
+        "host control landmark showDialog",
+        "host control landmark showErrorOverlay",
+        "host control landmark showExecutionError"
+      ],
+      "proof": {
+        "fixtures": [
+          "tests/execution/unit/scene_error_presentation.test.ts::a job-aware host can request display first without blocking later manual inspection",
+          "tests/comfy_contract/integration/scene-notices.live.ts::one scene notice groups a hundred real failures and keeps every job accessible",
+          "tests/comfy_contract/integration/scene-notices.live.ts::the host still presents ordinary failures with a scene notice on screen",
+          "tests/comfy_contract/integration/scene-notices.live.ts::a scene failure before its HTTP reply stays dismissed for the rest of that run",
+          "tests/comfy_contract/integration/scene-notices.live.ts::a refused submission and earlier failed jobs update one open scene report",
+          "tests/comfy_contract/integration/scene-lifetime.live.ts::reconnecting recovers one missed scene error from the exact job history"
+        ],
+        "contracts": [
+          "scene-fails",
+          "scene-notice-early",
+          "scene-notice-hundred",
+          "scene-notice-reconnect",
+          "scene-notice-refusal",
+          "scene-notice-unrelated",
+          "scene-refused",
+          "scene-serial-host"
+        ]
+      },
+      "aliases": []
+    },
     "scope-mounted-frame-styles-to-the-native": {
       "applicability": [
         "1.57.6",
@@ -26332,10 +26721,12 @@
       "authority": "private",
       "consumers": [
         "frontend/comfyui/ui.ts",
-        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
         "frontend/comfyui/ui/core/CubeLibraryApi.ts",
         "frontend/comfyui/ui/cube/execution/CubeDirectExecutionService.ts",
+        "frontend/comfyui/ui/cube/execution/CubeHostExecutionComposition.ts",
         "frontend/comfyui/ui/editor_actions/EditorActionsComposition.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyPromptTransport.ts",
+        "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowExecutionRuntime.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowHistoryAdapter.ts",
         "frontend/comfyui/ui/execution/infrastructure/ComfyWorkflowQueueReconciler.ts"
       ],
@@ -26345,7 +26736,8 @@
         "required": [
           "browser-direct-service-metadata",
           "browser-direct-lost-reply",
-          "installed-workflow-exact-history"
+          "installed-workflow-exact-history",
+          "scene-native-reply"
         ]
       },
       "safety": "persistent",
@@ -26366,7 +26758,8 @@
         "contracts": [
           "browser-direct-lost-reply",
           "browser-direct-service-metadata",
-          "installed-workflow-exact-history"
+          "installed-workflow-exact-history",
+          "scene-native-reply"
         ]
       },
       "aliases": []
@@ -27071,6 +27464,7 @@
         "frontend/comfyui/ui/core/SegmentedSlider.ts",
         "frontend/comfyui/ui/core/SharedElements.ts",
         "frontend/comfyui/ui/dialogs/ModalAppearanceStyles.ts",
+        "frontend/comfyui/ui/execution/presentation/SceneFailureNotices.ts",
         "frontend/comfyui/ui/input_canvas/presentation/InputEditorStyles.ts",
         "frontend/comfyui/ui/model_library/ModelPickerStyles.ts",
         "frontend/comfyui/ui/output_canvas/infrastructure/BrowserCanvasStyles.ts",
@@ -27437,8 +27831,21 @@
           "scene-press-shares-seed",
           "scene-press-shares-unseeded-draw",
           "scene-press-order-at-front",
+          "scene-native-reply",
           "scene-press-survives-workflow-switch",
-          "native-clear-ends-scene-press"
+          "native-clear-ends-scene-press",
+          "scene-cube-fields",
+          "scene-cube-priority",
+          "scene-cache-slots",
+          "scene-hundred",
+          "scene-skip-one",
+          "scene-stop-all",
+          "scene-fails",
+          "scene-reconnect",
+          "scene-refused",
+          "scene-serial-host",
+          "scene-notice-early",
+          "scene-notice-refusal"
         ]
       },
       "safety": "reversible",
@@ -27470,10 +27877,23 @@
         "contracts": [
           "browser-queue-observer-chain",
           "native-clear-ends-scene-press",
+          "scene-cache-slots",
+          "scene-cube-fields",
+          "scene-cube-priority",
+          "scene-fails",
+          "scene-hundred",
+          "scene-native-reply",
+          "scene-notice-early",
+          "scene-notice-refusal",
           "scene-press-order-at-front",
           "scene-press-shares-seed",
           "scene-press-shares-unseeded-draw",
-          "scene-press-survives-workflow-switch"
+          "scene-press-survives-workflow-switch",
+          "scene-reconnect",
+          "scene-refused",
+          "scene-serial-host",
+          "scene-skip-one",
+          "scene-stop-all"
         ]
       },
       "aliases": []

@@ -13,15 +13,20 @@
 //
 //    You should have received a copy of the GNU Affero General Public License
 //    along with this program.  If not, see <https://www.gnu.org/licenses/>.
-/** Route Cube submissions at Comfy's transport boundary while preserving queue observers. */
+/** Correlate scene and Cube submissions at Comfy's transport boundary, preserving queue observers. */
+import { ComfyApiRequests } from '../../core/ComfyApiRequests.js';
+import { confirmComfyPrompt } from '../../core/ComfyPromptConfirmation.js';
+import { acceptedComfyPromptId } from '../../core/ComfyQueuedPrompts.js';
 import { randomUuid } from '../../core/RandomUuid.js';
 import { isRecord } from '../../types/common.js';
 const requestField = '__sugarcubesQueueRequest';
-/** Correlate each direct request explicitly without changing the user's graph or host queue. */
-export class ComfyDirectPromptTransport {
+/** Correlate each request explicitly without changing the user's graph or host queue. */
+export class ComfyPromptTransport {
     #api;
+    #requests;
     #nextId;
     #response;
+    #sending;
     #pending = new Map();
     #installation = null;
     /** Validate the host transport and bind response construction at the browser boundary. */
@@ -29,17 +34,27 @@ export class ComfyDirectPromptTransport {
         if (!isTransportApi(options.api))
             throw new TypeError('Comfy prompt queue transport is unavailable.');
         this.#api = options.api;
+        this.#requests = new ComfyApiRequests(options.api);
         this.#nextId = options.nextId ?? randomUuid;
+        this.#sending = options.sending;
         this.#response = options.response ?? promptResponse;
     }
+    /** Ask ComfyUI to accept this scene under a known id through its own prompt route. */
+    nativeScene(payload, submit) {
+        return this.#correlate(payload, null, submit);
+    }
     /** Traverse native queue observers and substitute exactly one correlated POST operation. */
-    async queue(payload, execute, submit) {
+    queue(payload, execute, submit) {
+        return this.#correlate(payload, execute, submit);
+    }
+    /** Keep the correlation tag off the user's workflow and out of native PNG metadata. */
+    async #correlate(payload, execute, submit) {
         if (!isRecord(payload) || !isRecord(payload.workflow))
-            throw new TypeError('Direct execution requires a serialized Comfy workflow.');
+            throw new TypeError('Execution requires a serialized Comfy workflow.');
         const id = this.#nextId();
         if (this.#pending.has(id))
-            throw new Error('Duplicate Cube queue request identity.');
-        const submission = { execute, claimed: false };
+            throw new Error('Duplicate queue request identity.');
+        const submission = { execute, payload, claimed: false };
         this.#pending.set(id, submission);
         try {
             this.#install();
@@ -48,31 +63,60 @@ export class ComfyDirectPromptTransport {
                 workflow: { ...payload.workflow, [requestField]: id },
             });
             if (!submission.claimed)
-                throw new Error('The Cube submission did not reach the Comfy prompt transport.');
+                throw new Error('The submission did not reach the Comfy prompt transport.');
             return result;
         }
         finally {
+            submission.release?.();
             this.#pending.delete(id);
             this.#release();
         }
     }
-    /** Install a pass-through adapter only while direct submissions need correlation. */
+    /** Install a pass-through adapter only while submissions need correlation. */
     #install() {
         if (this.#installation)
             return;
         const original = this.#api.fetchApi;
         const wrapper = async (path, options) => {
-            const id = promptRequestId(path, options);
-            if (id === null)
+            const request = promptRequest(path, options);
+            if (!request)
                 return await original.call(this.#api, path, options);
-            const submission = this.#pending.get(id);
+            const submission = this.#pending.get(request.id);
             if (!submission || submission.claimed)
-                throw new Error('The Cube prompt transport received an expired or duplicate request.');
+                throw new Error('The prompt transport received an expired or duplicate request.');
             submission.claimed = true;
-            return this.#response(await submission.execute());
+            const { prompt_id: offered } = request.body;
+            const id = (!submission.execute && typeof offered === 'string' && offered) || request.id;
+            submission.release = this.#sending?.(submission.payload, id);
+            if (submission.execute)
+                return this.#response(await submission.execute(id));
+            return await this.#native(request, id, original, path, options);
         };
         this.#installation = { original, wrapper };
         this.#api.fetchApi = wrapper;
+    }
+    /** A lost acceptance is read back by id. A refusal stays ComfyUI's own response. */
+    async #native(request, id, original, path, options) {
+        const { body, workflow } = request;
+        Reflect.deleteProperty(workflow, requestField);
+        body.prompt_id = id;
+        const outgoing = { ...options, body: JSON.stringify(body) };
+        try {
+            const response = await original.call(this.#api, path, outgoing);
+            if (response.status !== undefined && response.status >= 400 && response.status < 500)
+                return response;
+            if (response.ok === false)
+                throw new Error('ComfyUI did not confirm this scene.');
+            // Preserve the original response and its headers for native observers.
+            if (typeof Response !== 'undefined' &&
+                response instanceof Response &&
+                acceptedComfyPromptId(await response.clone().json()) === null)
+                throw new Error('ComfyUI did not return this scene’s job ID.');
+            return response;
+        }
+        catch (cause) {
+            return this.#response(await confirmComfyPrompt(this.#requests, id, cause));
+        }
     }
     /** Restore only our own transport once every concurrent submission has settled. */
     #release() {
@@ -88,7 +132,7 @@ function isTransportApi(api) {
     return isRecord(api) && typeof api.fetchApi === 'function';
 }
 /** Read our ephemeral correlation field from Comfy's serialized POST body. */
-function promptRequestId(path, options) {
+function promptRequest(path, options) {
     if (path !== '/prompt' ||
         options?.method?.toUpperCase() !== 'POST' ||
         typeof options.body !== 'string')
@@ -107,7 +151,7 @@ function promptRequestId(path, options) {
     if (!isRecord(workflow))
         return null;
     const id = workflow[requestField];
-    return typeof id === 'string' ? id : null;
+    return typeof id === 'string' ? { id, body, workflow } : null;
 }
 /** Return the full browser response contract expected by native queue wrappers. */
 function promptResponse({ status, body }) {

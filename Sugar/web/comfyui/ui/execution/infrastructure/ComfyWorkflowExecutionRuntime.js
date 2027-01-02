@@ -16,7 +16,8 @@
 /** Compose the shared execution lifetime while keeping host registration and cube queue policy thin. */
 import { ComfyUserFiles } from '../../core/user_files/ComfyUserFileTransport.js';
 import { ComfyQueuePresses } from './ComfyQueuePresses.js';
-import { ComfyWorkflowScenePrompts } from './ComfyWorkflowScenePrompts.js';
+import { ComfySceneFailures } from './ComfySceneFailures.js';
+import { ComfyWorkflowScenePrompts, } from './ComfyWorkflowScenePrompts.js';
 import { WildcardLibrary } from '../../wildcards/application/WildcardLibrary.js';
 import { ComfyWildcardFiles, } from '../../wildcards/infrastructure/ComfyWildcardFiles.js';
 import { ComfyWildcardPrompts } from '../../wildcards/infrastructure/ComfyWildcardPrompts.js';
@@ -65,6 +66,7 @@ export class ComfyWorkflowExecutionRuntime {
     presses = new ComfyQueuePresses(() => this.options.app);
     /** Split constructed prompts into one prompt per authored prompt scene. */
     scenes;
+    sceneFailures;
     /** The user's wildcard folder: its files, its catalog for editors and its candidates. */
     wildcardFiles;
     wildcardLibrary;
@@ -101,6 +103,7 @@ export class ComfyWorkflowExecutionRuntime {
     /** Construct pure owners immediately and defer public-host capability access until extension setup. */
     constructor(options) {
         this.options = options;
+        this.sceneFailures = new ComfySceneFailures(this.#runs, this.presses, options.logger, options.sceneFailureHost);
         this.#generation = new WorkflowGenerationEvents((error) => options.logger.error('SugarCubes generation lifecycle consumer failed.', { error }));
         this.canvases = new WorkflowCanvasCoordinator(this.#generation, this.results, (error) => options.logger.error('SugarCubes canvas coordination failed.', { error }), options.canvasTargets ??
             (() => (this.#canvasDelivery?.available ? ['web', 'embedded-document'] : ['web'])));
@@ -130,7 +133,7 @@ export class ComfyWorkflowExecutionRuntime {
                 this.progress.refresh();
             },
         });
-        this.scenes = new ComfyWorkflowScenePrompts(() => options.app, this.#contexts, { pushToast: (severity, title, message) => options.notify?.(severity, title, message) }, this.presses);
+        this.scenes = new ComfyWorkflowScenePrompts(() => options.app, this.#contexts, { pushToast: (severity, title, message) => options.notify?.(severity, title, message) }, this.presses, undefined, options.promptOrder);
         const account = new ComfyUserFiles(() => options.api);
         this.wildcardFiles = new ComfyWildcardFiles((path, init) => account.fetch(path, init));
         this.wildcardLibrary = new WildcardLibrary(this.wildcardFiles, (error) => options.logger.error('SugarCubes could not read the wildcard folder.', { error }));
@@ -159,6 +162,7 @@ export class ComfyWorkflowExecutionRuntime {
                 results: this.results,
                 ingestor: this.#ingestor,
                 logger: this.options.logger,
+                unsuccessful: (run, status, entry) => this.sceneFailures.recovered(run.promptId, status, entry),
             });
             this.#history = history;
             const queue = new ComfyWorkflowQueueReconciler({
@@ -186,12 +190,14 @@ export class ComfyWorkflowExecutionRuntime {
                 preview: (source, blob) => this.previews.deliver(source, blob),
                 connection: (connected) => this.#setConnected(connected),
                 reconnect: () => history.reconnect(),
+                unsuccessful: (id, status, event) => this.sceneFailures.execution(id, status, event),
                 queue: (remaining) => queue.remaining(remaining),
             });
             this.#lifecycle.install();
             this.#loads.install();
             this.#construction.install();
             adapter.install();
+            this.sceneFailures.install();
             this.#events.install();
             this.#installed = true;
         }
@@ -329,6 +335,7 @@ export class ComfyWorkflowExecutionRuntime {
         this.#disposed = true;
         this.#installed = false;
         this.#events?.dispose();
+        this.sceneFailures.dispose();
         this.progress.dispose();
         this.#construction?.dispose();
         this.#loads?.dispose();
